@@ -108,7 +108,7 @@ npm start
 - 追加 `--reflection-samples 1`，在原分辨率下减少反射采样。
 - 运行 `npm start -- --quality performance --render-scale 0.75`，在默认的 1280×720 窗口中以 960×540 渲染，再由 Three.js 时域升频（TAAU）重建画面。石墙和小招牌会略显柔和，时钟仍按窗口分辨率显示。
 
-需要给光照变化较大的区域保留默认采样上限时，可以试试 `npm start -- --ray-sampling adaptive`。六种配置的帧耗时和画质差异见[实测结果](docs/lighting.md#playback-and-frame-time)。
+需要给光照变化较大的区域保留默认采样上限时，可以试试 `npm start -- --ray-sampling adaptive`。拍静帧时可以运行 `npm start -- --quality quality --diffuse-bounces 3`，在全分辨率的光线网格上追踪三段漫反射。在 Apple M5 上，这一档的帧耗时约为默认档的七倍。八种配置的帧耗时和画质差异见[实测结果](docs/lighting.md#playback-and-frame-time)。
 
 原生版通过 [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/424) 追踪天空遮挡和两段漫反射路径。湿路面的反射会按贴图中的粗糙度采样街景和天空。可用 `npm start -- --diffuse-bounces 3` 调整路径长度，取值 1 到 4。旧版 SDK 会提示并沿用原有间接光算法。
 

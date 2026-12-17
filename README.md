@@ -108,7 +108,7 @@ For smoother camera motion, start with `npm start -- --quality performance`. Two
 - Use `--reflection-samples 1` for fewer glossy rays at full resolution.
 - Use `npm start -- --quality performance --render-scale 0.75` to render at 960×540 in the default 1280×720 window. Three.js reconstructs the output with temporal upsampling (TAAU). Small signs and stonework look softer. The clock stays at window resolution.
 
-For variable sampling with the balanced limits, try `npm start -- --ray-sampling adaptive`. See [timings and image differences](docs/lighting.md#playback-and-frame-time) for all six configurations.
+For variable sampling with the balanced limits, try `npm start -- --ray-sampling adaptive`. For stills, `npm start -- --quality quality --diffuse-bounces 3` traces three diffuse segments on a full-resolution ray grid. It costs about seven times as much per frame as the default on Apple M5. See [timings and image differences](docs/lighting.md#playback-and-frame-time) for all eight configurations.
 
 The native viewer uses [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/424) to trace sky visibility along two diffuse segments. Reflections sample both the city and the sky using the roughness of the wet paving. Try `npm start -- --diffuse-bounces 3` to change the path length from its default of two. Values from 1 to 4 are supported. With an older SDK the build prints a warning and keeps its original indirect lighting.
 

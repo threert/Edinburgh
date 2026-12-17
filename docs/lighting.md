@@ -96,9 +96,9 @@ Across the 15 observations at 512×288, mean absolute RGB error fell from **3.59
 | Camera | Observation times | Bilinear MAE | Five-tap MAE | Five-tap SSIM |
 | --- | --- | ---: | ---: | ---: |
 | entrance | 05:42, 06:06, 06:30 | 2.59 | 2.47 | 0.9390 |
-| crown | 12:12, 12:36, 13:00 | 2.75 | 2.40 | 0.9523 |
+| crown | 12:12, 12:36, 13:00 | 2.75 | 2.40 | 0.9522 |
 | royal-mile | 17:42, 18:06, 18:30 | 3.92 | 3.80 | 0.9000 |
-| arcade | 00:12, 00:36, 01:00 | 2.91 | 2.86 | 0.9360 |
+| arcade | 00:12, 00:36, 01:00 | 2.91 | 2.86 | 0.9361 |
 | rain | 01:24, 01:48, 02:12 | 5.80 | 5.76 | 0.8239 |
 
 A second run of the 15 poses at 960×540 improved from 3.19 to 3.08 MAE and from 0.9189 to 0.9228 SSIM. A separate check sampled seven successive frames around the midpoint of each take at 512×288. For each adjacent pair, it compared the change in RGB in Hybrid with the change in the path-traced images. The mean absolute difference between these changes dropped from 2.28 to 2.23 across 30 pairs. This short sample includes noise from the finite path reference.
@@ -117,19 +117,23 @@ Use `npm run test:cycle -- --capture` for a 1280×720 sequence. It saves one fra
 ffmpeg -framerate 30 -i frame-%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart day.mp4
 ```
 
-The table below measures the intervals between presentations in ThreeRT's hidden Metal window at 1280×720 on Apple M5. The clock advanced at 1/30 s per frame. The sunset camera stayed on the Royal Mile starting at 17:15. The midnight camera moved forward 5 cm per frame. Each run discarded 24 startup frames and the final frame. Each preset ran twice in opposite orders, with 72 samples per run at sunset and 60 per run at midnight. Visible windows, other GPUs and different camera poses can give different timings.
+The table below measures the intervals between presentations in ThreeRT's hidden Metal window at 1280×720 on Apple M5. The clock advanced at 1/30 s per frame. The sunset camera stayed on the Royal Mile starting at 17:15. The midnight camera moved forward 5 cm per frame. Each run discarded 48 startup frames and the final frame. Each preset ran twice in opposite orders, with 48 samples per run at sunset and 36 per run at midnight. Visible windows, other GPUs and different camera poses can give different timings.
 
 | Launch from EdinburghRT | Sunset mean | Midnight mean | Still MAE | Still SSIM |
 | --- | ---: | ---: | ---: | ---: |
-| `npm start` | 65.2 ms | 67.0 ms | 3.83 | 0.8975 |
-| `npm start -- --ray-sampling adaptive` | 58.4 ms | 58.4 ms | 3.87 | 0.8941 |
-| `npm start -- --quality performance` | 36.6 ms | 37.1 ms | 4.01 | 0.8835 |
-| `npm start -- --quality performance --reflection-samples 1` | 32.0 ms | 32.5 ms | 4.09 | 0.8773 |
-| `npm start -- --quality performance --render-scale 0.75` | 27.2 ms | 27.8 ms | 4.54 | 0.8507 |
-| `npm start -- --quality performance --render-scale 0.75 --reflection-samples 1` | 24.5 ms | 25.0 ms | 4.64 | 0.8440 |
+| `npm start` | 65.0 ms | 67.5 ms | 3.83 | 0.8975 |
+| `npm start -- --ray-sampling adaptive` | 58.2 ms | 59.0 ms | 3.87 | 0.8941 |
+| `npm start -- --quality performance` | 36.5 ms | 37.4 ms | 4.01 | 0.8835 |
+| `npm start -- --quality performance --reflection-samples 1` | 31.8 ms | 32.8 ms | 4.09 | 0.8773 |
+| `npm start -- --quality performance --render-scale 0.75` | 27.1 ms | 27.8 ms | 4.54 | 0.8507 |
+| `npm start -- --quality performance --render-scale 0.75 --reflection-samples 1` | 24.7 ms | 25.0 ms | 4.64 | 0.8440 |
+| `npm start -- --quality quality --diffuse-bounces 3` | 458.2 ms | 463.7 ms | 3.71 | 0.9063 |
+| `npm start -- --quality ultra --diffuse-bounces 3` | 825.2 ms | 840.7 ms | 3.70 | 0.9073 |
 
-Still scores here use the same nine 512×288 views in a single process with camera and lighting cuts every 14 frames. The capture is on frame 13 of each view. The sampling phase carries across cuts, so these scores differ slightly from the fresh processes above. Every configuration retains both diffuse segments. The ray grid has half the internal width and height. Performance uses one diffuse and two glossy samples per cell. Balanced uses three and four. Adaptive adjusts the number of rays up to the balanced limits.
+Still scores here use the same nine 512×288 views in a single process with camera and lighting cuts every 14 frames. The capture is on frame 13 of each view. The sampling phase carries across cuts, so these scores differ slightly from the fresh processes above. The first six configurations use two diffuse segments and a ray grid at half the internal width and height. Performance uses one diffuse and two glossy samples per cell. Balanced uses three and four. Adaptive adjusts the number of rays up to the balanced limits.
 
-The last two rows use a 960×540 scene pass, a 480×270 ray grid and Three.js temporal upsampling to 1280×720 for the timing runs. For the 512×288 scores, the internal pass is 384×216. A smaller pass loses fine detail. The default keeps full resolution. Choosing a desktop reconstruction provider leaves scaling to the host, which can fall back to full size for pipelines with multiple render targets.
+For stills, the last two commands trace three diffuse segments on a full-resolution ray grid. Quality uses six diffuse and eight glossy samples per cell. Ultra uses twelve of each. In this test, Ultra improved SSIM by only 0.0010 over Quality and took about 1.8 times as long.
+
+The two `--render-scale 0.75` commands use a 960×540 scene pass, a 480×270 ray grid and Three.js temporal upsampling to 1280×720 for the timing runs. For the 512×288 scores, the internal pass is 384×216. A smaller pass loses fine detail. The default keeps full resolution. Choosing a desktop reconstruction provider leaves scaling to the host, which can fall back to full size for pipelines with multiple render targets.
 
 `npm run test:native -- --scaled` checks a 720×405 scene pass and a 960×540 output, including the same camera cuts, clock changes and navigation as the full-resolution test. All nine camera and time transitions in a separate TAAU replay matched the control with the previous colour rejected.
