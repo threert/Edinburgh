@@ -1,0 +1,106 @@
+<h1 align="center">EdinburghRT</h1>
+
+<p align="center">
+  <strong>Three.js + Hybrid RT Renderer (Live)</strong><br>
+  用 <a href="https://github.com/meshy-dev/ThreeRT"><strong>ThreeRT</strong></a> 漫步爱丁堡皇家一英里。
+</p>
+
+<p align="center">
+  <a href="#开始探索">快速开始</a> &nbsp;·&nbsp;
+  <a href="#原生混合光追">原生版</a> &nbsp;·&nbsp;
+  <a href="#操作">操作</a> &nbsp;·&nbsp;
+  <a href="https://github.com/w1379/Edinburgh-Through-the-Lens">原作</a> &nbsp;·&nbsp;
+  <a href="README.md">English</a>
+</p>
+
+<a href="docs/royal-mile.webp"><img src="docs/royal-mile.webp" width="100%" alt="雨后的皇家一英里，圣吉尔斯大教堂、石柱与街道在同一画面中"></a>
+
+从市集十字碑旁出发，沿雨后的石板路向前走。按 **5** 看雕花尖拱，按 **7** 转到街道对面的拱廊。原生版里按 **F6**，可以在同一机位对比光追开关前后的光照。
+
+街景改编自 **w1379** 的 [Edinburgh Through the Lens](https://github.com/w1379/Edinburgh-Through-the-Lens)。原生版将 Three.js 的 WebGPU 场景交给 [ThreeRT](https://github.com/meshy-dev/ThreeRT)，用硬件光线查询处理阴影、反射和间接光。
+
+## 街景
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/rain.webp"><img src="docs/rain.webp" alt="湿路上的伞与行人"></a><br><strong>雨中行人</strong><br><sub>皇家一英里</sub></td>
+    <td width="50%"><a href="docs/crown.webp"><img src="docs/crown.webp" alt="从扶壁下仰望教堂的石质塔冠"></a><br><strong>仰望塔冠</strong><br><sub>圣吉尔斯大教堂</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="docs/entrance.webp"><img src="docs/entrance.webp" alt="两盏灯之间的雕花门廊"></a><br><strong>雕花门廊</strong><br><sub>石材与风化痕迹</sub></td>
+    <td width="50%"><a href="docs/arcade.webp"><img src="docs/arcade.webp" alt="石砌拱廊下的暖色街灯"></a><br><strong>拱廊灯影</strong><br><sub>街道对面的砂岩立面</sub></td>
+  </tr>
+</table>
+
+以上画面均来自原生 Viewer。点击可看大图。
+
+## 开始探索
+
+浏览器预览需要 Node.js 24 或更新版本，以及支持 WebGPU 的浏览器。也可以直接[下载源码 ZIP](https://github.com/threert/EdinburghRT/archive/refs/heads/main.zip)，解压后在项目根目录运行下面最后两条命令。
+
+```sh
+git clone https://github.com/threert/EdinburghRT.git
+cd EdinburghRT
+npm ci
+npm run dev
+```
+
+打开 Vite 在终端输出的本地网址。这个入口使用浏览器的 WebGPU 渲染器。要体验 ThreeRT 硬件光追，请按下一节构建原生版。
+
+仓库包含所需的全部场景资源。首次运行会自动解压 7 个 Brotli 文件，并校验 32 份资源的 SHA-256。还原后场景占约 583 MiB，构建原生版还需要一份场景副本。无需安装 Blender 或 Git LFS。
+
+## 原生混合光追
+
+已在 Windows x64、Vulkan、NVIDIA GeForce RTX 5070 Laptop GPU 上验证。请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/91df81979cbcbb5569b6996ca5324fc1a580da40/webgpu/HYBRID.md)。
+
+在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/91df81979cbcbb5569b6996ca5324fc1a580da40)构建。
+
+```sh
+git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
+git -C ../ThreeRT checkout 91df81979cbcbb5569b6996ca5324fc1a580da40
+npm --prefix ../ThreeRT ci
+npm run build
+npm start
+```
+
+已有 ThreeRT 源码时，可以设置 `THREERT_DIR`，或用 `npm run build -- <ThreeRT目录>` 指定路径。Windows 首次构建会下载编译依赖和 JavaScriptCore。运行时请保留 `dist/` 里的可执行文件、运行库和资源目录。
+
+启动日志中出现 `hardware ray queries: true` 表示显卡支持硬件光线查询。默认渲染比例为 0.75，采用 Sobol 采样和时域降噪。首次进入时 GPU 需要编译管线，首帧可能慢一些。
+
+## 操作
+
+| 按键 | 功能 |
+| --- | --- |
+| **W A S D** · **Shift** | 行走，按住 Shift 加速 |
+| **鼠标拖动** · **方向键** | 转动视角。支持指针锁定的环境下可单击锁定鼠标 |
+| **1 – 7** | 跳到七个街景机位 |
+| **F** · **E / Q** | 切换飞行，升高或降低 |
+| **C** | 开关障碍物碰撞 |
+| **R** · **Home** | 回到起点 |
+| **F6** | 原生版切换混合光追和光栅 |
+| **Esc** | 释放已锁定的鼠标，或退出原生窗口 |
+
+默认可自由穿行。脚下会跟随道路和台阶起伏，栏杆与墙壁不会挡路。模型覆盖圣吉尔斯大教堂外部和皇家一英里沿街的一段，行人是静态模型。进入建筑内部或走出建模区域时可能看到空白，按 **R** 即可返回。
+
+## 项目结构
+
+查看器、构建工具和测试都使用 **TypeScript**，并开启严格类型检查。Vite 加载[浏览器入口](viewer/browser.ts)，ThreeRT 将同一套[渲染代码](viewer/main.ts)打包为桌面应用。Node.js 直接运行工具和测试的 `.ts` 文件。
+
+[几何与材质](viewer/scene.ts) · [行走与飞行](viewer/navigation.ts) · [场景格式](viewer/assets.ts) · [场景文件校验值](geometry/manifest.json)
+
+街景含 **395 万个三角形**，分为 **133 个网格组**。相机使用局部原点，减少远处建筑细节抖动。路面高度和障碍物碰撞采用独立的高度图，因此穿过栏杆后仍能沿地面行走。
+
+| 命令 | 功能 |
+| --- | --- |
+| `npm run typecheck` | 检查查看器、工具和测试的类型，不生成文件 |
+| `npm test` | 运行类型检查，验证资源、几何布局、高度图与移动逻辑，无需 GPU |
+| `npm run test:native` | 运行 72 帧硬件光追测试，检查输入、碰撞、飞行和机位 |
+| `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/` |
+
+后两条命令需要已构建的原生程序和支持硬件光线查询的显卡。
+
+## 署名
+
+[ThreeRT 原仓库](https://github.com/meshy-dev/ThreeRT) · [Three.js](https://github.com/mrdoob/three.js) · [w1379 的场景原作](https://github.com/w1379/Edinburgh-Through-the-Lens)
+
+原作的场景与模型采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。本项目调整了场景范围、材质、灯光、行走方式和相机位置。地图数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。Contains Scottish Government data © Crown copyright. Contains OS data © Crown copyright and database right. [完整来源和授权说明](notices/README.md)。

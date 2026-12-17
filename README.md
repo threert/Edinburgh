@@ -1,0 +1,106 @@
+<h1 align="center">EdinburghRT</h1>
+
+<p align="center">
+  <strong>Three.js + Hybrid RT Renderer (Live)</strong><br>
+  Walk the Royal Mile with <a href="https://github.com/meshy-dev/ThreeRT"><strong>ThreeRT</strong></a>.
+</p>
+
+<p align="center">
+  <a href="#quick-start">Start</a> &nbsp;·&nbsp;
+  <a href="#native-hybrid-ray-tracing">Native</a> &nbsp;·&nbsp;
+  <a href="#controls">Controls</a> &nbsp;·&nbsp;
+  <a href="https://github.com/w1379/Edinburgh-Through-the-Lens">Original</a> &nbsp;·&nbsp;
+  <a href="README.zh-CN.md">中文</a>
+</p>
+
+<a href="docs/royal-mile.webp"><img src="docs/royal-mile.webp" width="100%" alt="St Giles’ Cathedral and the Mercat Cross seen from the wet cobbles of the Royal Mile"></a>
+
+Start beside the Mercat Cross and follow the wet paving past St Giles’ Cathedral. Press **5** to see the carved doorway, then **7** to move to the arcade across the street. In the native viewer, **F6** switches ray tracing on and off without moving the camera.
+
+The city is adapted from [Edinburgh Through the Lens](https://github.com/w1379/Edinburgh-Through-the-Lens) by **w1379**. [ThreeRT](https://github.com/meshy-dev/ThreeRT) renders the Three.js WebGPU scene on the desktop with hardware ray queries for shadows, reflections and indirect light.
+
+## Street views
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/rain.webp"><img src="docs/rain.webp" alt="A pink umbrella beside the rain-darkened paving"></a><br><strong>After the rain</strong><br><sub>Royal Mile</sub></td>
+    <td width="50%"><a href="docs/crown.webp"><img src="docs/crown.webp" alt="Stone buttresses and the crown steeple against a cloudy sky"></a><br><strong>The crown steeple</strong><br><sub>St Giles’ Cathedral</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="docs/entrance.webp"><img src="docs/entrance.webp" alt="Carved stonework and two lanterns framing the cathedral doorway"></a><br><strong>Carved stone</strong><br><sub>Cathedral doorway</sub></td>
+    <td width="50%"><a href="docs/arcade.webp"><img src="docs/arcade.webp" alt="Warm lamps beneath the sandstone arcade"></a><br><strong>Under the arches</strong><br><sub>Sandstone arcade</sub></td>
+  </tr>
+</table>
+
+All five images were captured in the native viewer. Select an image to view it at full size.
+
+## Quick start
+
+For the **browser preview**, use Node.js 24 or newer and a WebGPU-capable browser. You can also [download the source ZIP](https://github.com/threert/EdinburghRT/archive/refs/heads/main.zip), extract it, then run the two npm commands in the project folder.
+
+```sh
+git clone https://github.com/threert/EdinburghRT.git
+cd EdinburghRT
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. This preview uses the browser’s WebGPU renderer. For hardware ray tracing, use the native build below.
+
+All scene assets are in this repository. The first run restores seven Brotli-compressed files and verifies all 32 assets against their SHA-256 checksums. Allow about 583 MiB for the restored scene and another copy for the desktop build. Blender and Git LFS are unnecessary.
+
+## Native hybrid ray tracing
+
+Tested on Windows x64 with Vulkan and an NVIDIA GeForce RTX 5070 Laptop GPU. Install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/91df81979cbcbb5569b6996ca5324fc1a580da40/webgpu/HYBRID.md) for the platform requirements.
+
+From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/91df81979cbcbb5569b6996ca5324fc1a580da40).
+
+```sh
+git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
+git -C ../ThreeRT checkout 91df81979cbcbb5569b6996ca5324fc1a580da40
+npm --prefix ../ThreeRT ci
+npm run build
+npm start
+```
+
+If you already have ThreeRT, use `npm run build -- <path-to-ThreeRT>` or set `THREERT_DIR`. The first native build fetches the toolchain dependencies and JavaScriptCore on Windows. Keep the executable in `dist/` beside its runtime and assets.
+
+Look for `hardware ray queries: true` on startup. The native preset uses 0.75 render scale, Sobol sampling and temporal denoising. The first frame can take longer while the GPU compiles the scene.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| **W A S D** · **Shift** | Walk · hold to move faster |
+| **Mouse drag** · **Arrow keys** | Look around. Click to lock the pointer where supported. |
+| **1 – 7** | Jump to seven street-level viewpoints |
+| **F** · **E / Q** | Toggle flight · climb / descend |
+| **C** | Toggle obstacle collisions |
+| **R** · **Home** | Return to the start |
+| **F6** | Toggle ray tracing in the native viewer |
+| **Esc** | Release a locked pointer or close the native window |
+
+Free movement is on by default. Your feet follow the paving, but railings and walls do not block your path. The scene covers the cathedral exterior and a stretch of the Royal Mile. People are static. You may see gaps inside buildings or beyond the modeled streets. Press **R** to return.
+
+## Inside the viewer
+
+The viewer, build tools and tests use **TypeScript** in strict mode. Vite loads [the browser entry](viewer/browser.ts). ThreeRT bundles [the shared renderer](viewer/main.ts) for the desktop. Node.js runs the tools and tests directly from their `.ts` files.
+
+[Geometry and materials](viewer/scene.ts) · [Navigation](viewer/navigation.ts) · [Scene format](viewer/assets.ts) · [Asset checksums](geometry/manifest.json)
+
+The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses a local origin to keep fine masonry detail stable. Separate height maps let you cross a railing without losing the height of the street below it.
+
+| Command | What it checks or produces |
+| --- | --- |
+| `npm run typecheck` | Check the viewer, tools and tests without emitting JavaScript |
+| `npm test` | Run type checking and validate assets, mesh layout, height grids and navigation without a GPU |
+| `npm run test:native` | A 72-frame hardware RT walk with input, collision, flight and camera checks |
+| `npm run gallery` | Five native captures in `out/` at the viewpoints above |
+
+The last two commands require a native build and a GPU with hardware ray queries.
+
+## Credits
+
+[ThreeRT](https://github.com/meshy-dev/ThreeRT) by Meshy · [Three.js](https://github.com/mrdoob/three.js) · [Edinburgh Through the Lens](https://github.com/w1379/Edinburgh-Through-the-Lens) by w1379
+
+The original scene is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This adaptation changes scene extent, materials, lighting, navigation and camera placement. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Contains Scottish Government data © Crown copyright and OS data © Crown copyright and database right. [Full credits and notices](notices/README.md).

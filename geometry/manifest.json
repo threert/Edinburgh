@@ -1,0 +1,130 @@
+{
+  "block0.bin": {
+    "bytes": 173800044,
+    "sha256": "653419c236690fb370a02e556380b09d45f062ca1c6978c70cf54df69d69ebd3"
+  },
+  "block1.bin": {
+    "bytes": 173800044,
+    "sha256": "0f45e248091bceeff8a67e0caebd13c7d70740cc528b5c25e2b97c544a168a63"
+  },
+  "block2.bin": {
+    "bytes": 173799912,
+    "sha256": "c181a00762b8a5382576f7e4db1688278478451bdb287972a051e3962ddbfc5b"
+  },
+  "blocks-n.jpg": {
+    "bytes": 475029,
+    "sha256": "dbd9e52de2d46ec6acec0678d64ca2210523508d25a249c37ad8890dc2a08f24"
+  },
+  "blocks.jpg": {
+    "bytes": 529921,
+    "sha256": "7da41cf2fcd1a609ba012dba0dbc07c05d8eda999603f223664fa4326c5ce77b"
+  },
+  "city.json": {
+    "bytes": 12563,
+    "sha256": "8d838d9f1d091d27db41fade782f0ed5f22ab0f8446797eb4caaaeef36c97096"
+  },
+  "clouds.bin": {
+    "bytes": 16777216,
+    "sha256": "53052d8794952477e9090f66feb027985e877930f319e4680b5a190afacd1929"
+  },
+  "flags-n.jpg": {
+    "bytes": 362104,
+    "sha256": "0a67d518da3c039906e8b2a6fcf6d7d62136f228d97e450beb00cd42a55ce63f"
+  },
+  "flags-r.jpg": {
+    "bytes": 395799,
+    "sha256": "94c52a7b486873454c0141005361ceb1dde0ead8f51984deb8df2cfc234c3d70"
+  },
+  "flags.jpg": {
+    "bytes": 415678,
+    "sha256": "1ec2e90e1f33a54c840d9b7aaad76716b19925c15506ed5253e4a8dbc718f115"
+  },
+  "ground.bin": {
+    "bytes": 8888320,
+    "sha256": "f6962ca988eabb2b14fd69da7846ed01b5e620b3567a06767ae6a0d31ea9e5b6"
+  },
+  "ground.json": {
+    "bytes": 66,
+    "sha256": "1ea91b355834debe381f640f3f0655ff7086d3225394203e34dec2090613ff52"
+  },
+  "kirk-n.jpg": {
+    "bytes": 2316917,
+    "sha256": "9cc01491cebde57dddb581f8cb1648644882a0b40b413ecba51ee2d448bc19b4"
+  },
+  "kirk.jpg": {
+    "bytes": 3041484,
+    "sha256": "9cbc1c7d63def00ca04431e0140b0c3995bfc05cd9bbc5a2d2006912dff9103f"
+  },
+  "paint.jpg": {
+    "bytes": 245717,
+    "sha256": "09a1feb70e3bb50329b2f604969de8b8bfcef55646c75495b7092eaaf09ac52e"
+  },
+  "paving-height.bin": {
+    "bytes": 27525120,
+    "sha256": "efc08ef5e2e6436b5b754acbff43f4edded29e47d328d7e3662202f41fa2b4d5"
+  },
+  "paving-height.json": {
+    "bytes": 65,
+    "sha256": "a26a90f872f13b80127543e6790c90ef18ef6ddc5b61633c8fc4f84db40fddf7"
+  },
+  "paving-n.jpg": {
+    "bytes": 556380,
+    "sha256": "7f3aec58f81248fdc1479e111b4894e359fb57769bf5df832b68b1f23e8d3998"
+  },
+  "paving-r.jpg": {
+    "bytes": 506511,
+    "sha256": "ec10b863f7ce0209a3495f57e9b9b166f99302717a540f5cb9bab306b6e7a26a"
+  },
+  "paving.jpg": {
+    "bytes": 651785,
+    "sha256": "265de63c01179de753d6b0975fb1852913f13fd76783ff2cb11cf23085145441"
+  },
+  "plaster-n.jpg": {
+    "bytes": 318318,
+    "sha256": "80154c1961ddd8a8a3043ce7ff38bd98418998a4a5e6a80405f936f6ed62fd2e"
+  },
+  "plaster.jpg": {
+    "bytes": 489635,
+    "sha256": "a5d774c0809d36f2e847613c968254aec6ac413de64db880a63821de3037deb4"
+  },
+  "road-n.jpg": {
+    "bytes": 483473,
+    "sha256": "fd4f5cccabf967995ef0fe3dfa7011b697c4252f5c16578343b06ac1dc433c70"
+  },
+  "road-r.jpg": {
+    "bytes": 392338,
+    "sha256": "41d6997a38789419f5055aa62259c5f391b905afa61bda476e79b71e454066e5"
+  },
+  "road.jpg": {
+    "bytes": 619128,
+    "sha256": "53bf501d1bf5e66c79ab68b9db54387593b74001c76dc04f9c22cdbfd2467b03"
+  },
+  "roof-n.jpg": {
+    "bytes": 357010,
+    "sha256": "dc07ef3235f96032a8e261069b1102d01ba56e3085ddbf642d97bbe130cbebd0"
+  },
+  "roof.jpg": {
+    "bytes": 466566,
+    "sha256": "7a50fefeb5c1e1d588a5d66a6e497083065d34b8231cb05b08cb7fdb480d1ec5"
+  },
+  "rubble-n.jpg": {
+    "bytes": 621641,
+    "sha256": "9fd98615bf0fd0fce920abd11373f645e1bdf8878c4954cabc95c21d49919b0f"
+  },
+  "rubble.jpg": {
+    "bytes": 679885,
+    "sha256": "ffdfa3eccb120a645a56691d757f8ffdfc086830b47e8d5fa0c9f09774d515f4"
+  },
+  "sky.bin": {
+    "bytes": 16777216,
+    "sha256": "5dbf955347e5435023919993621c887551b9320bb8ab38736733c14942ab2825"
+  },
+  "stone-n.jpg": {
+    "bytes": 2267503,
+    "sha256": "a82322b6e9d4aef9b1f46ca75f57e75400b95aaefa9dbe11505627310558cbd9"
+  },
+  "stone.jpg": {
+    "bytes": 3229095,
+    "sha256": "892ab7a7f1198f0b74e9a94384256eee5af3156c3ab409fe63acdf51b680c3f6"
+  }
+}

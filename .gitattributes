@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.jpg binary
+*.webp binary
+*.png binary
+*.br binary
+viewer/scene/*.json -text
+*.cmd text eol=crlf

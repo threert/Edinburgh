@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#121618" />
+    <link rel="icon" href="data:," />
+    <title>EdinburghRT · Royal Mile</title>
+    <style>
+      * { box-sizing: border-box }
+      body { margin: 0; background: #121618; color: #f4eee2; font: 16px/1.5 system-ui, sans-serif; overflow: hidden }
+      canvas { display: block; touch-action: none }
+      main { position: fixed; inset: 0; display: grid; justify-items: center; align-content: center;
+        background: radial-gradient(ellipse at 50% 5%, #354142, #171c20 54%, #101317); transition: opacity .5s; z-index: 1 }
+      h1 { font: 400 clamp(3rem, 11vw, 7rem)/1.1 Georgia, serif; letter-spacing: -.04em; margin: .18em 0 }
+      small { font: 500 .76rem/1.5 monospace; color: #eab977; letter-spacing: .23em; text-transform: uppercase }
+      p { max-width: min(32rem, 86vw); color: #c4cccb; text-align: center }
+      kbd { color: #eab977; letter-spacing: .1em }
+      main.ready { pointer-events: none; opacity: 0 }
+      #hint { position: fixed; inset: auto 0 24px; width: fit-content; padding: .62em 1em; margin: auto;
+         color: #f4eee2; font-size: .84rem; background: #101317d6; pointer-events: none }
+      @media (prefers-reduced-motion: reduce) { main { transition: none } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>Royal Mile · Browser preview</small>
+      <h1>EdinburghRT</h1>
+      <p role="status">Loading St Giles’ Cathedral and the surrounding streets…</p>
+    </main>
+    <p id="hint" hidden>Click to look around · <kbd>WASD</kbd> Walk · <kbd>F</kbd> Fly · <kbd>R</kbd> Reset</p>
+    <script type="module" src="./browser.ts"></script>
+  </body>
+</html>
