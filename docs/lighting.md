@@ -139,14 +139,14 @@ The table below measures the intervals between presentations in ThreeRT's hidden
 
 | Launch from EdinburghRT | Sunset mean | Midnight mean | Still MAE | Still SSIM |
 | --- | ---: | ---: | ---: | ---: |
-| `npm start` | 65.0 ms | 67.5 ms | 3.59 | 0.9053 |
-| `npm start -- --ray-sampling adaptive` | 58.2 ms | 59.0 ms | 3.63 | 0.9019 |
-| `npm start -- --quality performance` | 36.5 ms | 37.4 ms | 3.79 | 0.8911 |
-| `npm start -- --quality performance --reflection-samples 1` | 31.8 ms | 32.8 ms | 3.88 | 0.8848 |
-| `npm start -- --quality performance --render-scale 0.75` | 27.1 ms | 27.8 ms | 4.54 | 0.8507 |
-| `npm start -- --quality performance --render-scale 0.75 --reflection-samples 1` | 24.7 ms | 25.0 ms | 4.64 | 0.8440 |
-| `npm start -- --quality quality --diffuse-bounces 3` | 458.2 ms | 463.7 ms | 3.43 | 0.9151 |
-| `npm start -- --quality ultra --diffuse-bounces 3` | 825.2 ms | 840.7 ms | 3.42 | 0.9161 |
+| `npm start` | 65.1 ms | 67.7 ms | 3.59 | 0.9053 |
+| `npm start -- --ray-sampling adaptive` | 58.0 ms | 58.8 ms | 3.63 | 0.9019 |
+| `npm start -- --quality performance` | 36.4 ms | 37.5 ms | 3.79 | 0.8911 |
+| `npm start -- --quality performance --reflection-samples 1` | 31.8 ms | 32.6 ms | 3.88 | 0.8848 |
+| `npm start -- --quality performance --render-scale 0.75` | 27.2 ms | 28.0 ms | 4.54 | 0.8507 |
+| `npm start -- --quality performance --render-scale 0.75 --reflection-samples 1` | 24.5 ms | 25.2 ms | 4.64 | 0.8440 |
+| `npm start -- --quality quality --diffuse-bounces 3` | 457.8 ms | 462.9 ms | 3.43 | 0.9151 |
+| `npm start -- --quality ultra --diffuse-bounces 3` | 830.0 ms | 834.8 ms | 3.42 | 0.9161 |
 
 Still scores here use the same nine 512×288 views in a single process with camera and lighting cuts every 14 frames. The capture is on frame 13 of each view. The sampling phase carries across cuts, so these scores differ slightly from the fresh processes above. The first six configurations use two diffuse segments and a ray grid at half the internal width and height. Performance uses one diffuse and two glossy samples per cell. Balanced uses three and four. Adaptive adjusts the number of rays up to the balanced limits.
 
