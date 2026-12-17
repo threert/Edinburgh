@@ -121,6 +121,8 @@ The viewer, build tools and tests use **TypeScript** in strict mode. Vite loads 
 
 [Geometry and materials](viewer/scene.ts) · [Navigation](viewer/navigation.ts) · [Scene format](viewer/assets.ts) · [Asset checksums](geometry/manifest.json)
 
+The static meshes carry [precomputed culling spheres](geometry/spheres.json). After changing the city geometry, run `node tools/bounds.ts`. The tests compare all 133 spheres with Three.js.
+
 The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses a local origin to keep fine masonry detail stable. Separate height maps let you cross a railing without losing the height of the street below it.
 
 | Command | What it checks or produces |

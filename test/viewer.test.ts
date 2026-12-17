@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { PerspectiveCamera } from 'three/webgpu'
+import { cullingSpheres } from '../tools/bounds.ts'
+import spheres from '../geometry/spheres.json' with { type: 'json' }
 import { installNavigation } from '../viewer/navigation.ts'
 import { parseBlocks, parseGrid } from '../viewer/assets.ts'
 
@@ -28,6 +30,10 @@ test('all mesh groups are complete triangles with the expected attributes', () =
   }
   assert.equal(triangles, 3950000)
   assert.equal(meshes, 133)
+})
+
+test('cached culling spheres match the restored city in draw order', () => {
+  assert.deepEqual(spheres, cullingSpheres(), 'Refresh the spheres with node tools/bounds.ts')
 })
 
 test('ground and paving use the declared grid resolutions', () => {

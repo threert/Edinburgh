@@ -121,6 +121,8 @@ npm start
 
 [几何与材质](viewer/scene.ts) · [行走与飞行](viewer/navigation.ts) · [场景格式](viewer/assets.ts) · [场景文件校验值](geometry/manifest.json)
 
+静态网格使用[预计算的包围球](geometry/spheres.json)。修改城市几何后，运行 `node tools/bounds.ts` 重新生成。测试会用 Three.js 逐一核对 133 个包围球。
+
 街景含 **395 万个三角形**，分为 **133 个网格组**。相机使用局部原点，减少远处建筑细节抖动。路面高度和障碍物碰撞采用独立的高度图，因此穿过栏杆后仍能沿地面行走。
 
 | 命令 | 功能 |
