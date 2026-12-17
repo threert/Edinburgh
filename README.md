@@ -24,6 +24,8 @@ The city is adapted from [Edinburgh Through the Lens](https://github.com/w1379/E
 
 Press **N** to jump between noon and midnight or drag the time slider. **T** advances to dusk, night, dawn and day. **P** plays or pauses a two-minute day. Choosing a time pauses playback and leaves the camera in place.
 
+Use **L** to switch the floodlights, street lamps and window lights together. The setting stays in effect when the clock advances or you choose another time. Press **Shift+L** to return to **Auto**. The three buttons under **City lights** also work with a pointer.
+
 <table>
   <tr>
     <td width="50%"><a href="docs/dawn.webp"><img src="docs/dawn.webp" alt="Dawn · 06:30"></a><br><strong>06:30 · Dawn</strong></td>
@@ -84,14 +86,14 @@ All scene assets are in this repository. The first run restores seven Brotli-com
 
 ## Native hybrid ray tracing
 
-The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/d1bcbd9c5c6785803a8b5e501c939edf58528657/webgpu/HYBRID.md) for the platform requirements.
+The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/a7e3707d0e8c2f2c76874db3fa3474f9a0e20b11/webgpu/HYBRID.md) for the platform requirements.
 
-From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/d1bcbd9c5c6785803a8b5e501c939edf58528657).
+From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/a7e3707d0e8c2f2c76874db3fa3474f9a0e20b11).
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
 git -C ../ThreeRT fetch origin pull/424/head pull/427/head pull/428/head
-git -C ../ThreeRT checkout --detach d1bcbd9c5c6785803a8b5e501c939edf58528657
+git -C ../ThreeRT checkout --detach a7e3707d0e8c2f2c76874db3fa3474f9a0e20b11
 git -C ../ThreeRT merge --no-edit 2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a
 git -C ../ThreeRT merge --no-edit 9d89e20afc1ffe50980a11de59c084c785667665
 npm --prefix ../ThreeRT ci
@@ -127,6 +129,7 @@ The two merge commands add [native time controls](https://github.com/meshy-dev/T
 | **C** | Toggle obstacle collisions |
 | **R** · **Home** | Return to the start |
 | **N** · **T** | Switch between noon and midnight · next lighting preset |
+| **L** · **Shift+L** | Toggle city lights · restore automatic lighting |
 | **P** · **[ / ]** | Play or pause the cycle · step back or forward one hour |
 | **F6** | Toggle ray tracing in the native viewer |
 | **Esc** | Release a locked pointer or close the native window |
@@ -151,6 +154,7 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run test:cycle` | Replay a full day and check the clock, lighting history and geometry. Add `-- --capture` to save 720 frames at 1280×720 |
 | `npm run compare:lighting` | Save matched native frames, error metrics and an offline comparison slider in `out/lighting.html`. Build the [path renderer](docs/lighting.md) first |
 | `npm run compare:lighting -- --cycle` | Compare 12 instants without pausing the clock. Open `out/playback/lighting.html` |
+| `npm run compare:lighting -- --lights` | Switch city lights at four fixed cameras. Compare the first and thirteenth frames with the path tracer in `out/lights/lighting.html` |
 | `npm run compare:lighting -- --tour` | Compare 15 frames while the camera and clock move together. Open `out/tour/lighting.html` |
 | `npm run test:tour` | Record five moving shots at 30 fixed steps per second, producing 900 native 1280×720 images |
 | `npm run gallery` | Five native captures in `out/`. Try `npm run gallery -- --hour 17.5 royal-mile` for dusk |

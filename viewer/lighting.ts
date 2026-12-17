@@ -8,6 +8,9 @@ export const periods = [
   ['Night', 0],
 ] as const
 
+export const cityLightModes = ['auto', 'on', 'off'] as const
+export type CityLights = (typeof cityLightModes)[number]
+
 export function wrapHour(hour: number) {
   if (!Number.isFinite(hour)) throw new RangeError('Expected a finite hour')
   return hour - Math.floor(hour / 24) * 24
@@ -105,17 +108,30 @@ export function createLighting(
   scene.backgroundNode = radiance.add(glow.mul(ray.dot(direction).max(0).pow(12)))
 
   let current = -1
+  let currentMode: CityLights = 'auto'
   let exposure = 1.19
-  function setHour(value: number) {
+  function setHour(value: number, mode: CityLights = 'auto') {
     const hour = wrapHour(value)
-    if (current === hour) return
-    current = hour
+    if (current === hour && currentMode === mode) return
     const angle = ((hour - 12) * Math.PI) / 12
     const elevation = Math.cos(angle)
     const sun = ramp(elevation, 0, 0.6)
     const skyLight = ramp(elevation, -0.27, 0.58)
     const ember = ramp(elevation, -0.28, 0.04) * (1 - ramp(elevation, 0.04, 0.54))
-    const lamps = 1 - ramp(elevation, -0.25, 0.24)
+    const lamps = mode === 'auto' ? 1 - ramp(elevation, -0.25, 0.24) : mode === 'on' ? 1 : 0
+    currentMode = mode
+    west.intensity = 380 * lamps
+    south.intensity = 340 * lamps
+    for (const { light, power } of bulbs) light.intensity = power * lamps
+    for (const { material, intensity } of emissions) {
+      const level = material.emissiveMap ? lamps * 1.15 : intensity * (1 + 2 * lamps)
+      material.emissiveIntensity = mode === 'off' ? 0 : level
+    }
+
+    // Switching the lamps at a fixed time leaves the sun, sky and exposure
+    // alone, including the browser's cached sun shadow map.
+    if (current === hour) return
+    current = hour
 
     // The rising moon follows a different arc so the midnight shadows
     // do not repeat noon. Both lights fade out at the horizon.
@@ -146,19 +162,15 @@ export function createLighting(
       .lerp(dusk, ember * 0.7)
     fog.density = lerp(0.003, 0.0005, skyLight)
     exposure = lerp(1.7, 1.19, skyLight)
-
-    west.intensity = 380 * lamps
-    south.intensity = 340 * lamps
-    for (const { light, power } of bulbs) light.intensity = power * lamps
-    for (const { material, intensity } of emissions) {
-      material.emissiveIntensity = material.emissiveMap ? lamps * 1.15 : intensity * (1 + 2 * lamps)
-    }
   }
   setHour(12)
   return {
     setHour,
     get hour() {
       return current
+    },
+    get cityLights() {
+      return currentMode
     },
     get exposure() {
       return exposure

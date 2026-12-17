@@ -38,7 +38,7 @@ The path renderer uses [#429](https://github.com/meshy-dev/ThreeRT/pull/429) to 
 
 The [README build commands](../README.md#native-hybrid-ray-tracing) combine these three changes in a fresh, detached SDK checkout.
 
-- [#424](https://github.com/meshy-dev/ThreeRT/pull/424) at [d1bcbd9](https://github.com/meshy-dev/ThreeRT/commit/d1bcbd9c5c6785803a8b5e501c939edf58528657) implements traced sky visibility, diffuse transport, glossy reflections and lighting cut detection.
+- [#424](https://github.com/meshy-dev/ThreeRT/pull/424) at [a7e3707](https://github.com/meshy-dev/ThreeRT/commit/a7e3707d0e8c2f2c76874db3fa3474f9a0e20b11) implements traced sky visibility, diffuse transport, glossy reflections and lighting cut detection.
 - [#427](https://github.com/meshy-dev/ThreeRT/pull/427) at [2dc8fa8](https://github.com/meshy-dev/ThreeRT/commit/2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a) loads the clock styles and updates the controls in the packaged viewer.
 - [#428](https://github.com/meshy-dev/ThreeRT/pull/428) at [9d89e20](https://github.com/meshy-dev/ThreeRT/commit/9d89e20afc1ffe50980a11de59c084c785667665) speeds up mesh preparation.
 
@@ -84,6 +84,18 @@ The Royal Mile averaged **3.48 MAE** and **0.9140 SSIM**. This test includes the
 | 08:00 | 3.06 | 0.9183 | 20:00 | 3.62 | 0.9039 |
 | 12:00 | 3.39 | 0.9235 | 00:00 | 3.96 | 0.9064 |
 | 16:00 | 3.77 | 0.9199 | 05:00 | 3.59 | 0.9037 |
+
+## Switching city lights
+
+Press **L** to toggle the street lamps, cathedral floodlights and window emission together. Press **Shift+L** to return to the automatic dusk and dawn fades. The **City lights** buttons also work while the clock is playing. The two native captures below use the same camera, moon, sky and exposure at midnight, with the viewer's fog, bloom and color grading.
+
+| Midnight, city lights off | Midnight, city lights on |
+|:---:|:---:|
+| ![Royal Mile with the city lights off](lighting/lamps-off.webp) | ![Royal Mile with the city lights on](lighting/lamps-on.webp) |
+
+Run `npm run compare:lighting -- --lights` and open `out/lights/lighting.html`. Each of four cameras stays fixed for 39 frames. After 13 frames on automatic, the [replay](../tools/city-lights.ts) presses **L** twice, 13 frames apart, while checking the clock, lighting history and geometry. The Royal Mile uses 17:30. The entrance, arcade and wet paving use midnight.
+
+The report uses the shared 512×288 capture conditions above, including a five-bounce path reference for each state. Across eight switches, mean RGB error was **5.75** on the first frame and **3.40** on frame 13. SSIM rose from **0.7748** to **0.9090**. The first frame has no prior lighting samples. Choose **RGB error ×4** to see where reflections on the wet paving still differ after accumulation.
 
 ## Moving camera
 

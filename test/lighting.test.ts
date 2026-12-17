@@ -42,6 +42,70 @@ test('auto playback is time based, wraps at midnight and stops on a manual seek'
   assert.equal(clock.advance(10), 0)
 })
 
+test('city lights toggle independently of the clock and stay pinned during playback', () => {
+  const clock = createClock(0)
+  assert.equal(clock.cityLights, 'auto')
+  clock.toggle()
+  assert(clock.key('KeyL'))
+  assert.equal(clock.cityLights, 'off')
+  assert.equal(clock.advance(60), 12)
+  assert.equal(clock.cityLights, 'off')
+  clock.key('KeyL')
+  assert.equal(clock.cityLights, 'on')
+  clock.key('KeyL', true)
+  assert.equal(clock.cityLights, 'auto')
+  clock.key('KeyL')
+  assert.equal(clock.cityLights, 'on')
+  assert(clock.playing)
+  clock.seek(4)
+  assert.equal(clock.cityLights, 'on')
+  clock.setCityLights('auto')
+  assert(!clock.playing)
+  assert.equal(clock.hour, 4)
+})
+
+test('switching the city at a fixed hour leaves the sky and solar shadow unchanged', () => {
+  const scene = new T.Scene()
+  const city = new T.Group()
+  scene.add(city)
+  const lamp = new T.MeshStandardMaterial({ emissive: 0xffaa64 })
+  const pane = new T.MeshStandardMaterial({ emissive: 0xffffff, emissiveMap: windowMap() })
+  const lighting = createLighting(scene, city, new T.Texture(), new T.Texture(), [
+    { material: lamp, intensity: 2 },
+    { material: pane, intensity: 0 },
+  ])
+  const sun = scene.children.find((l) => l instanceof T.DirectionalLight)
+  assert(sun)
+  const lights = city.children.filter((l) => l instanceof T.SpotLight || l instanceof T.PointLight)
+  assert.equal(lights.length, 10)
+  for (const hour of [0, 12, 17.5]) {
+    lighting.setHour(hour)
+    const powers = () => [
+      ...lights.map((l) => l.intensity),
+      lamp.emissiveIntensity,
+      pane.emissiveIntensity,
+    ]
+    const auto = powers()
+    const sky = (): number[] => [
+      sun.intensity,
+      ...sun.position.toArray(),
+      scene.environmentIntensity,
+      lighting.exposure,
+    ]
+    const original = sky()
+    sun.shadow.needsUpdate = false
+    lighting.setHour(hour, 'off')
+    assert(powers().every((power) => power === 0))
+    assert.deepEqual(sky(), original)
+    lighting.setHour(hour, 'on')
+    assert(powers().every((power) => power > 0))
+    assert.deepEqual(sky(), original)
+    lighting.setHour(hour)
+    assert.deepEqual(powers(), auto)
+    assert.equal(sun.shadow.needsUpdate, false)
+  }
+})
+
 test('moving the sun and changing emitters preserves the scene and HDR textures', () => {
   const scene = new T.Scene()
   const city = new T.Group()

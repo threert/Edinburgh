@@ -24,6 +24,8 @@
 
 按 **N** 在正午与午夜之间切换，或拖动时间滑杆。按 **T** 依次切到黄昏、午夜、清晨和正午。按 **P** 播放或暂停，两分钟走完一天。手动选时间会暂停播放，机位保持不变。
 
+按 **L** 单独开关教堂投光灯、街灯和窗灯。切换灯光不会打断时间播放，换时间后也会保留灯光设置。按 **Shift+L** 恢复自动亮灭。也可以直接点击 **City lights** 一行的 **Auto / On / Off** 按钮。
+
 <table>
   <tr>
     <td width="50%"><a href="docs/dawn.webp"><img src="docs/dawn.webp" alt="清晨 · 06:30"></a><br><strong>06:30 · 清晨</strong></td>
@@ -84,14 +86,14 @@ npm run dev
 
 ## 原生混合光追
 
-已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/d1bcbd9c5c6785803a8b5e501c939edf58528657/webgpu/HYBRID.md)。
+已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/a7e3707d0e8c2f2c76874db3fa3474f9a0e20b11/webgpu/HYBRID.md)。
 
-在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/d1bcbd9c5c6785803a8b5e501c939edf58528657)构建。
+在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/a7e3707d0e8c2f2c76874db3fa3474f9a0e20b11)构建。
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
 git -C ../ThreeRT fetch origin pull/424/head pull/427/head pull/428/head
-git -C ../ThreeRT checkout --detach d1bcbd9c5c6785803a8b5e501c939edf58528657
+git -C ../ThreeRT checkout --detach a7e3707d0e8c2f2c76874db3fa3474f9a0e20b11
 git -C ../ThreeRT merge --no-edit 2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a
 git -C ../ThreeRT merge --no-edit 9d89e20afc1ffe50980a11de59c084c785667665
 npm --prefix ../ThreeRT ci
@@ -127,6 +129,7 @@ npm start
 | **C** | 开关障碍物碰撞 |
 | **R** · **Home** | 回到起点 |
 | **N** · **T** | 在正午与午夜之间切换 · 下一个光照预设 |
+| **L** · **Shift+L** | 开关城市照明 · 恢复自动亮灭 |
 | **P** · **[ / ]** | 播放或暂停昼夜循环 · 前后调一小时 |
 | **F6** | 原生版切换混合光追和光栅 |
 | **Esc** | 释放已锁定的鼠标，或退出原生窗口 |
@@ -151,6 +154,7 @@ npm start
 | `npm run test:cycle` | 回放完整昼夜，检查时钟、光照历史和几何结构。加 `-- --capture` 可保存 720 张 1280×720 的连续画面 |
 | `npm run compare:lighting` | 输出同机位图像、误差表与离线滑动对照页 `out/lighting.html`，需先构建[路径追踪器](docs/lighting.md) |
 | `npm run compare:lighting -- --cycle` | 在时钟连续运行时截取 12 个时刻，与全路径追踪逐一对比。打开 `out/playback/lighting.html` 查看 |
+| `npm run compare:lighting -- --lights` | 在四个固定机位开关城市照明，对比切换后第 1 帧、第 13 帧和路径追踪结果。打开 `out/lights/lighting.html` 查看 |
 | `npm run compare:lighting -- --tour` | 让镜头和时间一起变化，截取 15 个画面，逐帧对齐路径追踪机位。打开 `out/tour/lighting.html` 查看 |
 | `npm run test:tour` | 以每秒 30 帧的固定步长录制 5 段移动镜头，原生输出共 900 张 1280×720 图像 |
 | `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/`。用 `npm run gallery -- --hour 17.5 royal-mile` 拍摄黄昏 |

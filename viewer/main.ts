@@ -1,6 +1,7 @@
 import './clock.css'
 import { installClock } from './clock.ts'
 import { trackCuts } from './history.ts'
+import type { CityLights } from './lighting.ts'
 import { printColor } from './wardrobe.ts'
 import { buildScene, origin, useReferenceSky } from './scene.ts'
 import { installNavigation, type Pose } from './navigation.ts'
@@ -31,7 +32,14 @@ export interface WalkHooks {
   hour?: number
   before?(frame: number): void
   frameCamera?(camera: T.PerspectiveCamera, offset: typeof origin): void
-  after?(frame: number, pose: Pose, hour: number, renderer: T.WebGPURenderer, cut: boolean): void
+  after?(
+    frame: number,
+    pose: Pose,
+    hour: number,
+    renderer: T.WebGPURenderer,
+    cut: boolean,
+    lights: CityLights,
+  ): void
 }
 
 declare global {
@@ -110,7 +118,7 @@ window.addEventListener('resize', size)
 const { advanceWalker, pose } = await installNavigation(camera, renderer.domElement)
 // The native smoke test and gallery captures use fixed time. Normal play uses the window clock.
 const advanceClock = installClock(test?.hour)
-document.title = 'EdinburghRT  |  WASD   Shift   N day/night   T preset   P play   F fly   R reset'
+document.title = 'EdinburghRT  |  WASD   Shift   N day/night   T preset   P play   L lights   F fly   R reset'
 let last = 0,
   tick = 0
 await renderer.setAnimationLoop(() => {
@@ -120,15 +128,17 @@ await renderer.setAnimationLoop(() => {
   test?.before?.(tick)
   const dt = test ? 1 / 30 : T.MathUtils.clamp(elapsed, 0, 1)
   advanceWalker(Math.min(dt, 0.085))
-  lighting.setHour(advanceClock(dt))
+  const clock = advanceClock(dt)
+  const switched = clock.cityLights !== lighting.cityLights
+  lighting.setHour(clock.hour, clock.cityLights)
   test?.frameCamera?.(camera, origin)
-  cut.value = detectCut(camera, lighting.hour)
+  cut.value = detectCut(camera, lighting.hour) || switched
   // A manual hour step can move a shadow across the street even when the
   // sun direction and energy change too little to trigger an automatic cut.
   if (cut.value) renderer.resetHybridHistory?.()
   renderer.toneMappingExposure = lighting.exposure
   if (test?.reference) useReferenceSky(scene)
   pipeline.render()
-  test?.after?.(tick, pose(), lighting.hour, renderer, cut.value)
+  test?.after?.(tick, pose(), lighting.hour, renderer, cut.value, lighting.cityLights)
   tick++
 })

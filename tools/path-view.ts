@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import { buildScene, origin, useReferenceSky } from '../viewer/scene.ts'
+import type { CityLights } from '../viewer/lighting.ts'
 import { frame, type View } from './views.ts'
 
 // Supplied by the SDK checkout when the comparison script bundles this file.
@@ -13,11 +14,11 @@ interface PathRenderer {
   info: { render: { triangles: number } }
 }
 
-export async function renderPath(renderer: PathRenderer, view: View, hour: number) {
+export async function renderPath(renderer: PathRenderer, view: View, hour: number, lights: CityLights = 'auto') {
   renderer.setSize(innerWidth, innerHeight)
   const scene = new T.Scene()
   const lighting = await buildScene(scene)
-  lighting.setHour(hour)
+  lighting.setHour(hour, lights)
   useReferenceSky(scene)
   const camera = new T.PerspectiveCamera(view[5], innerWidth / innerHeight, 0.125, 790)
   frame(view, hour).frameCamera!(camera, origin)

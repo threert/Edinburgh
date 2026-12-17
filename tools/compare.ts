@@ -8,7 +8,14 @@ import { PNG } from 'pngjs'
 import { capture, type Resolution } from './offscreen.ts'
 import { imageError } from './image-error.ts'
 import manifest from '../threert.json' with { type: 'json' }
-import { meanScore, writeReport, type LightingRow } from './lighting-report.ts'
+import {
+  captureName,
+  meanScore,
+  writeReport,
+  type LightingRow,
+  type ManualLights,
+} from './lighting-report.ts'
+import { captureLights } from './city-lights.ts'
 import { frame, views, type View } from './views.ts'
 import { captureDay, cycleFrames, dayTick } from './cycle.ts'
 import { captureTour, tourFrames } from './tour.ts'
@@ -17,7 +24,8 @@ const root = join(import.meta.dirname, '..')
 const args = process.argv.slice(2)
 const playback = args.includes('--cycle')
 const tour = args.includes('--tour')
-const out = join(root, 'out', playback ? 'playback' : tour ? 'tour' : '')
+const switches = args.includes('--lights')
+const out = join(root, 'out', playback ? 'playback' : tour ? 'tour' : switches ? 'lights' : '')
 const sdk = resolve(process.env.THREERT_DIR || join(root, '..', 'ThreeRT'))
 const pathSDK = resolve(process.env.THREERT_PATH_DIR || sdk)
 const binary = 'threert-path-sample' + (process.platform === 'win32' ? '.exe' : '')
@@ -31,7 +39,7 @@ const pathFrames = 16,
 if (!existsSync(pathHost) || !existsSync(runtime))
   throw new Error('Build the ThreeRT path renderer first. See README.md or set THREERT_PATH_DIR.')
 
-async function trace(name: string, view: View, hour: number) {
+async function trace(name: string, view: View, hour: number, lights?: ManualLights) {
   const script = join(out, `path-${process.pid}.js`)
   const file = join(out, name + '.png')
   // Resolve a single copy of Three. The path renderer inspects materials and
@@ -44,7 +52,7 @@ async function trace(name: string, view: View, hour: number) {
       contents: `
       import { PathTracedRenderer } from '@threert/three/path'
       import { renderPath } from ${JSON.stringify(join(import.meta.dirname, 'path-view.ts'))}
-      renderPath(new PathTracedRenderer(), ${JSON.stringify(view)}, ${hour}).catch(error => {
+      renderPath(new PathTracedRenderer(), ${JSON.stringify(view)}, ${hour}, ${JSON.stringify(lights ?? 'auto')}).catch(error => {
         console.error(error, error.stack)
         __native.sys.exit(1)
       })
@@ -112,11 +120,11 @@ async function trace(name: string, view: View, hour: number) {
 }
 
 const paired = args.includes('--paired')
-const [only, time, extra] = args.filter((arg) => !['--paired', '--cycle', '--tour'].includes(arg))
-if (extra || (playback && (paired || time !== undefined)) || (tour && args.length !== 1))
-  throw Error('Use [--paired] [camera [hour]], --cycle [camera] or --tour.')
-const entries: [string, number, View?][] =
-  playback || tour
+const [only, time, extra] = args.filter((arg) => !['--paired', '--cycle', '--tour', '--lights'].includes(arg))
+if (extra || (playback && (paired || time !== undefined)) || ((tour || switches) && args.length !== 1))
+  throw Error('Use [--paired] [camera [hour]], --cycle [camera], --tour or --lights.')
+const entries: [string, number, View?, ManualLights?][] =
+  playback || tour || switches
     ? []
     : only
       ? [[only, Number(time ?? 12)]]
@@ -177,14 +185,28 @@ if (playback) {
   const { log, observations } = captureTour(size, out, true)
   continuous = qualityOf(log)
   for (const { name, hour, view } of observations) entries.push([name, hour, view])
+} else if (switches) {
+  const sites = [
+    ['royal-mile', 17.5],
+    ['entrance', 0],
+    ['arcade', 0],
+    ['rain', 0],
+  ] as const
+  for (const [name, hour] of sites) {
+    const view = views[name]!
+    const settings = qualityOf(captureLights(name, view, hour, size, hybridFrames, out))
+    continuous ??= settings
+    assert.deepEqual(settings, continuous, 'Mixed ray budgets during light switches')
+    for (const lights of ['off', 'on'] as const) entries.push([name, hour, view, lights])
+  }
 }
 let quality: ReturnType<typeof hybrid> | undefined
 const rows: LightingRow[] = []
-for (const [name, hour, pose] of entries) {
+for (const [name, hour, pose, lights] of entries) {
   const view = pose ?? views[name]
   if (!Object.hasOwn(views, name) || !view || !(hour >= 0 && hour < 24))
     throw new Error('Expected a gallery view and an hour from 0 up to 24 (exclusive).')
-  const base = name + '-' + hour + 'h'
+  const base = captureName(name, hour, lights)
   // --paired starts from the additive build. A single launch option enables
   // the traced lighting preset so both captures reuse the same bundle.
   const baseline = paired ? hybrid(base + '-additive', view, hour) : undefined
@@ -200,7 +222,7 @@ for (const [name, hour, pose] of entries) {
   }
   quality ??= settings
   assert.deepEqual(settings, quality, 'Mixed ray budgets within a single run')
-  await trace(base + '-path', view, hour)
+  await trace(base + '-path', view, hour, lights)
   const read = (suffix: string) =>
     PNG.sync.read(readFileSync(join(out, base + '-' + suffix + '.png')))
   const reference = read('path')
@@ -210,6 +232,7 @@ for (const [name, hour, pose] of entries) {
     hour,
     ...metrics,
     ...(pose ? { pose } : {}),
+    ...(lights ? { lights, first: imageError(read('first'), reference) } : {}),
     ...(paired ? { additive: imageError(read('additive'), reference) } : {}),
   })
   console.log(base, metrics)
@@ -227,10 +250,12 @@ const result = {
   bounces,
   average,
   rows,
+  ...(switches ? { first: meanScore(rows.map((row) => row.first!)) } : {}),
   ...(paired ? { additive: meanScore(rows.map((row) => row.additive!)) } : {}),
 }
 writeFileSync(join(out, 'lighting.json'), JSON.stringify(result, null, 2) + '\n')
 writeReport(out, result)
 console.log('Average', average)
 if (result.additive) console.log('Additive average', result.additive)
+if (result.first) console.log('First frame after a switch', result.first)
 console.log('Open', join(out, 'lighting.html'), 'for the interactive comparison.')

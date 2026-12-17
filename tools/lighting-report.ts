@@ -1,9 +1,21 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { CityLights } from '../viewer/lighting.ts'
 import type { imageError } from './image-error.ts'
 
 type Score = ReturnType<typeof imageError>
-export type LightingRow = Score & { name: string; hour: number; additive?: Score }
+export type ManualLights = Exclude<CityLights, 'auto'>
+export type LightingRow = Score & {
+  name: string
+  hour: number
+  additive?: Score
+  lights?: ManualLights
+  first?: Score
+}
+
+export function captureName(name: string, hour: number, lights?: ManualLights) {
+  return name + '-' + hour + 'h' + (lights ? '-lights-' + lights : '')
+}
 
 export function meanScore(scores: Score[]): Score {
   const mean = (key: keyof Score) => scores.reduce((sum, row) => sum + row[key], 0) / scores.length
@@ -18,6 +30,7 @@ export function writeReport(
     rows: LightingRow[]
     average: Score
     additive?: Score
+    first?: Score
     quality: { tracedSky: boolean; diffuseBounces: number }
     size: string
     hybridFrames: number
@@ -30,14 +43,14 @@ export function writeReport(
 ) {
   const rows = result.rows.map((row) => {
     const image = (kind: string) => {
-      const file = join(out, row.name + '-' + row.hour + 'h-' + kind + '.png')
+      const file = join(out, captureName(row.name, row.hour, row.lights) + '-' + kind + '.png')
       return 'data:image/png;base64,' + readFileSync(file).toString('base64')
     }
     return {
       ...row,
       path: image('path'),
       hybrid: image('hybrid'),
-      baseline: row.additive && image('additive'),
+      baseline: row.first ? image('first') : row.additive && image('additive'),
     }
   })
   const template = readFileSync(join(import.meta.dirname, 'lighting-report.html'), 'utf8')

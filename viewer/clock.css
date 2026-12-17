@@ -28,13 +28,16 @@
   border-radius: 8px;
   cursor: pointer;
 }
-#daylight div button { width: 54px; background: #ffffff19 }
+#daylight div:first-child button { width: 54px; background: #ffffff19 }
 #daylight nav button { flex: 1 }
+#daylight .lamps { margin-top: 7px; padding-top: 6px; border-top: 1px solid #ffffff20; gap: 3px }
+#daylight .lamps span { padding: 0 8px 0 4px; color: #d4ccbf }
+#daylight .lamps button { flex: 1; text-transform: none }
 #daylight button:hover { background: #ffffff29 }
 #daylight button[aria-pressed="true"] { background: #eab977; color: #191b1d }
 #daylight :focus-visible { outline: 2px solid #ffce8b; outline-offset: 1px }
 @media (max-width: 870px) {
   body:has(#preview) #daylight { top: auto; bottom: 14px }
-  body #hint { bottom: 118px }
+  body #hint { bottom: 156px }
   #keys { display: none }
 }

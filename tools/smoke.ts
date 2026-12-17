@@ -25,15 +25,17 @@ declare const __native: {
 
 function replay(): WalkHooks {
   const key = (k: string, down: 0 | 1) => __native.sys.key(k, k, down, 0, 0)
-  const tap = (k: string) => {
-    key(k, 1)
-    key(k, 0)
+  const tap = (k: string, modifiers = 0) => {
+    __native.sys.key(k, k, 1, 0, modifiers)
+    __native.sys.key(k, k, 0, 0, modifiers)
   }
   return {
     before(t) {
       if (t === 1 || t === 19) tap('Digit5')
       if (t === 5) tap('BracketRight')
       if (t === 8) tap('BracketLeft')
+      if (t === 10 || t === 12 || t === 63) tap('KeyL')
+      if (t === 14 || t === 65) tap('KeyL', 1)
       if (t === 2 || t === 20) {
         key('KeyS', 1)
         key('ShiftLeft', 1)
@@ -59,9 +61,11 @@ function replay(): WalkHooks {
       if (t === 63 || t === 66) tap('KeyP')
       if (t === 67 || t === 68) tap('KeyT')
     },
-    after(t, s, hour, renderer, cut) {
+    after(t, s, hour, renderer, cut, lights) {
+      const expected = t === 10 || t === 11 ? 'on' : [12, 13, 63, 64].includes(t) ? 'off' : 'auto'
+      if (lights !== expected) throw Error('Wrong city lights at frame ' + t)
       const stats = Reflect.get(renderer, 'hybridStats')
-      if (stats && [5, 8, 62, 67, 68, 69].includes(t)) {
+      if (stats && [5, 8, 10, 12, 14, 62, 63, 65, 67, 68, 69].includes(t)) {
         if (!cut || stats.historyFrames !== 1) throw Error('Stale lighting history at frame ' + t)
         if (stats.tlasBuilt || stats.blasBuilds) throw Error('Rebuilt geometry on a lighting cut')
       }
@@ -123,4 +127,4 @@ assert(Math.abs(hours[65]! - 3 / 150) < 1e-8)
 assert.equal(hours[66], hours[65])
 assert.deepEqual(hours.slice(67), [6.5, 12, 0, 0, 0])
 assert.equal(distance(61, 71), 0)
-console.log('Verified navigation, all seven views, day/night, presets, playback and pause.')
+console.log('Verified navigation, all seven views, day/night, city lights, presets, playback and pause.')

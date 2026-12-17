@@ -1,10 +1,14 @@
-import { periods, wrapHour } from './lighting.ts'
+import { cityLightModes, periods, wrapHour, type CityLights } from './lighting.ts'
 
 // One complete circuit in two minutes at normal speed. The clock only runs
 // when requested, so standing still leaves the renderer free to converge.
 export function createClock(initial = 12) {
   let hour = wrapHour(initial)
   let playing = false
+  let cityLights: CityLights = 'auto'
+  function setCityLights(mode: CityLights) {
+    cityLights = mode
+  }
   function seek(value: number) {
     hour = wrapHour(value)
     playing = false
@@ -12,11 +16,17 @@ export function createClock(initial = 12) {
   function toggle() {
     playing = !playing
   }
-  function key(code: string) {
+  function key(code: string, shift = false) {
+    const day = hour >= 6 && hour < 18
     switch (code) {
       case 'KeyN':
-        seek(hour >= 6 && hour < 18 ? 0 : 12)
+        seek(day ? 0 : 12)
         break
+      case 'KeyL': {
+        const lit = cityLights === 'on' || (cityLights === 'auto' && !day)
+        setCityLights(shift ? 'auto' : lit ? 'off' : 'on')
+        break
+      }
       case 'KeyT':
         seek(periods.find(([, at]) => at > hour)?.[1] ?? 0)
         break
@@ -39,6 +49,10 @@ export function createClock(initial = 12) {
     get playing() {
       return playing
     },
+    get cityLights() {
+      return cityLights
+    },
+    setCityLights,
     advance(dt: number) {
       if (playing) hour = wrapHour(hour + dt / 5)
       return hour
@@ -65,11 +79,22 @@ export function installClock(initial?: number) {
       <input id="hour" aria-label="Time of day" type="range" min="0" max="1439" step="1">
       <button type="button" title="Play or pause the day (P)"></button>
     </div>
-    <nav aria-label="Lighting presets"></nav>`
+    <nav aria-label="Lighting presets"></nav>
+    <div class="lamps" role="group" aria-label="City lights"><span>City lights</span></div>`
   const output = panel.querySelector('output')!
   const slider = panel.querySelector('input')!
   const play = panel.querySelector('button')!
   const presets = panel.querySelector('nav')!
+  const lamps = panel.querySelector('.lamps')!
+  const switches = cityLightModes.map((mode) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = mode === 'auto' ? 'Auto' : mode === 'on' ? 'On' : 'Off'
+    button.title = mode === 'auto' ? 'Follow the clock (Shift+L)' : 'Switch city lights (L)'
+    button.addEventListener('click', () => clock.setCityLights(mode))
+    lamps.appendChild(button)
+    return { button, mode }
+  })
   const buttons = periods.map(([label, hour]) => {
     const button = document.createElement('button')
     button.type = 'button'
@@ -90,10 +115,11 @@ export function installClock(initial?: number) {
   window.addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented)
       return
-    if (clock.key(event.code)) event.preventDefault()
+    if (clock.key(event.code, event.shiftKey)) event.preventDefault()
   })
   let last = -1
   let running: boolean | undefined
+  let mode: CityLights | undefined
   function advance(dt: number) {
     const hour = clock.advance(dt)
     const minute = Math.floor(hour * 60 + 1e-8) % 1440
@@ -109,7 +135,11 @@ export function installClock(initial?: number) {
       running = clock.playing
       last = minute
     }
-    return hour
+    if (mode !== clock.cityLights) {
+      mode = clock.cityLights
+      for (const entry of switches) entry.button.setAttribute('aria-pressed', String(entry.mode === mode))
+    }
+    return clock
   }
   advance(0)
   return advance
