@@ -10,8 +10,15 @@
   h1 { margin:0; font:400 clamp(26px,4vw,40px)/1.3 Georgia,serif }
   small, p, footer { color:#b9c2cc; font-size:14px }
   small { letter-spacing:.16em; color:#e9bd85 }
-  select { font:inherit; padding:7px 10px; background:#222830; border:1px solid #495260; border-radius:6px; max-width:100% }
+  select, button { font:inherit; padding:7px 10px; background:#222830; border:1px solid #495260; border-radius:6px; max-width:100% }
   nav { margin:22px 0 12px }
+  button { cursor:pointer }
+  button[aria-pressed=true] { background:#f2c287; border-color:#f2c287; color:#211912 }
+  canvas { position:absolute; background:#080b10; inset:0; width:100%; height:100%; image-rendering:pixelated; cursor:crosshair }
+  #probe { position:absolute; pointer-events:none; width:12px; height:12px; border-radius:50%; border:1px solid white; outline:1px solid black; transform:translate(-50%,-50%) }
+  figure.error #left, figure.error #line, figure.error figcaption { display:none }
+  output { display:block; margin-top:10px; font:13px/1.6 ui-monospace, monospace; color:#ebcfad }
+  [hidden] { display:none }
   figure { margin:0; position:relative; --split:50%; user-select:none; background:#080b10 }
   figure:focus-within { outline:2px solid #f4ba79; outline-offset:4px }
   img { display:block; width:100% }
@@ -27,21 +34,32 @@
   footer { border-top:1px solid #383e45; padding-top:14px; font-size:13px }
 </style>
 <header><div><small>EDINBURGH RT</small><h1>Lighting comparison</h1></div><span id="count"></span></header>
-<nav><select id="view" aria-label="View and time"></select><select id="mode" aria-label="Hybrid lighting mode"></select></nav>
+<nav>
+  <select id="view" aria-label="View and time"></select>
+  <select id="mode" aria-label="Hybrid lighting mode"></select>
+  <button id="difference" type="button" aria-pressed="false" aria-controls="errors">RGB error ×4</button>
+</nav>
 <figure>
   <img id="right" alt="Path-traced reference">
   <img id="left" alt="Hybrid rendering">
   <div id="line"></div>
   <input type="range" value="50" aria-label="Percentage of the hybrid image visible">
   <figcaption><span id="label"></span><span>Path tracing</span></figcaption>
+  <canvas hidden id="errors" aria-label="RGB error. Use arrow keys to inspect a pixel." aria-describedby="pixel" tabindex="0" role="img"></canvas>
+  <span hidden id="probe" aria-hidden="true"></span>
 </figure>
+<output hidden id="pixel" aria-live="off"></output>
 <section id="scores" aria-live="polite"><span id="current"></span><strong id="mean"></strong></section>
-<p>Drag across the image or use the arrow keys. Lower MAE and RMSE indicate smaller RGB errors (0–255). Higher SSIM indicates closer luminance structure.</p>
+<p><span id="help">Drag across the image or use the arrow keys.</span> Lower MAE and RMSE indicate smaller RGB errors (0–255). Higher SSIM indicates closer luminance structure.</p>
 <footer id="settings"></footer>
 <script>
 const data = /* CAPTURES */
 const get = id => document.getElementById(id)
 const view = get('view'), mode = get('mode'), range = document.querySelector('input')
+const figure = document.querySelector('figure')
+const toggle = get('difference'), canvas = get('errors'), pixel = get('pixel')
+const context = canvas.getContext('2d', { willReadFrequently:true })
+let revision = 0, samples, cursor
 const stamp = hour => new Date(Math.floor(hour * 60 + 1e-8) * 60000).toISOString().slice(11,16)
 data.rows.forEach((row,i) => view.add(new Option(row.name.replaceAll('-', ' ') + '  ·  ' + stamp(row.hour), i)))
 const hybrid = data.quality.tracedSky ? 'Traced sky · ' + data.quality.diffuseBounces + (data.quality.diffuseBounces === 1 ? ' diffuse segment' : ' diffuse segments') : 'Additive sky'
@@ -49,17 +67,83 @@ mode.add(new Option(hybrid,'hybrid'))
 if (data.additive) mode.add(new Option('Additive sky','baseline'))
 else mode.hidden = true
 const describe = m => 'MAE ' + m.mae.toFixed(2) + '   ·   RMSE ' + m.rmse.toFixed(2) + '   ·   SSIM ' + m.ssim.toFixed(4)
+function inspect(x, y) {
+  if (!samples) return
+  cursor = { x, y }
+  get('probe').hidden = false
+  get('probe').style.left = (x + 0.5) * 100 / canvas.width + '%'
+  get('probe').style.top = (y + 0.5) * 100 / canvas.height + '%'
+  const offset = 4 * (y * canvas.width + x)
+  const rgb = data => data.slice(offset, offset + 3)
+  const a = rgb(samples.left), b = rgb(samples.right)
+  const diff = a.map((v, i) => Math.abs(v - b[i]))
+  pixel.textContent = [x + ', ' + y, (mode.value === 'baseline' ? 'Additive ' : 'Hybrid ') + a.join(' '), 'Path ' + b.join(' '), '|Δ| ' + diff.join(' ')].join('   ·   ')
+}
+canvas.onpointermove = canvas.onpointerdown = e => {
+  const rect = canvas.getBoundingClientRect()
+  const clamp = (v, n) => Math.max(0, Math.min(n - 1, Math.floor(v * n)))
+  inspect(clamp((e.clientX - rect.left) / rect.width, canvas.width), clamp((e.clientY - rect.top) / rect.height, canvas.height))
+}
+canvas.onkeydown = e => {
+  if (!samples || !e.key.startsWith('Arrow')) return
+  e.preventDefault()
+  const step = e.shiftKey ? 8 : 1
+  const dx = (e.key === 'ArrowRight') - (e.key === 'ArrowLeft')
+  const dy = (e.key === 'ArrowDown') - (e.key === 'ArrowUp')
+  inspect(Math.max(0, Math.min(canvas.width - 1, cursor.x + dx * step)), Math.max(0, Math.min(canvas.height - 1, cursor.y + dy * step)))
+}
+async function difference() {
+  const request = ++revision
+  const visible = toggle.getAttribute('aria-pressed') === 'true'
+  range.hidden = visible
+  canvas.hidden = pixel.hidden = !visible
+  figure.classList.toggle('error', visible)
+  get('help').textContent = visible
+    ? 'Black means a match. The image shows four times each absolute channel difference, clipped at 255. Point, tap or use the arrow keys to inspect the original values.'
+    : 'Drag across the image or use the arrow keys.'
+  samples = undefined
+  get('probe').hidden = true
+  if (!visible) return
+  context.clearRect(0, 0, canvas.width, canvas.height)
+  pixel.textContent = 'Loading comparison…'
+  const left = get('left'), right = get('right')
+  try {
+    await Promise.all([left.decode(), right.decode()])
+  } catch {
+    if (request === revision) pixel.textContent = 'Could not decode the capture.'
+    return
+  }
+  if (request !== revision) return
+  const w = canvas.width = left.naturalWidth, h = canvas.height = left.naturalHeight
+  const read = img => {
+    context.drawImage(img, 0, 0)
+    return context.getImageData(0, 0, w, h).data
+  }
+  samples = { left:read(left), right:read(right) }
+  const image = context.createImageData(w, h)
+  for (let i = 0; i < image.data.length; i++) {
+    image.data[i] = i % 4 === 3 ? 255 : Math.abs(samples.left[i] - samples.right[i]) * 4
+  }
+  context.putImageData(image, 0, 0)
+  if (cursor && cursor.x < w && cursor.y < h) inspect(cursor.x, cursor.y)
+  else inspect(Math.floor(w / 2), Math.floor(h / 2))
+}
+toggle.onclick = () => {
+  toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'))
+  difference()
+}
 function show() {
   const i = view.selectedIndex, row = data.rows[i], baseline = mode.value === 'baseline'
   get('count').textContent = 'View ' + (i+1) + ' of ' + data.rows.length
   get('right').src = row.path
   get('left').src = row[mode.value]
+  difference()
   get('label').textContent = baseline || !data.quality.tracedSky ? 'Additive sky' : data.tour ? 'Hybrid RT · Moving' : data.playback ? 'Hybrid RT · Playing' : 'Hybrid RT'
   get('current').textContent = describe(baseline ? row.additive : row)
   get('mean').textContent = 'Mean   ·   ' + describe(baseline ? data.additive : data.average)
   get('settings').textContent = data.size.replace('x','×') + '   ·   ' + (baseline ? 'Additive sky' : hybrid) + '   ·   ' + (data.tour ? 'Moving camera and clock' : data.playback ? 'Continuous 24-hour playback' : data.hybridFrames + ' hybrid frames') + '   ·   Reference with ' + data.bounces + ' bounces, ' + data.pathFrames + ' frames at ' + data.spp + ' spp   ·   AgX, shared HDR sky, no fog or post grading'
 }
-range.oninput = () => document.querySelector('figure').style.setProperty('--split',range.value+'%')
+range.oninput = () => figure.style.setProperty('--split',range.value+'%')
 view.onchange = mode.onchange = show
 show()
 </script>
