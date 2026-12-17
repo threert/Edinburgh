@@ -1,8 +1,8 @@
 # Hybrid lighting against the path tracer
 
-Against the live path reference with [linear texture sampling](https://github.com/meshy-dev/ThreeRT/pull/429), tracing sky visibility for diffuse and glossy light reduced mean absolute RGB error by **61%**, from **9.09 to 3.57** levels per channel. Mean SSIM rose from **0.7488 to 0.9059**. Both metrics improved in all nine views. At noon, both the wet road and the arcade improved by over ten levels. Wet paving remains the hardest case. At midnight, reflected lamps spread across a wider, brighter patch of stone than in the reference.
+Across nine matched 512×288 views, tracing sky visibility for diffuse and glossy light lowered mean absolute RGB error by **57.5%**, from **9.16 to 3.89** levels per channel. Mean block SSIM rose from **0.7389 to 0.8963**. Both measures improved in all nine views. The reference uses offline path tracing at 2,048 samples per pixel. The wet street at noon has the largest remaining error. The sky reflection is too bright on the near stones, and fine edges are softer in Hybrid.
 
-| Additive sky | Traced sky, two segments | Five-bounce path tracer |
+| Additive sky | Traced sky, two segments | Offline path tracing, 8 bounces |
 |:---:|:---:|:---:|
 | ![Doorway at noon with additive sky](lighting/entrance-12h-additive.webp) | ![Doorway at noon with traced sky](lighting/entrance-12h-traced.webp) | ![Doorway at noon, reference](lighting/entrance-12h-path.webp) |
 | ![Royal Mile at midnight with additive sky](lighting/royal-mile-0h-additive.webp) | ![Royal Mile at midnight with traced sky](lighting/royal-mile-0h-traced.webp) | ![Royal Mile at midnight, reference](lighting/royal-mile-0h-path.webp) |
@@ -14,25 +14,25 @@ Each renderer draws the same 3,950,000 triangles with the same [materials](../vi
 
 - Apple M5, Metal, 512×288 output. Hybrid uses the balanced preset, a 256×144 ray grid, Sobol sampling, temporal denoising and Three.js temporal anti-aliasing (TRAA). Both hybrid modes start a fresh process and accumulate 13 frames per camera.
 - The additive preset uses a prefiltered environment, one-hit indirect lighting and eight ambient occlusion samples. Enabling `--diffuse-bounces 2` traces two diffuse segments plus sky visibility for glossy reflections, including the green channel of roughness maps. Both paths already account for occlusion, so the preset skips the extra ambient occlusion rays. Both presets use a 0.5357° solar disk and local lights with a 2 cm radius, matching the reference. The table measures the combined change.
-- The reference runs ThreeRT's path renderer at full resolution, five bounces, 16 frames, eight samples per frame and its built-in denoiser. This finite reference retains sampling and filtering error. Both hybrid images are scored against the same path image.
+- ThreeRT’s offline path renderer starts from scratch at full resolution with up to eight bounces and 2,048 samples per pixel. There is no temporal history, denoising or upscaling. [#429](https://github.com/meshy-dev/ThreeRT/pull/429) keeps linear textures linear and [#430](https://github.com/meshy-dev/ThreeRT/pull/430) samples fractional opacity on camera, reflection and shadow rays. Both hybrid modes use the same reference PNG.
 - The [measurement](../tools/image-error.ts) compares all display-encoded RGB channels on a 0–255 scale, including the background and silhouette edges. SSIM uses non-overlapping 8×8 blocks of Rec. 709 luma. Each row has equal weight in the mean. Lower MAE and RMSE are better. Higher SSIM is better.
 
 | Camera | Time | Additive MAE | Traced MAE | Traced RMSE | Traced SSIM |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| royal-mile | 12:00 | 8.80 | 3.31 | 5.82 | 0.9258 |
-| royal-mile | 17:30 | 7.78 | 3.80 | 7.13 | 0.9238 |
-| royal-mile | 00:00 | 5.54 | 3.84 | 8.12 | 0.9106 |
-| arcade | 00:00 | 5.48 | 2.83 | 5.70 | 0.9331 |
-| entrance | 00:00 | 4.55 | 2.69 | 5.41 | 0.9511 |
-| entrance | 12:00 | 12.72 | 2.73 | 4.13 | 0.9189 |
-| arcade | 12:00 | 12.38 | 1.82 | 3.65 | 0.9519 |
-| rain | 12:00 | 15.64 | 5.11 | 8.33 | 0.8341 |
-| rain | 00:00 | 8.93 | 6.02 | 11.75 | 0.8034 |
-| **Mean** | | **9.09** | **3.57** | **6.67** | **0.9059** |
+| royal-mile | 12:00 | 9.22 | 4.36 | 7.32 | 0.9066 |
+| royal-mile | 17:30 | 8.07 | 4.33 | 7.98 | 0.9113 |
+| royal-mile | 00:00 | 5.59 | 3.97 | 7.40 | 0.9121 |
+| arcade | 00:00 | 5.73 | 2.54 | 5.27 | 0.9474 |
+| entrance | 00:00 | 5.12 | 2.89 | 6.29 | 0.9391 |
+| entrance | 12:00 | 13.43 | 2.74 | 4.75 | 0.9061 |
+| arcade | 12:00 | 12.21 | 2.19 | 4.59 | 0.9439 |
+| rain | 12:00 | 14.51 | 6.54 | 10.34 | 0.7828 |
+| rain | 00:00 | 8.52 | 5.46 | 10.00 | 0.8172 |
+| **Mean** | | **9.16** | **3.89** | **7.11** | **0.8963** |
 
 Before the first-frame filter described below, five additional comparisons at 960×540 used 21 hybrid frames and 32 reference frames at eight samples each. Mean error fell from 5.20 on the previous traced build to 3.88 with glossy sky sampling and per-light source sizes. SSIM rose from 0.8431 to 0.8938. The five shots cover the crown at 06:30, the Royal Mile at midnight and the paving at noon, 17:30 and midnight. These checks use a single hybrid process with camera cuts and are separate from the table above.
 
-These initial live measurements predate [#430](https://github.com/meshy-dev/ThreeRT/pull/430). The build below also supports fractional opacity. That changes the reference at windows and in their reflections.
+A second run used the live path renderer with its denoiser, five bounces and 16 frames at eight samples each. The same 18 hybrid PNGs matched byte for byte across runs. With that filtered reference, the two presets scored 9.04 and 3.48 MAE (0.7492 and 0.9080 SSIM). The difference between these scores and the table comes from changing the reference.
 
 ## Tested SDK
 
@@ -62,11 +62,11 @@ npm run compare:lighting
 
 Use `THREERT_DIR` for a hybrid SDK outside `../ThreeRT`. If both renderers are built in one checkout, leave `THREERT_PATH_DIR` unset. On PowerShell, set `$env:THREERT_PATH_DIR = "../ThreeRT-path"` in place of the export.
 
-Open `out/lighting.html` to drag the divider between Hybrid and the path tracer. The report embeds the original PNGs and works offline. Select **RGB error ×4** for the absolute channel differences. Black pixels match. Point at a pixel, tap it or use the arrow keys to magnify the same patch on both images and read both colors and the unscaled error. Hold Shift with an arrow key to move eight pixels at a time. The selected position stays fixed when you switch modes. The run also writes the images, logs and `out/lighting.json`. To render just one pair, use `npm run compare:lighting -- royal-mile 17.5` or `npm run compare:lighting -- crown 6.5`. Save any results you want to keep before repeating a run. To reproduce all three columns and switch between the two hybrid methods in the report, run the commands below. Paired mode launches the same additive build twice per view and enables the traced sky on the second launch. Both captures use the same path reference. The last command restores the default viewer.
+Open `out/lighting.html` to drag the divider between Hybrid and the path tracer. The report embeds the original PNGs and works offline. Select **RGB error ×4** for the absolute channel differences. Black pixels match. Point at a pixel, tap it or use the arrow keys to magnify the same patch on both images and read both colors and the unscaled error. Hold Shift with an arrow key to move eight pixels at a time. The selected position stays fixed when you switch modes. The run also writes the images, logs and `out/lighting.json`. To render just one pair, use `npm run compare:lighting -- royal-mile 17.5` or `npm run compare:lighting -- crown 6.5`. Save any results you want to keep before repeating a run. To reproduce all three columns and switch between the two hybrid methods in the report, run the commands below. Paired mode launches the same additive build twice per view and enables the traced sky on the second launch. Both captures use the same path reference. The offline comparison opens from `out/offline/lighting.html`. The last command restores the default viewer.
 
 ```sh
 npm run build -- --additive
-npm run compare:lighting -- --paired
+npm run compare:lighting -- --offline --paired
 npm run build
 ```
 
@@ -88,6 +88,8 @@ Choose one replay per run. For example, `npm run compare:lighting -- --offline -
 TRAA uses the two spare channels of the fabric mask for motion vectors. A camera cut, a city light switch or a clock jump of five scene minutes or more discards the previous color for one frame and calls `resetHybridHistory()` before drawing. Continuous playback keeps both histories through midnight. In a separate nine-cut replay at full resolution, only four of 3,981,312 RGB values differed from a control with previous color disabled. Each differed by one level. A 3,622-frame fixed-step run, including warm-up and pause, completed a full day without clearing the lighting history after startup. The static scores do not measure motion trails or frame time. `npm run test:native` exercises walking, day/night cuts and playback separately.
 
 ## Continuous daylight comparison
+
+The replay measurements below used the earlier live, denoised reference with five bounces before the fractional opacity change. They measure the response to motion and light switches separately from the offline table.
 
 Run `npm run compare:lighting -- --cycle` with the default traced build. One hybrid process plays the full day on the Royal Mile. At each observation the camera stays fixed and the clock keeps running. The path renderer then traces the same 12 instants individually. Open `out/playback/lighting.html` to compare them, or append a camera name such as `rain` to the command to repeat the experiment there.
 
