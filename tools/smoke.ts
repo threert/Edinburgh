@@ -32,6 +32,8 @@ function replay(): WalkHooks {
   return {
     before(t) {
       if (t === 1 || t === 19) tap('Digit5')
+      if (t === 5) tap('BracketRight')
+      if (t === 8) tap('BracketLeft')
       if (t === 2 || t === 20) {
         key('KeyS', 1)
         key('ShiftLeft', 1)
@@ -57,7 +59,12 @@ function replay(): WalkHooks {
       if (t === 63 || t === 66) tap('KeyP')
       if (t === 67 || t === 68) tap('KeyT')
     },
-    after(t, s, hour) {
+    after(t, s, hour, renderer, cut) {
+      const stats = Reflect.get(renderer, 'hybridStats')
+      if (stats && [5, 8, 62, 67, 68, 69].includes(t)) {
+        if (!cut || stats.historyFrames !== 1) throw Error('Stale lighting history at frame ' + t)
+        if (stats.tlasBuilt || stats.blasBuilds) throw Error('Rebuilt geometry on a lighting cut')
+      }
       console.log('HOUR', JSON.stringify([t, hour]))
       console.log('POSE', JSON.stringify([t, s]))
     },
@@ -109,6 +116,7 @@ assert.equal(
 assert.deepEqual(at(61), at(0))
 const hours = [...log.matchAll(/HOUR (\[.*\])/g)].map(([, json]) => JSON.parse(json!)[1] as number)
 assert.equal(hours.length, frames)
+assert.deepEqual(hours.slice(4, 9), [12, 13, 13, 13, 12])
 assert.equal(hours[61], 12)
 assert.equal(hours[62], 0)
 assert(Math.abs(hours[65]! - 3 / 150) < 1e-8)

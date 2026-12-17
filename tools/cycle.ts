@@ -50,9 +50,8 @@ function replay(
       const gap = Math.abs(hour - expected)
       if (next++ !== t || !Number.isFinite(hour) || Math.min(gap, 24 - gap) > 1e-6)
         throw Error('Clock drift at frame ' + t)
-      // Only the pinned ThreeRT desktop entry has a hybrid pass. Inspect its
-      // CPU-side statistics after render, without reading back any GPU data.
-      const stats = Reflect.get(renderer, 'pass')?.stats
+      // Read the desktop entry's counters without a GPU readback.
+      const stats = Reflect.get(renderer, 'hybridStats')
       if (
         !stats?.active ||
         !stats.tracedSky ||

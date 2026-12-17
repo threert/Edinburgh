@@ -43,7 +43,7 @@ declare const __native: {
 }
 
 const test = globalThis.WALK_TEST
-const renderer = new T.WebGPURenderer()
+const renderer: T.WebGPURenderer & { resetHybridHistory?(): void } = new T.WebGPURenderer()
 document.body.appendChild(renderer.domElement)
 await renderer.init()
 renderer.toneMapping = T.AgXToneMapping
@@ -121,6 +121,9 @@ await renderer.setAnimationLoop(() => {
   lighting.setHour(advanceClock(dt))
   test?.frameCamera?.(camera, origin)
   cut.value = detectCut(camera, lighting.hour)
+  // A manual hour step can move a shadow across the street even when the
+  // sun direction and energy change too little to trigger an automatic cut.
+  if (cut.value) renderer.resetHybridHistory?.()
   renderer.toneMappingExposure = lighting.exposure
   if (test?.reference) useReferenceSky(scene)
   pipeline.render()
