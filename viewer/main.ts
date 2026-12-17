@@ -20,6 +20,7 @@ import {
   vec2,
 } from 'three/tsl'
 import { traa } from 'three/addons/tsl/display/TRAANode.js'
+import { taau } from 'three/addons/tsl/display/TAAUNode.js'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import * as T from 'three/webgpu'
 
@@ -37,6 +38,10 @@ declare global {
   var WALK_TEST: WalkHooks | undefined
 }
 
+declare const __native: {
+  sys: { renderScale?: number; upscaler?: string; denoiser?: string }
+}
+
 const test = globalThis.WALK_TEST
 const renderer = new T.WebGPURenderer()
 document.body.appendChild(renderer.domElement)
@@ -51,6 +56,15 @@ const scene = new T.Scene()
 // does not carry the previous lighting into the new image.
 const gate = uniform(new T.Vector2(1, 1))
 const view = pass(scene, camera)
+// This pass owns both depth and motion. Use Three's temporal upsampler for an
+// explicit desktop scale and leave vendor reconstruction to the host.
+const options = typeof __native === 'undefined' ? undefined : __native.sys
+const reconstruct =
+  (options?.upscaler && options.upscaler !== 'off') ||
+  options?.denoiser === 'dlss-rr' ||
+  options?.denoiser === 'metalfx-denoised'
+const scale = reconstruct ? 1 : (options?.renderScale ?? 1)
+if (scale < 1) view.setResolutionScale(scale)
 const cut = uniform(false)
 const detectCut = trackCuts()
 const swatch = Fn((builder) =>
@@ -62,7 +76,8 @@ const swatch = Fn((builder) =>
 )()
 view.setMRT(mrt({ output, swatch }))
 const mask = view.getTextureNode('swatch')
-const color = traa(view.getTextureNode(), view.getTextureNode('depth'), mask, camera)
+const resolveColor = scale < 1 ? taau : traa
+const color = resolveColor(view.getTextureNode(), view.getTextureNode('depth'), mask, camera)
 const glow = bloom(color, 0.085, 0.2, 2.25)
 const xy = uv().sub(0.5).mul(2).mul(gate)
 const matte = step(max(xy.x.abs(), xy.y.abs()), 1)

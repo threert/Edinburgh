@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { PNG } from 'pngjs'
 import { capture } from './offscreen.ts'
 import type { WalkHooks } from '../viewer/main.ts'
 import type { Pose } from '../viewer/navigation.ts'
@@ -70,7 +73,13 @@ function isPose(value: unknown): value is Pose {
 }
 
 const frames = 72
-const log = capture({ name: 'smoke', size: '960x540', frames }, replay)
+const scaled = process.argv.includes('--scaled')
+const name = scaled ? 'smoke-scaled' : 'smoke'
+const renderScale = scaled ? 0.75 : 1
+const log = capture({ name, size: '960x540', frames, renderScale }, replay)
+const image = PNG.sync.read(readFileSync(join(import.meta.dirname, '../out', name + '.png')))
+assert.equal(image.width, 960)
+assert.equal(image.height, 540)
 const points = new Map<number, Pose>()
 for (const [, text] of log.matchAll(/POSE (\[.*\])/g)) {
   assert(text)

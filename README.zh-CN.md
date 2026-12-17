@@ -94,9 +94,14 @@ npm start
 
 已有 ThreeRT 源码时，可以设置 `THREERT_DIR`，或用 `npm run build -- <ThreeRT目录>` 指定路径。Windows 首次构建会下载编译依赖和 JavaScriptCore。运行时请保留 `dist/` 里的可执行文件、运行库和资源目录。
 
-启动日志中出现 `hardware ray queries: true` 表示显卡支持硬件光线查询。默认使用 balanced 档、Sobol 采样和时域降噪。光线网格的宽高各为输出的一半。只有启用升频时才会用到 0.75 的渲染比例。首次进入时 GPU 需要编译管线，首帧可能慢一些。
+启动日志中出现 `hardware ray queries: true` 表示显卡支持硬件光线查询。默认使用 balanced 档、Sobol 采样和时域降噪。光线网格的宽高各为输出的一半。默认按窗口分辨率渲染。首次进入时 GPU 需要编译管线，首帧可能慢一些。
 
-希望漫游更流畅时，可用 `npm start -- --quality performance`。如果想给光照变化较大的区域保留默认采样上限，可试试 `npm start -- --ray-sampling adaptive`。各档位的帧耗时和画质差异见[实测结果](docs/lighting.md#playback-and-frame-time)。
+希望漫游更流畅时，可以先试 `npm start -- --quality performance`。下列两种方式都保留两段漫反射和动态光照。
+
+- 追加 `--reflection-samples 1`，在原分辨率下减少反射采样。
+- 运行 `npm start -- --quality performance --render-scale 0.75`，在默认的 1280×720 窗口中以 960×540 渲染，再由 Three.js 时域升频（TAAU）重建画面。石墙和小招牌会略显柔和，时钟仍按窗口分辨率显示。
+
+需要给光照变化较大的区域保留默认采样上限时，可以试试 `npm start -- --ray-sampling adaptive`。六种配置的帧耗时和画质差异见[实测结果](docs/lighting.md#playback-and-frame-time)。
 
 原生版通过 [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/424) 追踪天空遮挡和两段漫反射路径。湿路面的反射会按贴图中的粗糙度采样街景和天空。可用 `npm start -- --diffuse-bounces 3` 调整路径长度，取值 1 到 4。旧版 SDK 会提示并沿用原有间接光算法。
 
@@ -135,7 +140,7 @@ npm start
 | --- | --- |
 | `npm run typecheck` | 检查查看器、工具和测试的类型，不生成文件 |
 | `npm test` | 运行类型检查，验证资源、几何布局、高度图与移动逻辑，无需 GPU |
-| `npm run test:native` | 运行 72 帧硬件光追测试，检查漫游、切换预设和播放暂停 |
+| `npm run test:native` | 运行 72 帧硬件光追测试，检查漫游、切换预设和播放暂停。加 `-- --scaled` 检查时域升频 |
 | `npm run test:cycle` | 回放完整昼夜，检查时钟、光照历史和几何结构。加 `-- --capture` 可保存 720 张 1280×720 的连续画面 |
 | `npm run compare:lighting` | 输出同机位图像、误差表与离线滑动对照页 `out/lighting.html`，需先构建[路径追踪器](docs/lighting.md) |
 | `npm run compare:lighting -- --cycle` | 在时钟连续运行时截取 12 个时刻，与全路径追踪逐一对比。打开 `out/playback/lighting.html` 查看 |

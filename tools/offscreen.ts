@@ -11,6 +11,7 @@ interface CaptureOptions {
   size: Resolution
   frames: number
   diffuseBounces?: number
+  renderScale?: number
   timeout?: number
   view?: View
   /** Hooks that write their own shots must verify the sequence themselves. */
@@ -25,7 +26,7 @@ const results = join(root, 'out')
 // The host resolves assets relative to the entry. A temporary sibling keeps
 // the installed sample.js intact and uses the same renderer and asset table.
 export function capture<Args extends unknown[]>(
-  { name, size, frames, diffuseBounces, timeout = 240, view, sequence }: CaptureOptions,
+  { name, size, frames, diffuseBounces, renderScale, timeout = 240, view, sequence }: CaptureOptions,
   hook: (...args: Args) => WalkHooks,
   ...args: Args
 ): string {
@@ -61,6 +62,7 @@ export function capture<Args extends unknown[]>(
         '--timeout',
         String(timeout),
         ...(diffuseBounces === undefined ? [] : ['--diffuse-bounces', String(diffuseBounces)]),
+        ...(renderScale === undefined ? [] : ['--render-scale', String(renderScale)]),
         ...(sequence ? [] : ['--shot', temporaryShot]),
       ],
       { cwd: app, env, encoding: 'utf8', windowsHide: true, timeout: (timeout + 20) * 1000 },
@@ -92,6 +94,11 @@ export function capture<Args extends unknown[]>(
         entry.instances > 0,
       'No active hardware ray tracing. Check out/' + name + '.log',
     )
+    if (renderScale !== undefined) {
+      const [width, height] = size.split('x').map((pixel) => Math.floor(Number(pixel) * renderScale))
+      assert.equal(Reflect.get(entry, 'renderWidth'), width, 'Unexpected internal width')
+      assert.equal(Reflect.get(entry, 'renderHeight'), height, 'Unexpected internal height')
+    }
     if (!sequence) renameSync(temporaryShot, shot)
     console.log(name, frames + ' frames', size, entry.instances + ' instances, hardware RT')
     return log

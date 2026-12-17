@@ -94,9 +94,14 @@ npm start
 
 If you already have ThreeRT, use `npm run build -- <path-to-ThreeRT>` or set `THREERT_DIR`. The first native build fetches the toolchain dependencies and JavaScriptCore on Windows. Keep the executable in `dist/` beside its runtime and assets.
 
-Look for `hardware ray queries: true` on startup. The balanced preset uses Sobol sampling, temporal denoising and a ray grid at half the output width and height. The 0.75 render scale applies when upscaling is enabled. The first frame can take longer while the GPU compiles the scene.
+Look for `hardware ray queries: true` on startup. The balanced preset uses Sobol sampling, temporal denoising and a ray grid at half the output width and height. The scene renders at the window resolution by default. The first frame can take longer while the GPU compiles the scene.
 
-For smoother camera motion, run `npm start -- --quality performance`. To retain the balanced sample limits on changing surfaces, try `npm start -- --ray-sampling adaptive`. See [timings and image differences](docs/lighting.md#playback-and-frame-time) for the trade-offs.
+For smoother camera motion, start with `npm start -- --quality performance`. Two additional options keep both diffuse segments and the animated lighting.
+
+- Use `--reflection-samples 1` for fewer glossy rays at full resolution.
+- Use `npm start -- --quality performance --render-scale 0.75` to render at 960×540 in the default 1280×720 window. Three.js reconstructs the output with temporal upsampling (TAAU). Small signs and stonework look softer. The clock stays at window resolution.
+
+For variable sampling with the balanced limits, try `npm start -- --ray-sampling adaptive`. See [timings and image differences](docs/lighting.md#playback-and-frame-time) for all six configurations.
 
 The native viewer uses [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/424) to trace sky visibility along two diffuse segments. Reflections sample both the city and the sky using the roughness of the wet paving. Try `npm start -- --diffuse-bounces 3` to change the path length from its default of two. Values from 1 to 4 are supported. With an older SDK the build prints a warning and keeps its original indirect lighting.
 
@@ -135,7 +140,7 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | --- | --- |
 | `npm run typecheck` | Check the viewer, tools and tests without emitting JavaScript |
 | `npm test` | Run type checking and validate assets, mesh layout, height grids and navigation without a GPU |
-| `npm run test:native` | A 72-frame hardware RT walk checking navigation, light changes, playback and pause |
+| `npm run test:native` | A 72-frame hardware RT walk checking navigation, light changes, playback and pause. Add `-- --scaled` to check TAAU |
 | `npm run test:cycle` | Replay a full day and check the clock, lighting history and geometry. Add `-- --capture` to save 720 frames at 1280×720 |
 | `npm run compare:lighting` | Save matched native frames, error metrics and an offline comparison slider in `out/lighting.html`. Build the [path renderer](docs/lighting.md) first |
 | `npm run compare:lighting -- --cycle` | Compare 12 instants without pausing the clock. Open `out/playback/lighting.html` |

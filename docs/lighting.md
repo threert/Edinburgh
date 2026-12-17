@@ -102,5 +102,12 @@ The table below measures the intervals between presentations in ThreeRT's hidden
 | `npm start` | 64.7 ms | 66.5 ms | 3.92 | 0.8953 |
 | `npm start -- --ray-sampling adaptive` | 55.9 ms | 56.2 ms | 3.98 | 0.8916 |
 | `npm start -- --quality performance` | 36.3 ms | 37.0 ms | 4.11 | 0.8812 |
+| `npm start -- --quality performance --reflection-samples 1` | 31.9 ms | 32.2 ms | 4.28 | 0.8716 |
+| `npm start -- --quality performance --render-scale 0.75` | 27.1 ms | 27.6 ms | 4.63 | 0.8488 |
+| `npm start -- --quality performance --render-scale 0.75 --reflection-samples 1` | 24.6 ms | 25.0 ms | 4.77 | 0.8396 |
 
-Still scores here use the same nine 512×288 views in a single process with camera and lighting cuts every 14 frames. The capture is on frame 13 of each view. The sampling phase carries across cuts, so these scores differ slightly from the fresh processes above. All three modes retain the same half-width ray grid and two diffuse segments. Performance uses one diffuse and two glossy samples per cell. Balanced uses three and four. Adaptive adjusts the number of rays up to the balanced limits.
+Still scores here use the same nine 512×288 views in a single process with camera and lighting cuts every 14 frames. The capture is on frame 13 of each view. The sampling phase carries across cuts, so these scores differ slightly from the fresh processes above. Every configuration retains both diffuse segments. The ray grid has half the internal width and height. Performance uses one diffuse and two glossy samples per cell. Balanced uses three and four. Adaptive adjusts the number of rays up to the balanced limits.
+
+The last two rows use a 960×540 scene pass, a 480×270 ray grid and Three.js temporal upsampling to 1280×720 for the timing runs. For the 512×288 scores, the internal pass is 384×216. A smaller pass loses fine detail. The default keeps full resolution. Choosing a desktop reconstruction provider leaves scaling to the host, which can fall back to full size for pipelines with multiple render targets.
+
+`npm run test:native -- --scaled` checks a 720×405 scene pass and a 960×540 output, including the same camera cuts, clock changes and navigation as the full-resolution test. All nine camera and time transitions in a separate TAAU replay matched the control with the previous colour rejected.
