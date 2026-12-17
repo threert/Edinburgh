@@ -7,6 +7,8 @@ import { build } from 'esbuild'
 import { PNG } from 'pngjs'
 import { capture, type Resolution } from './offscreen.ts'
 import { imageError } from './image-error.ts'
+import manifest from '../threert.json' with { type: 'json' }
+import { meanScore, writeReport, type LightingRow } from './lighting-report.ts'
 import { frame, views, type View } from './views.ts'
 
 const root = join(import.meta.dirname, '..')
@@ -104,7 +106,9 @@ async function trace(name: string, view: View, hour: number) {
   }
 }
 
-const [only, time] = process.argv.slice(2)
+const args = process.argv.slice(2)
+const paired = args.includes('--paired')
+const [only, time] = args.filter((arg) => arg !== '--paired')
 const entries: [string, number][] = only
   ? [[only, Number(time ?? 12)]]
   : [
@@ -118,17 +122,9 @@ const entries: [string, number][] = only
       ['rain', 12],
       ['rain', 0],
     ]
-let quality:
-  | { diffuseBounces: number; tracedSky: boolean; rayWidth: number; rayHeight: number }
-  | undefined
-const rows: (ReturnType<typeof imageError> & { name: string; hour: number })[] = []
-for (const [name, hour] of entries) {
-  const view = views[name]
-  if (!Object.hasOwn(views, name) || !view || !(hour >= 0 && hour < 24))
-    throw new Error('Expected a gallery view and an hour from 0 up to 24 (exclusive).')
-  const base = name + '-' + hour + 'h'
+function hybrid(name: string, view: View, hour: number, diffuseBounces?: number) {
   const log = capture(
-    { name: base + '-hybrid', size, frames: hybridFrames },
+    { name, size, frames: hybridFrames, ...(diffuseBounces ? { diffuseBounces } : {}) },
     frame,
     view,
     hour,
@@ -138,24 +134,67 @@ for (const [name, hour] of entries) {
   assert(last, 'Missing hybrid render statistics')
   const stats = JSON.parse(last)
   assert.equal(stats.triangles, 3950000, 'Incomplete hybrid geometry')
-  const settings = {
-    diffuseBounces: stats.diffuseBounces ?? 1,
-    tracedSky: stats.tracedSky ?? false,
-    rayWidth: stats.rayWidth,
-    rayHeight: stats.rayHeight,
+  return {
+    diffuseBounces: Number(stats.diffuseBounces ?? 1),
+    tracedSky: stats.tracedSky === true,
+    rayWidth: Number(stats.rayWidth),
+    rayHeight: Number(stats.rayHeight),
+  }
+}
+
+let quality: ReturnType<typeof hybrid> | undefined
+const rows: LightingRow[] = []
+for (const [name, hour] of entries) {
+  const view = views[name]
+  if (!Object.hasOwn(views, name) || !view || !(hour >= 0 && hour < 24))
+    throw new Error('Expected a gallery view and an hour from 0 up to 24 (exclusive).')
+  const base = name + '-' + hour + 'h'
+  // --paired starts from the additive build. A launch option switches only
+  // the diffuse path budget so both captures reuse the exact same bundle.
+  const baseline = paired ? hybrid(base + '-additive', view, hour) : undefined
+  if (baseline?.tracedSky) throw new Error('Run npm run build -- --additive before --paired.')
+  const settings = hybrid(
+    base + '-hybrid',
+    view,
+    hour,
+    paired ? manifest.hybrid.diffuseBounces : undefined,
+  )
+  if (baseline) {
+    assert.equal(settings.tracedSky, true, 'The SDK must support --diffuse-bounces')
+    assert.equal(settings.diffuseBounces, manifest.hybrid.diffuseBounces)
+    assert.equal(settings.rayWidth, baseline.rayWidth)
+    assert.equal(settings.rayHeight, baseline.rayHeight)
   }
   quality ??= settings
   assert.deepEqual(settings, quality, 'Mixed ray budgets within a single run')
   await trace(base + '-path', view, hour)
   const read = (suffix: string) =>
     PNG.sync.read(readFileSync(join(out, base + '-' + suffix + '.png')))
-  const metrics = imageError(read('hybrid'), read('path'))
-  rows.push({ name, hour, ...metrics })
+  const reference = read('path')
+  const metrics = imageError(read('hybrid'), reference)
+  rows.push({
+    name,
+    hour,
+    ...metrics,
+    ...(paired ? { additive: imageError(read('additive'), reference) } : {}),
+  })
   console.log(base, metrics)
 }
-const mean = (key: keyof ReturnType<typeof imageError>) =>
-  rows.reduce((sum, row) => sum + row[key], 0) / rows.length
-const average = { mae: mean('mae'), rmse: mean('rmse'), ssim: mean('ssim') }
-const result = { size, quality, hybridFrames, pathFrames, spp, bounces, average, rows }
+assert(quality)
+const average = meanScore(rows)
+const result = {
+  size,
+  quality,
+  hybridFrames,
+  pathFrames,
+  spp,
+  bounces,
+  average,
+  rows,
+  ...(paired ? { additive: meanScore(rows.map((row) => row.additive!)) } : {}),
+}
 writeFileSync(join(out, 'lighting.json'), JSON.stringify(result, null, 2) + '\n')
+writeReport(out, result)
 console.log('Average', average)
+if (result.additive) console.log('Additive average', result.additive)
+console.log('Open out/lighting.html for the interactive comparison.')

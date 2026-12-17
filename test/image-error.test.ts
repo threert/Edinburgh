@@ -15,3 +15,10 @@ test('image error includes the last partial block and excludes alpha', () => {
   assert.deepEqual(result, imageError(b, a))
   assert.throws(() => imageError(a, { ...b, height: 2 }), /equal-sized/)
 })
+
+test('each camera and time contributes equally to the report', async () => {
+  const { meanScore } = await import('../tools/lighting-report.ts')
+  const dark = { mae: 2, rmse: 4, ssim: 0.9 }
+  const bright = { mae: 8, rmse: 12, ssim: 0.7 }
+  assert.deepEqual(meanScore([dark, bright]), { mae: 5, rmse: 8, ssim: 0.8 })
+})

@@ -132,7 +132,7 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run typecheck` | Check the viewer, tools and tests without emitting JavaScript |
 | `npm test` | Run type checking and validate assets, mesh layout, height grids and navigation without a GPU |
 | `npm run test:native` | A 72-frame hardware RT walk checking navigation, light changes, playback and pause |
-| `npm run compare:lighting` | Save matched native frames and error metrics. Build the [path renderer](docs/lighting.md) first |
+| `npm run compare:lighting` | Save matched native frames, error metrics and an offline comparison slider in `out/lighting.html`. Build the [path renderer](docs/lighting.md) first |
 | `npm run gallery` | Five native captures in `out/`. Try `npm run gallery -- --hour 17.5 royal-mile` for dusk |
 | `npm run web` | Build edinburgh.threert.app in `web/dist`: the landing page and the browser viewer under `/play/` |
 | `npm run deploy` | Upload changed scene files to R2 and deploy the [Worker](web/worker.ts) (maintainers) |

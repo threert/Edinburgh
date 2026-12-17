@@ -132,7 +132,7 @@ npm start
 | `npm run typecheck` | 检查查看器、工具和测试的类型，不生成文件 |
 | `npm test` | 运行类型检查，验证资源、几何布局、高度图与移动逻辑，无需 GPU |
 | `npm run test:native` | 运行 72 帧硬件光追测试，检查漫游、切换预设和播放暂停 |
-| `npm run compare:lighting` | 用两种原生渲染器输出同机位图像和误差表，需先构建[路径追踪器](docs/lighting.md) |
+| `npm run compare:lighting` | 输出同机位图像、误差表与离线滑动对照页 `out/lighting.html`，需先构建[路径追踪器](docs/lighting.md) |
 | `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/`。用 `npm run gallery -- --hour 17.5 royal-mile` 拍摄黄昏 |
 | `npm run web` | 在 `web/dist` 构建 edinburgh.threert.app：首页，以及 `/play/` 下的浏览器预览 |
 | `npm run deploy` | 把有变化的场景文件上传到 R2，并部署 [Worker](web/worker.ts)（维护者使用） |

@@ -56,6 +56,12 @@ npm run compare:lighting
 
 Use `THREERT_DIR` for a hybrid SDK outside `../ThreeRT`. If both renderers are built in one checkout, leave `THREERT_PATH_DIR` unset. On PowerShell, set `$env:THREERT_PATH_DIR = "../ThreeRT-path"` in place of the export.
 
-The run writes PNG pairs, logs and `out/lighting.json`. To render just one pair, use `npm run compare:lighting -- royal-mile 17.5` or `npm run compare:lighting -- crown 6.5`. Save any results you want to keep before repeating a run. To reproduce the additive column, run `npm run build -- --additive`, repeat the comparison and use `npm run build` to restore the default viewer.
+Open `out/lighting.html` to drag the divider between Hybrid and the path tracer. The report embeds the original PNGs and works offline. The run also writes the images, logs and `out/lighting.json`. To render just one pair, use `npm run compare:lighting -- royal-mile 17.5` or `npm run compare:lighting -- crown 6.5`. Save any results you want to keep before repeating a run. To reproduce all three columns and switch between the two hybrid methods in the report, run the commands below. Paired mode launches the same additive build twice per view and enables the traced sky on the second launch. Both captures use the same path reference. The last command restores the default viewer.
+
+```sh
+npm run build -- --additive
+npm run compare:lighting -- --paired
+npm run build
+```
 
 TRAA uses the two spare channels of the fabric mask for motion vectors. An abrupt time or camera change discards the previous color for one frame. In a separate nine-cut replay, every transition frame matched a control with color history disabled. A static comparison does not measure motion trails or frame time. `npm run test:native` exercises walking, day/night cuts and playback separately.

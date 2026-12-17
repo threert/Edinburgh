@@ -9,6 +9,7 @@ interface CaptureOptions {
   name: string
   size: Resolution
   frames: number
+  diffuseBounces?: number
 }
 
 const root = join(import.meta.dirname, '..')
@@ -19,7 +20,7 @@ const results = join(root, 'out')
 // The host resolves assets relative to the entry. A temporary sibling keeps
 // the installed sample.js intact and uses the same renderer and asset table.
 export function capture<Args extends unknown[]>(
-  { name, size, frames }: CaptureOptions,
+  { name, size, frames, diffuseBounces }: CaptureOptions,
   hook: (...args: Args) => WalkHooks,
   ...args: Args
 ): string {
@@ -51,6 +52,7 @@ export function capture<Args extends unknown[]>(
         script,
         '--timeout',
         '240',
+        ...(diffuseBounces === undefined ? [] : ['--diffuse-bounces', String(diffuseBounces)]),
         '--shot',
         temporaryShot,
       ],
