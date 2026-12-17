@@ -1,0 +1,149 @@
+// Temporal resolve adapted from the three.js r187 TRAANode (MIT, see
+// notices/three-MIT.txt). Keep the upstream jitter, depth and target lifetime.
+import TRAANode from 'three/addons/tsl/display/TRAANode.js'
+import {
+  clipAABB,
+  flickerReduction,
+  sampleCurrentDepth,
+  samplePreviousDepth,
+} from 'three/addons/tsl/utils/TAAUtils.js'
+import { Fn, If, float, int, ivec2, max, mix, texture, uv, vec2, vec4 } from 'three/tsl'
+import type { Node, NodeBuilder, NodeMaterial, RenderTarget, TextureNode } from 'three/webgpu'
+
+type UV = Node<'vec2'>
+
+// Hardware linear interpolation combines the two middle taps on each axis.
+// Skip the four corners and normalize the remaining cross for constant HDR.
+function catmullRom(tex: TextureNode, coord: UV, extent: UV) {
+  const position = coord.mul(extent)
+  const center = position.sub(0.5).floor().add(0.5)
+  const f = position.sub(center)
+  const g = f.oneMinus()
+  const left = f.mul(g).mul(g).mul(-0.5)
+  const right = f.mul(f).mul(g).mul(-0.5)
+  const middle = left.add(right).oneMinus()
+  const w2 = g.mul(g).mul(g.mul(1.5).sub(2.5)).add(1)
+  const mid = center.add(w2.div(middle)).div(extent)
+  const lo = center.sub(1).div(extent)
+  const hi = center.add(2).div(extent)
+  const weight = middle.x.mul(middle.y)
+  const top = middle.x.mul(left.y)
+  const bottom = middle.x.mul(right.y)
+  const west = middle.y.mul(left.x)
+  const east = middle.y.mul(right.x)
+  return tex
+    .sample(mid)
+    .mul(weight)
+    .add(tex.sample(vec2(mid.x, lo.y)).mul(top))
+    .add(tex.sample(vec2(mid.x, hi.y)).mul(bottom))
+    .add(tex.sample(vec2(lo.x, mid.y)).mul(west))
+    .add(tex.sample(vec2(hi.x, mid.y)).mul(east))
+    .div(weight.add(top).add(bottom).add(west).add(east))
+    .max(0)
+}
+
+export class MotionTRAA extends TRAANode {
+  // r187 creates these in TRAANode and keeps them in sync with the camera.
+  declare _resolveMaterial: NodeMaterial
+  declare _historyRenderTarget: RenderTarget
+  declare _previousDepthNode: TextureNode
+  declare _previousCameraProjectionMatrixInverse: Node<'mat4'>
+  declare _previousCameraWorldMatrix: Node<'mat4'>
+  declare _cameraWorldMatrixInverse: Node<'mat4'>
+  declare _cameraNearFar: UV
+
+  override setup(builder: NodeBuilder) {
+    const result = super.setup(builder)
+    // The pinned addon exposes no history sampler hook. If an SDK uses
+    // another layout, leave the resolve installed by super.setup intact.
+    if (
+      !this._historyRenderTarget?.texture ||
+      !this._resolveMaterial ||
+      !this._previousDepthNode ||
+      !this._previousCameraProjectionMatrixInverse ||
+      !this._previousCameraWorldMatrix ||
+      !this._cameraWorldMatrixInverse ||
+      !this._cameraNearFar
+    )
+      return result
+    const history = texture(this._historyRenderTarget.texture).level(float(0))
+    this._resolveMaterial.colorNode = Fn(() => {
+      const at = uv()
+      const size = vec2(this.beautyNode.size(int(0)) as Node<'uvec2'>)
+      const pixel = at.mul(size)
+      const depths = sampleCurrentDepth(this.depthNode, pixel, this._cameraNearFar)
+      const closest = depths.get('closestDepth')
+      const motion = this.velocityNode
+        .load(depths.get('closestPositionTexel'))
+        .xy.mul(vec2(0.5, -0.5))
+      const prev = at.sub(motion)
+      const depth = samplePreviousDepth(
+        this._previousDepthNode,
+        prev,
+        this._previousCameraProjectionMatrixInverse,
+        this._previousCameraWorldMatrix,
+        this._cameraWorldMatrixInverse,
+        this._cameraNearFar,
+        this.camera,
+      )
+      const edge = depths.get('farthestDepth').sub(closest).greaterThan(this.edgeDepthDiff)
+      const valid = prev
+        .greaterThanEqual(0)
+        .all()
+        .and(prev.lessThanEqual(1).all())
+        .and(edge.or(closest.sub(depth).lessThanEqual(this.depthThreshold)))
+      const speed = motion.mul(size)
+      const rate = at.sub(prev).mul(size).length().div(this.maxVelocityLength).saturate()
+      const minimum = float(0.05).toVar()
+      if (this.useSubpixelCorrection) {
+        const phase = speed.fract().abs()
+        const axis = max(phase, phase.oneMinus())
+        minimum.addAssign(axis.x.mul(axis.y).oneMinus().div(0.75).mul(0.25))
+      }
+      const weight = valid.select(minimum.add(rate).saturate(), 1)
+      const current = this.beautyNode.sample(at)
+      // Bound the negative lobes by the current neighborhood. This keeps
+      // bright lamp edges from leaving a halo when a pillar comes into view.
+      const total = current.toVar()
+      const squared = current.pow2().toVar()
+      // Match the addon's summation order for stationary pixels.
+      const neighbors = [
+        [-1, -1],
+        [-1, 1],
+        [1, -1],
+        [1, 1],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+        [-1, 0],
+      ] as const
+      for (const [x, y] of neighbors) {
+        const tap = this.beautyNode.offset(ivec2(x, y)).load(pixel).max(0)
+        total.addAssign(tap)
+        squared.addAssign(tap.pow2())
+      }
+      const mean = total.div(9)
+      const spread = squared
+        .div(9)
+        .sub(mean.pow2())
+        .max(0)
+        .sqrt()
+        .mul(mix(0.5, 1, rate.oneMinus().pow2()))
+      // One tap is exact at a stationary pixel. Sample mip zero explicitly
+      // inside this per-pixel branch, where screen derivatives are undefined.
+      const previous = vec4(0).toVar()
+      If(valid, () => {
+        If(speed.length().greaterThan(0.001), () => {
+          previous.assign(catmullRom(history, prev, size))
+        }).Else(() => {
+          previous.assign(history.sample(prev))
+        })
+      })
+      const low = mean.sub(spread)
+      const high = mean.add(spread)
+      const clipped = clipAABB(mean.clamp(low, high), previous, low, high)
+      return flickerReduction(current, clipped, weight)
+    })()
+    return result
+  }
+}

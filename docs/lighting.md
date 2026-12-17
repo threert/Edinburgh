@@ -60,7 +60,7 @@ npm run compare:lighting
 
 Use `THREERT_DIR` for a hybrid SDK outside `../ThreeRT`. If both renderers are built in one checkout, leave `THREERT_PATH_DIR` unset. On PowerShell, set `$env:THREERT_PATH_DIR = "../ThreeRT-path"` in place of the export.
 
-Open `out/lighting.html` to drag the divider between Hybrid and the path tracer. The report embeds the original PNGs and works offline. The run also writes the images, logs and `out/lighting.json`. To render just one pair, use `npm run compare:lighting -- royal-mile 17.5` or `npm run compare:lighting -- crown 6.5`. Save any results you want to keep before repeating a run. To reproduce all three columns and switch between the two hybrid methods in the report, run the commands below. Paired mode launches the same additive build twice per view and enables the traced sky on the second launch. Both captures use the same path reference. The last command restores the default viewer.
+Open `out/lighting.html` to drag the divider between Hybrid and the path tracer. The report embeds the original PNGs and works offline. Select **RGB error ×4** for the absolute channel differences. Black pixels match. Point at a pixel, tap it or use the arrow keys to read both colors and the unscaled error. The selected position stays fixed when you switch modes. The run also writes the images, logs and `out/lighting.json`. To render just one pair, use `npm run compare:lighting -- royal-mile 17.5` or `npm run compare:lighting -- crown 6.5`. Save any results you want to keep before repeating a run. To reproduce all three columns and switch between the two hybrid methods in the report, run the commands below. Paired mode launches the same additive build twice per view and enables the traced sky on the second launch. Both captures use the same path reference. The last command restores the default viewer.
 
 ```sh
 npm run build -- --additive
@@ -89,15 +89,21 @@ The Royal Mile averaged **3.48 MAE** and **0.9140 SSIM**. This test includes the
 
 Run `npm run compare:lighting -- --tour` with the traced build and open `out/tour/lighting.html`. The [camera path](../tools/tour.ts) changes position and orientation as the clock advances. During each six-second take the comparison samples the moving view at one, three and five seconds. The path tracer renders those precise poses and times separately. Each row of `out/tour/lighting.json` includes the pose.
 
-The 15 observations averaged **3.59 MAE** and **0.9054 SSIM** at 512×288. The five takes include a lamp fading at dawn, the sun setting behind the street and a close view of the road at night. The test checks that lighting history resets at the five take boundaries and accumulates during motion. It also checks that the static geometry stays resident across all 985 frames.
+At full resolution the [temporal resolve](../viewer/motion.ts) reprojects moving pixels with five Catmull–Rom samples. Stationary pixels use a single sample. The resolve keeps Three.js r187’s jitter, depth rejection and neighborhood clipping. The scaled viewer continues to use TAAU.
 
-| Camera | Observation times | Mean MAE | Mean SSIM |
-| --- | --- | ---: | ---: |
-| entrance | 05:42, 06:06, 06:30 | 2.59 | 0.9321 |
-| crown | 12:12, 12:36, 13:00 | 2.75 | 0.9418 |
-| royal-mile | 17:42, 18:06, 18:30 | 3.92 | 0.8977 |
-| arcade | 00:12, 00:36, 01:00 | 2.91 | 0.9334 |
-| rain | 01:24, 01:48, 02:12 | 5.80 | 0.8220 |
+Across the 15 observations at 512×288, mean absolute RGB error fell from **3.59 to 3.46** and block SSIM rose from **0.9054 to 0.9103** relative to [the previous bilinear resolve](https://github.com/threert/EdinburghRT/commit/024781171bcb6e4750e74197f8b67ca02b82cc3c). Each of the five tracks improved on both measures. The static nine-view sequence produced the same 27 PNGs at each cut, on the next frame and after accumulation.
+
+| Camera | Observation times | Bilinear MAE | Five-tap MAE | Five-tap SSIM |
+| --- | --- | ---: | ---: | ---: |
+| entrance | 05:42, 06:06, 06:30 | 2.59 | 2.47 | 0.9390 |
+| crown | 12:12, 12:36, 13:00 | 2.75 | 2.40 | 0.9523 |
+| royal-mile | 17:42, 18:06, 18:30 | 3.92 | 3.80 | 0.9000 |
+| arcade | 00:12, 00:36, 01:00 | 2.91 | 2.86 | 0.9360 |
+| rain | 01:24, 01:48, 02:12 | 5.80 | 5.76 | 0.8239 |
+
+A second run of the 15 poses at 960×540 improved from 3.19 to 3.08 MAE and from 0.9189 to 0.9228 SSIM. A separate check sampled seven successive frames around the midpoint of each take at 512×288. For each adjacent pair, it compared the change in RGB in Hybrid with the change in the path-traced images. The mean absolute difference between these changes dropped from 2.28 to 2.23 across 30 pairs. This short sample includes noise from the finite path reference.
+
+The replay checks that lighting history resets at the five take boundaries and accumulates during motion. It also checks that the static geometry stays resident across all 985 frames.
 
 For a video with the viewer's fog, sky and post effects, run `npm run test:tour`. The command saves all 900 frames to a new `out/tour-*` directory. Inside that directory, use the FFmpeg command below with `tour.mp4` as the output filename. The resulting 30-second recording uses fixed time steps and excludes the warm-up before each take.
 

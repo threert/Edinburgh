@@ -19,7 +19,7 @@ import {
   velocity,
   vec2,
 } from 'three/tsl'
-import { traa } from 'three/addons/tsl/display/TRAANode.js'
+import { MotionTRAA } from './motion.ts'
 import { taau } from 'three/addons/tsl/display/TAAUNode.js'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import * as T from 'three/webgpu'
@@ -76,8 +76,10 @@ const swatch = Fn((builder) =>
 )()
 view.setMRT(mrt({ output, swatch }))
 const mask = view.getTextureNode('swatch')
-const resolveColor = scale < 1 ? taau : traa
-const color = resolveColor(view.getTextureNode(), view.getTextureNode('depth'), mask, camera)
+const beauty = view.getTextureNode()
+const depth = view.getTextureNode('depth')
+const color =
+  scale < 1 ? taau(beauty, depth, mask, camera) : new MotionTRAA(beauty, depth, mask, camera)
 const glow = bloom(color, 0.085, 0.2, 2.25)
 const xy = uv().sub(0.5).mul(2).mul(gate)
 const matte = step(max(xy.x.abs(), xy.y.abs()), 1)
