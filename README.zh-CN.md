@@ -26,7 +26,7 @@
 
 ## 在 ThreeRT 中打开
 
-[ThreeRT for macOS 和 Windows](https://threert.dev/download/) 可以直接打开这个仓库，并用 GPU 的光追硬件计算阴影、反射和间接光。安装后，在 [edinburgh.threert.app](https://edinburgh.threert.app/) 点击 **Open in ThreeRT**，或打开 `threert://github.com/threert/EdinburghRT`。ThreeRT 通过 [threert.json](threert.json) 找到入口、场景和托管的资源包。
+[ThreeRT for macOS](https://threert.dev/download/)（Windows 版即将推出）可以直接打开这个仓库，并用 GPU 的光追硬件计算阴影、反射和间接光。安装后，在 [edinburgh.threert.app](https://edinburgh.threert.app/) 点击 **Open in ThreeRT**，或打开 `threert://github.com/threert/EdinburghRT`。ThreeRT 通过 [threert.json](threert.json) 找到入口、场景和托管的资源包。
 
 ## 街景
 
