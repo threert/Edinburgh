@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import type { WalkHooks } from '../viewer/main.ts'
-import { frame, type View } from './views.ts'
+import { frame, type CameraPath, type View } from './views.ts'
 
 export type Resolution = `${number}x${number}`
 interface CaptureOptions {
@@ -13,7 +13,7 @@ interface CaptureOptions {
   diffuseBounces?: number
   renderScale?: number
   timeout?: number
-  view?: View
+  view?: View | CameraPath
   /** Hooks that write their own shots must verify the sequence themselves. */
   sequence?: boolean
 }

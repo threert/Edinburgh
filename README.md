@@ -144,11 +144,13 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run test:cycle` | Replay a full day and check the clock, lighting history and geometry. Add `-- --capture` to save 720 frames at 1280×720 |
 | `npm run compare:lighting` | Save matched native frames, error metrics and an offline comparison slider in `out/lighting.html`. Build the [path renderer](docs/lighting.md) first |
 | `npm run compare:lighting -- --cycle` | Compare 12 instants without pausing the clock. Open `out/playback/lighting.html` |
+| `npm run compare:lighting -- --tour` | Compare 15 frames while the camera and clock move together. Open `out/tour/lighting.html` |
+| `npm run test:tour` | Record five moving shots at 30 fixed steps per second, producing 900 native 1280×720 images |
 | `npm run gallery` | Five native captures in `out/`. Try `npm run gallery -- --hour 17.5 royal-mile` for dusk |
 | `npm run web` | Build edinburgh.threert.app in `web/dist`: the landing page and the browser viewer under `/play/` |
 | `npm run deploy` | Upload changed scene files to R2 and deploy the [Worker](web/worker.ts) (maintainers) |
 
-`test:native`, `test:cycle`, `compare:lighting` and `gallery` require a native build and a GPU with hardware ray queries.
+`test:native`, `test:cycle`, `test:tour`, `compare:lighting` and `gallery` require a native build and a GPU with hardware ray queries.
 
 ## Credits
 

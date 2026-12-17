@@ -85,6 +85,22 @@ The Royal Mile averaged **3.48 MAE** and **0.9140 SSIM**. This test includes the
 | 12:00 | 3.39 | 0.9235 | 00:00 | 3.96 | 0.9064 |
 | 16:00 | 3.77 | 0.9199 | 05:00 | 3.59 | 0.9037 |
 
+## Moving camera
+
+Run `npm run compare:lighting -- --tour` with the traced build and open `out/tour/lighting.html`. The [camera path](../tools/tour.ts) changes position and orientation as the clock advances. During each six-second take the comparison samples the moving view at one, three and five seconds. The path tracer renders those precise poses and times separately. Each row of `out/tour/lighting.json` includes the pose.
+
+The 15 observations averaged **3.59 MAE** and **0.9054 SSIM** at 512×288. The five takes include a lamp fading at dawn, the sun setting behind the street and a close view of the road at night. The test checks that lighting history resets at the five take boundaries and accumulates during motion. It also checks that the static geometry stays resident across all 985 frames.
+
+| Camera | Observation times | Mean MAE | Mean SSIM |
+| --- | --- | ---: | ---: |
+| entrance | 05:42, 06:06, 06:30 | 2.59 | 0.9321 |
+| crown | 12:12, 12:36, 13:00 | 2.75 | 0.9418 |
+| royal-mile | 17:42, 18:06, 18:30 | 3.92 | 0.8977 |
+| arcade | 00:12, 00:36, 01:00 | 2.91 | 0.9334 |
+| rain | 01:24, 01:48, 02:12 | 5.80 | 0.8220 |
+
+For a video with the viewer's fog, sky and post effects, run `npm run test:tour`. The command saves all 900 frames to a new `out/tour-*` directory. Inside that directory, use the FFmpeg command below with `tour.mp4` as the output filename. The resulting 30-second recording uses fixed time steps and excludes the warm-up before each take.
+
 ## Playback and frame time
 
 Run `npm run test:cycle` with the default traced build. The replay presses P at 05:00, advances the two-minute day in 3,600 equal steps and presses P again. It checks the clock, hardware ray tracing, lighting and TRAA history and the static geometry after every frame. The default 256×144 run keeps the test small.

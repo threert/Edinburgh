@@ -11,18 +11,20 @@ import manifest from '../threert.json' with { type: 'json' }
 import { meanScore, writeReport, type LightingRow } from './lighting-report.ts'
 import { frame, views, type View } from './views.ts'
 import { captureDay, cycleFrames, dayTick } from './cycle.ts'
+import { captureTour, tourFrames } from './tour.ts'
 
 const root = join(import.meta.dirname, '..')
 const args = process.argv.slice(2)
 const playback = args.includes('--cycle')
-const out = join(root, 'out', playback ? 'playback' : '')
+const tour = args.includes('--tour')
+const out = join(root, 'out', playback ? 'playback' : tour ? 'tour' : '')
 const sdk = resolve(process.env.THREERT_DIR || join(root, '..', 'ThreeRT'))
 const pathSDK = resolve(process.env.THREERT_PATH_DIR || sdk)
 const binary = 'threert-path-sample' + (process.platform === 'win32' ? '.exe' : '')
 const pathHost = join(pathSDK, 'path', 'target', 'release', binary)
 const runtime = join(pathSDK, 'out', 'path', 'runtime.js')
 const size: Resolution = '512x288'
-const hybridFrames = playback ? cycleFrames : 13
+const hybridFrames = playback ? cycleFrames : tour ? tourFrames : 13
 const pathFrames = 16,
   spp = 8,
   bounces = 5
@@ -110,24 +112,25 @@ async function trace(name: string, view: View, hour: number) {
 }
 
 const paired = args.includes('--paired')
-const [only, time, extra] = args.filter((arg) => arg !== '--paired' && arg !== '--cycle')
-if (extra || (playback && (paired || time !== undefined)))
-  throw Error('Use [--paired] [camera [hour]] or --cycle [camera].')
-const entries: [string, number][] = playback
-  ? []
-  : only
-    ? [[only, Number(time ?? 12)]]
-    : [
-        ['royal-mile', 12],
-        ['royal-mile', 17.5],
-        ['royal-mile', 0],
-        ['arcade', 0],
-        ['entrance', 0],
-        ['entrance', 12],
-        ['arcade', 12],
-        ['rain', 12],
-        ['rain', 0],
-      ]
+const [only, time, extra] = args.filter((arg) => !['--paired', '--cycle', '--tour'].includes(arg))
+if (extra || (playback && (paired || time !== undefined)) || (tour && args.length !== 1))
+  throw Error('Use [--paired] [camera [hour]], --cycle [camera] or --tour.')
+const entries: [string, number, View?][] =
+  playback || tour
+    ? []
+    : only
+      ? [[only, Number(time ?? 12)]]
+      : [
+          ['royal-mile', 12],
+          ['royal-mile', 17.5],
+          ['royal-mile', 0],
+          ['arcade', 0],
+          ['entrance', 0],
+          ['entrance', 12],
+          ['arcade', 12],
+          ['rain', 12],
+          ['rain', 0],
+        ]
 
 function hybrid(name: string, view: View, hour: number, diffuseBounces?: number) {
   const log = capture(
@@ -170,11 +173,15 @@ if (playback) {
     entries.push([camera, hour])
   }
   continuous = qualityOf(captureDay('playback/day', view, size, shots, true))
+} else if (tour) {
+  const { log, observations } = captureTour(size, out, true)
+  continuous = qualityOf(log)
+  for (const { name, hour, view } of observations) entries.push([name, hour, view])
 }
 let quality: ReturnType<typeof hybrid> | undefined
 const rows: LightingRow[] = []
-for (const [name, hour] of entries) {
-  const view = views[name]
+for (const [name, hour, pose] of entries) {
+  const view = pose ?? views[name]
   if (!Object.hasOwn(views, name) || !view || !(hour >= 0 && hour < 24))
     throw new Error('Expected a gallery view and an hour from 0 up to 24 (exclusive).')
   const base = name + '-' + hour + 'h'
@@ -202,6 +209,7 @@ for (const [name, hour] of entries) {
     name,
     hour,
     ...metrics,
+    ...(pose ? { pose } : {}),
     ...(paired ? { additive: imageError(read('additive'), reference) } : {}),
   })
   console.log(base, metrics)
@@ -213,6 +221,7 @@ const result = {
   quality,
   hybridFrames,
   ...(playback ? { playback: true } : {}),
+  ...(tour ? { tour: true } : {}),
   pathFrames,
   spp,
   bounces,

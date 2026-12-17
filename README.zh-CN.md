@@ -144,11 +144,13 @@ npm start
 | `npm run test:cycle` | 回放完整昼夜，检查时钟、光照历史和几何结构。加 `-- --capture` 可保存 720 张 1280×720 的连续画面 |
 | `npm run compare:lighting` | 输出同机位图像、误差表与离线滑动对照页 `out/lighting.html`，需先构建[路径追踪器](docs/lighting.md) |
 | `npm run compare:lighting -- --cycle` | 在时钟连续运行时截取 12 个时刻，与全路径追踪逐一对比。打开 `out/playback/lighting.html` 查看 |
+| `npm run compare:lighting -- --tour` | 让镜头和时间一起变化，截取 15 个画面，逐帧对齐路径追踪机位。打开 `out/tour/lighting.html` 查看 |
+| `npm run test:tour` | 以每秒 30 帧的固定步长录制 5 段移动镜头，原生输出共 900 张 1280×720 图像 |
 | `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/`。用 `npm run gallery -- --hour 17.5 royal-mile` 拍摄黄昏 |
 | `npm run web` | 在 `web/dist` 构建 edinburgh.threert.app：首页，以及 `/play/` 下的浏览器预览 |
 | `npm run deploy` | 把有变化的场景文件上传到 R2，并部署 [Worker](web/worker.ts)（维护者使用） |
 
-`test:native`、`test:cycle`、`compare:lighting` 和 `gallery` 需要已构建的原生程序和支持硬件光线查询的显卡。
+`test:native`、`test:cycle`、`test:tour`、`compare:lighting` 和 `gallery` 需要已构建的原生程序和支持硬件光线查询的显卡。
 
 ## 署名
 

@@ -22,6 +22,7 @@ export function writeReport(
     size: string
     hybridFrames: number
     playback?: boolean
+    tour?: boolean
     pathFrames: number
     spp: number
     bounces: number

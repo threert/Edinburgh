@@ -54,10 +54,10 @@ function show() {
   get('count').textContent = 'View ' + (i+1) + ' of ' + data.rows.length
   get('right').src = row.path
   get('left').src = row[mode.value]
-  get('label').textContent = baseline || !data.quality.tracedSky ? 'Additive sky' : data.playback ? 'Hybrid RT · Playing' : 'Hybrid RT'
+  get('label').textContent = baseline || !data.quality.tracedSky ? 'Additive sky' : data.tour ? 'Hybrid RT · Moving' : data.playback ? 'Hybrid RT · Playing' : 'Hybrid RT'
   get('current').textContent = describe(baseline ? row.additive : row)
   get('mean').textContent = 'Mean   ·   ' + describe(baseline ? data.additive : data.average)
-  get('settings').textContent = data.size.replace('x','×') + '   ·   ' + (baseline ? 'Additive sky' : hybrid) + '   ·   ' + (data.playback ? 'Continuous 24-hour playback' : data.hybridFrames + ' hybrid frames') + '   ·   Reference with ' + data.bounces + ' bounces, ' + data.pathFrames + ' frames at ' + data.spp + ' spp   ·   AgX, shared HDR sky, no fog or post grading'
+  get('settings').textContent = data.size.replace('x','×') + '   ·   ' + (baseline ? 'Additive sky' : hybrid) + '   ·   ' + (data.tour ? 'Moving camera and clock' : data.playback ? 'Continuous 24-hour playback' : data.hybridFrames + ' hybrid frames') + '   ·   Reference with ' + data.bounces + ' bounces, ' + data.pathFrames + ' frames at ' + data.spp + ' spp   ·   AgX, shared HDR sky, no fog or post grading'
 }
 range.oninput = () => document.querySelector('figure').style.setProperty('--split',range.value+'%')
 view.onchange = mode.onchange = show
