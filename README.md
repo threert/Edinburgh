@@ -35,6 +35,13 @@ Press **N** to jump between noon and midnight or drag the time slider. **T** adv
   </tr>
 </table>
 
+<details>
+<summary>Watch a full day in 12 seconds (native Hybrid, 1 MB)</summary>
+
+![Sunrise, sunset and streetlights on the Royal Mile](docs/lighting/day-night.webp)
+
+</details>
+
 The viewer starts at noon. The sun and moon, clouds, fog, exposure, floodlights, lanterns and windows follow the same clock. ThreeRT traces shadows, bounced light and reflections against the existing geometry as the lighting changes. The WebGPU preview uses shadow maps and the environment map. The cycle is designed for the scene and runs independently of the date and time zone.
 
 ## Play in the browser
