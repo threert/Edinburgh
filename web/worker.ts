@@ -2,7 +2,8 @@
 // assets built by tools/web.ts into web/dist. The scene comes from the R2 bucket `edinburghrt`:
 //
 //   /scene/<file>                 -> scene/<file>     the browser viewer (viewer/assets.ts reads '/scene/' + name)
-//   /threert/viewer/scene/<file>  -> scene/<file>     the ThreeRT client package reuses the same scene bytes
+//   /threert/scene/<file>         -> scene/<file>     the ThreeRT client package reuses the same scene bytes
+//   /threert/viewer/scene/<file>  -> scene/<file>     (files.json lists them relative to /threert/)
 //   /threert/<path>               -> threert/<path>   the rest of the package (files.json, app.json, game.js)
 //
 // Each .bin is stored Brotli-compressed (the committed geometry/<name>.bin.br bytes) with Content-Encoding: br and
@@ -52,7 +53,7 @@ const cors = {
 
 /** The bucket key a request path reads, or null when the Worker does not serve that path. */
 export function objectKey(pathname: string): string | null {
-  for (const prefix of ['/scene/', '/threert/viewer/scene/']) {
+  for (const prefix of ['/scene/', '/threert/scene/', '/threert/viewer/scene/']) {
     if (pathname.startsWith(prefix)) {
       const name = pathname.slice(prefix.length)
       return sceneFile.test(name) ? 'scene/' + name : null

@@ -47,6 +47,8 @@ test('request paths map to bucket keys', () => {
   assert.equal(objectKey('/scene/block0.bin'), 'scene/block0.bin')
   assert.equal(objectKey('/scene/kirk-n.jpg'), 'scene/kirk-n.jpg')
   assert.equal(objectKey('/threert/viewer/scene/kirk.jpg'), 'scene/kirk.jpg')
+  assert.equal(objectKey('/threert/scene/block0.bin'), 'scene/block0.bin')
+  assert.equal(objectKey('/threert/scene/city.json'), 'scene/city.json')
   assert.equal(objectKey('/threert/viewer/scene/city.json'), 'scene/city.json')
   assert.equal(objectKey('/threert/files.json'), 'threert/files.json')
   assert.equal(objectKey('/threert/game.js'), 'threert/game.js')
@@ -61,6 +63,8 @@ test('request paths map to bucket keys', () => {
     '/threert/a//b',
     '/threert/a/../b',
     '/threert/viewer/scene/x.txt',
+    '/threert/scene/x.txt',
+    '/threert/scene/a/b.bin',
     '/play/',
   ]) {
     assert.equal(objectKey(path), null, path)
@@ -84,6 +88,14 @@ test('geometry passes through Brotli-encoded with the manifest checksum as its E
   assert.deepEqual(new Uint8Array(await response.arrayBuffer()), data)
   assert.deepEqual(reads, ['get scene/block0.bin'])
 
+  // The ThreeRT package's copy is the same object with the same headers.
+  const packaged = await worker.fetch(new Request('https://x/threert/scene/block0.bin'), e)
+  assert.equal(packaged.status, 200)
+  for (const header of ['content-encoding', 'content-type', 'content-length', 'etag', 'cache-control']) {
+    assert.equal(packaged.headers.get(header), response.headers.get(header), header)
+  }
+  assert.deepEqual(new Uint8Array(await packaged.arrayBuffer()), data)
+
   const head = await worker.fetch(new Request('https://x/scene/block0.bin', { method: 'HEAD' }), e)
   assert.equal(head.status, 200)
   assert.equal(head.headers.get('content-length'), '5')
@@ -96,7 +108,7 @@ test('geometry passes through Brotli-encoded with the manifest checksum as its E
     e,
   )
   assert.equal(cached.status, 304)
-  assert.deepEqual(reads, ['get scene/block0.bin', 'head scene/block0.bin'])
+  assert.deepEqual(reads, ['get scene/block0.bin', 'get scene/block0.bin', 'head scene/block0.bin'])
 })
 
 test('the ThreeRT package shares the scene objects and 404s cleanly until it is uploaded', async () => {
@@ -152,7 +164,7 @@ test('threert.json points at files in this repository and at the live site', () 
   const app: Record<string, unknown> = JSON.parse(
     readFileSync(join(root, 'threert.json'), 'utf8'),
   )
-  for (const key of ['entry', 'assets', 'poster']) {
+  for (const key of ['root', 'entry', 'html', 'assets', 'poster']) {
     const path = app[key]
     assert(typeof path === 'string' && existsSync(join(root, path)), key)
   }
