@@ -30,6 +30,8 @@ if (command === 'build') {
       project,
       '--entry',
       'main.ts',
+      '--html',
+      'threert.html',
       '--assets',
       'scene',
       '--out',

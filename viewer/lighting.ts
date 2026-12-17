@@ -1,0 +1,171 @@
+import * as T from 'three/webgpu'
+import { equirectUV, mix, positionWorldDirection, smoothstep, texture, uniform } from 'three/tsl'
+
+export const periods = [
+  ['Dawn', 6.5],
+  ['Day', 12],
+  ['Dusk', 17.5],
+  ['Night', 0],
+] as const
+
+export function wrapHour(hour: number) {
+  if (!Number.isFinite(hour)) throw new RangeError('Expected a finite hour')
+  return hour - Math.floor(hour / 24) * 24
+}
+
+// This is an art-directed equinox, independent of the host clock and time zone.
+// Keep colour interpolation in linear space, just like the lights and HDR maps.
+const { lerp, smoothstep: ramp } = T.MathUtils
+const day = new T.Color(0xffe4c7)
+const lowSun = new T.Color(0xff9954)
+const moon = new T.Color(0x97beff)
+const daylight = new T.Color(0xfffaff)
+const twilight = new T.Color(0xf5b1a0)
+const night = new T.Color(0x87aff4)
+const earth = new T.Color(0xa29aa0)
+const stone = new T.Color(0x6b82b5)
+const haze = new T.Color(0xa8a4aa)
+const dusk = new T.Color(0xe59c80)
+const mist = new T.Color(0x344772)
+const up = new T.Vector3(0, 1, 0)
+
+export interface Emission {
+  material: T.MeshStandardMaterial
+  intensity: number
+}
+
+// Positions are in the same Z-up metres as the city. Place the light just
+// outside each glass enclosure so a query does not immediately hit its shell.
+const lanterns = [
+  [47.98, 331.16, 91.33, 16, 9],
+  [48.48, 335.66, 91.33, 16, 9],
+  [-47.3, 303, 90.05, 21, 9],
+  [-40, 302.5, 90.05, 21, 9],
+  [-32.7, 302, 90.05, 21, 9],
+  [15.8, 302.65, 90.15, 14, 8],
+  [31.85, 303.1, 90.1, 14, 8],
+  [52.5, 305.8, 90.6, 14, 8],
+] as const
+
+export function createLighting(
+  scene: T.Scene,
+  city: T.Group,
+  clouds: T.Texture,
+  sky: T.Texture,
+  emissions: readonly Emission[],
+) {
+  scene.environment = sky
+  scene.background = clouds
+  const fog = new T.FogExp2(haze, 0.0005)
+  scene.fog = fog
+  const key = new T.DirectionalLight()
+  key.castShadow = true
+  key.shadow.mapSize.setScalar(2048)
+  Object.assign(key.shadow.camera, { left: -85, right: 85, bottom: -70, top: 70, far: 320 })
+  key.shadow.camera.updateProjectionMatrix()
+  key.shadow.normalBias = 0.045
+  key.shadow.autoUpdate = false
+  const fill = new T.HemisphereLight()
+  scene.add(key, fill)
+
+  // Floodlights graze the carved west end and the south wall. The two cones
+  // and the sun/moon share the three primary hybrid shadow slots.
+  function uplight(x: number, y: number, z: number, tx: number, ty: number, tz: number) {
+    const light = new T.SpotLight(0xffbc7c, 0, 37, 0.73, 0.84, 2)
+    light.position.set(x, y, z)
+    light.target.position.set(tx, ty, tz)
+    light.castShadow = true
+    light.shadow.normalBias = 0.025
+    light.shadow.autoUpdate = false
+    light.shadow.needsUpdate = true
+    city.add(light, light.target)
+    return light
+  }
+  const west = uplight(-28.7, 329.1, 87.12, -18.9, 335, 96.8)
+  const south = uplight(-15.7, 315.8, 87.7, -6.5, 325, 96.5)
+  const bulbs = lanterns.map(([x, y, z, power, range]) => {
+    const light = new T.PointLight(0xffb66b, 0, range, 2)
+    light.position.set(x, y, z)
+    city.add(light)
+    return { light, power }
+  })
+
+  // Sample the original HDR clouds directly. Only uniforms change during the
+  // cycle, so there is no texture upload or PMREM rebuild on a clock tick.
+  const zenith = uniform(new T.Color())
+  const horizon = uniform(new T.Color())
+  const direction = uniform(new T.Vector3())
+  const glow = uniform(new T.Color())
+  const ray = positionWorldDirection
+  const gradient = mix(horizon, zenith, smoothstep(0, 0.68, ray.y))
+  const radiance = texture(clouds, equirectUV()).rgb.mul(gradient)
+  scene.backgroundNode = radiance.add(glow.mul(ray.dot(direction).max(0).pow(12)))
+
+  let current = -1
+  let exposure = 1.19
+  function setHour(value: number) {
+    const hour = wrapHour(value)
+    if (current === hour) return
+    current = hour
+    const angle = ((hour - 12) * Math.PI) / 12
+    const elevation = Math.cos(angle)
+    const sun = ramp(elevation, 0, 0.6)
+    const skyLight = ramp(elevation, -0.27, 0.58)
+    const ember = ramp(elevation, -0.28, 0.04) * (1 - ramp(elevation, 0.04, 0.54))
+    const lamps = 1 - ramp(elevation, -0.25, 0.24)
+
+    // The rising moon follows a different arc so the midnight shadows
+    // do not repeat noon. Both lights fade out at the horizon.
+    const azimuth = Math.atan2(-0.601, 0.668) - angle
+    const pitch = Math.asin(0.438) * elevation
+    direction.value.set(
+      Math.sin(azimuth) * Math.cos(pitch),
+      Math.sin(pitch),
+      Math.cos(azimuth) * Math.cos(pitch),
+    )
+    key.position.copy(direction.value).multiplyScalar(elevation < 0 ? -145 : 145)
+    if (elevation < 0) key.position.applyAxisAngle(up, -0.95)
+    key.color.copy(elevation < 0 ? moon : lowSun)
+    if (elevation >= 0) key.color.lerp(day, sun)
+    key.intensity =
+      elevation < 0
+        ? 0.56 * ramp(-elevation, 0, 0.52)
+        : lerp(2.6, 1.32, sun) * ramp(elevation, 0, 0.17)
+    key.shadow.needsUpdate = true
+    fill.color
+      .copy(night)
+      .lerp(daylight, skyLight)
+      .lerp(twilight, ember * 0.52)
+    fill.groundColor.copy(stone).lerp(earth, skyLight)
+    fill.intensity = lerp(0.37, 1.58, skyLight)
+
+    zenith.value.copy(night).lerp(daylight, skyLight)
+    horizon.value.copy(night).lerp(daylight, skyLight).lerp(twilight, ember)
+    glow.value.copy(lowSun).multiplyScalar(3.5 * ember)
+    scene.backgroundIntensity = lerp(0.037, 0.77, skyLight)
+    scene.environmentIntensity = lerp(0.06, 0.235, skyLight)
+    fog.color
+      .copy(mist)
+      .lerp(haze, skyLight)
+      .lerp(dusk, ember * 0.7)
+    fog.density = lerp(0.003, 0.0005, skyLight)
+    exposure = lerp(1.7, 1.19, skyLight)
+
+    west.intensity = 380 * lamps
+    south.intensity = 340 * lamps
+    for (const { light, power } of bulbs) light.intensity = power * lamps
+    for (const { material, intensity } of emissions) {
+      material.emissiveIntensity = material.emissiveMap ? lamps * 1.15 : intensity * (1 + 2 * lamps)
+    }
+  }
+  setHour(12)
+  return {
+    setHour,
+    get hour() {
+      return current
+    },
+    get exposure() {
+      return exposure
+    },
+  }
+}

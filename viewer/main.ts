@@ -1,3 +1,5 @@
+import './clock.css'
+import { installClock } from './clock.ts'
 import { printColor } from './wardrobe.ts'
 import { buildScene, origin } from './scene.ts'
 import { installNavigation, type Pose } from './navigation.ts'
@@ -7,9 +9,10 @@ import * as T from 'three/webgpu'
 
 /** Optional fixed-step hooks used by the native captures and the browser smoke test. */
 export interface WalkHooks {
+  hour?: number
   before?(frame: number): void
   frameCamera?(camera: T.PerspectiveCamera, offset: typeof origin): void
-  after?(frame: number, pose: Pose): void
+  after?(frame: number, pose: Pose, hour: number): void
 }
 
 declare global {
@@ -20,7 +23,7 @@ const renderer = new T.WebGPURenderer({ antialias: false })
 document.body.appendChild(renderer.domElement)
 await renderer.init()
 renderer.toneMapping = T.AgXToneMapping
-renderer.toneMappingExposure = 1.19
+renderer.shadowMap.enabled = true
 const camera = new T.PerspectiveCamera(50, 1, 0.16, 2200)
 const scene = new T.Scene()
 
@@ -48,7 +51,7 @@ const pipeline = new T.RenderPipeline(
 )
 pipeline.outputColorTransform = false
 
-await buildScene(scene)
+const lighting = await buildScene(scene)
 function size() {
   renderer.setSize(innerWidth, innerHeight)
   camera.aspect = innerWidth / innerHeight
@@ -63,17 +66,21 @@ window.addEventListener('resize', size)
 const { advanceWalker, pose } = await installNavigation(camera, renderer.domElement)
 // The native smoke test and gallery captures use fixed time. Normal play uses the window clock.
 const test = globalThis.WALK_TEST
-document.title = 'EdinburghRT  |  WASD   Shift   F fly   C collision   R reset'
+const advanceClock = installClock(test?.hour)
+document.title = 'EdinburghRT  |  WASD   Shift   N day/night   T preset   P play   F fly   R reset'
 let last = 0,
   tick = 0
 await renderer.setAnimationLoop(() => {
   const now = performance.now()
-  const dt = last ? T.MathUtils.clamp((now - last) / 1000, 0.001, 0.085) : 0
+  const elapsed = last ? (now - last) / 1000 : 0
   last = now
   test?.before?.(tick)
-  advanceWalker(test ? 1 / 30 : dt)
+  const dt = test ? 1 / 30 : T.MathUtils.clamp(elapsed, 0, 1)
+  advanceWalker(Math.min(dt, 0.085))
+  lighting.setHour(advanceClock(dt))
   test?.frameCamera?.(camera, origin)
+  renderer.toneMappingExposure = lighting.exposure
   pipeline.render()
-  test?.after?.(tick, pose())
+  test?.after?.(tick, pose(), lighting.hour)
   tick++
 })

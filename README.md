@@ -20,6 +20,14 @@ Start beside the Mercat Cross and follow the wet paving past St Giles’ Cathedr
 
 The city is adapted from [Edinburgh Through the Lens](https://github.com/w1379/Edinburgh-Through-the-Lens) by **w1379**. [ThreeRT](https://github.com/meshy-dev/ThreeRT) renders the Three.js WebGPU scene on the desktop with hardware ray queries for shadows, reflections and indirect light.
 
+## From dawn to midnight
+
+Press **N** to jump between noon and midnight or drag the time slider. **T** advances to dusk, night, dawn and day. **P** plays or pauses a two-minute day. Choosing a time pauses playback and leaves the camera in place.
+
+![Floodlit stone and warm windows reflected in the wet Royal Mile at midnight](docs/midnight.webp)
+
+The viewer starts at noon. The sun and moon, clouds, fog, exposure, floodlights, lanterns and windows follow the same clock. ThreeRT traces shadows, bounced light and reflections against the existing geometry as the lighting changes. The WebGPU preview uses shadow maps and the environment map. The cycle is designed for the scene and runs independently of the date and time zone.
+
 ## Play in the browser
 
 **[edinburgh.threert.app](https://edinburgh.threert.app/)** has a preview that runs in the browser: [play it](https://edinburgh.threert.app/play/). Three.js draws the scene with WebGPU, without ray tracing. Use a desktop browser with WebGPU, such as Chrome or Edge. The scene is about 190 MB to download.
@@ -60,13 +68,13 @@ All scene assets are in this repository. The first run restores seven Brotli-com
 
 ## Native hybrid ray tracing
 
-Tested on Windows x64 with Vulkan and an NVIDIA GeForce RTX 5070 Laptop GPU. Install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/91df81979cbcbb5569b6996ca5324fc1a580da40/webgpu/HYBRID.md) for the platform requirements.
+The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/fc9d0867a0b4c29e57d299270c002a14f205a027/webgpu/HYBRID.md) for the platform requirements.
 
-From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/91df81979cbcbb5569b6996ca5324fc1a580da40).
+From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/fc9d0867a0b4c29e57d299270c002a14f205a027).
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout 91df81979cbcbb5569b6996ca5324fc1a580da40
+git -C ../ThreeRT checkout fc9d0867a0b4c29e57d299270c002a14f205a027
 npm --prefix ../ThreeRT ci
 npm run build
 npm start
@@ -86,6 +94,8 @@ Look for `hardware ray queries: true` on startup. The native preset uses 0.75 re
 | **F** · **E / Q** | Toggle flight · climb / descend |
 | **C** | Toggle obstacle collisions |
 | **R** · **Home** | Return to the start |
+| **N** · **T** | Switch between noon and midnight · next lighting preset |
+| **P** · **[ / ]** | Play or pause the cycle · step back or forward one hour |
 | **F6** | Toggle ray tracing in the native viewer |
 | **Esc** | Release a locked pointer or close the native window |
 
@@ -103,12 +113,12 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | --- | --- |
 | `npm run typecheck` | Check the viewer, tools and tests without emitting JavaScript |
 | `npm test` | Run type checking and validate assets, mesh layout, height grids and navigation without a GPU |
-| `npm run test:native` | A 72-frame hardware RT walk with input, collision, flight and camera checks |
-| `npm run gallery` | Five native captures in `out/` at the viewpoints above |
+| `npm run test:native` | A 72-frame hardware RT walk checking navigation, light changes, playback and pause |
+| `npm run gallery` | Five native captures in `out/`. Try `npm run gallery -- --hour 17.5 royal-mile` for dusk |
 | `npm run web` | Build edinburgh.threert.app in `web/dist`: the landing page and the browser viewer under `/play/` |
 | `npm run deploy` | Upload changed scene files to R2 and deploy the [Worker](web/worker.ts) (maintainers) |
 
-The last two commands require a native build and a GPU with hardware ray queries.
+`test:native` and `gallery` require a native build and a GPU with hardware ray queries.
 
 ## Credits
 

@@ -1,5 +1,7 @@
 import * as T from 'three/webgpu'
 import { fabric, isFabric } from './wardrobe.ts'
+import { createLighting } from './lighting.ts'
+import { mapWindows, windowMap } from './windows.ts'
 import { parseBlocks, read, type RGB } from './assets.ts'
 
 async function environment(name: 'clouds' | 'sky') {
@@ -28,8 +30,14 @@ function map(name: string): Promise<T.Texture> {
   return texture
 }
 
-const surfaces = new Map<string, T.MeshStandardMaterial>()
-async function surface(tag: string, r: number, m: number, e: number, hue?: RGB) {
+async function surface(
+  surfaces: Map<string, T.MeshStandardMaterial>,
+  tag: string,
+  r: number,
+  m: number,
+  e: number,
+  hue?: RGB,
+) {
   const id = [tag, r, m, e, hue].join('/')
   const cached = surfaces.get(id)
   if (cached) return cached
@@ -49,6 +57,9 @@ async function surface(tag: string, r: number, m: number, e: number, hue?: RGB) 
     mat.depthWrite = false
     mat.opacity = 0.48
     mat.envMapIntensity = 1.15
+    mat.emissive.set(0xffffff)
+    mat.emissiveMap = windowMap()
+    mat.emissiveIntensity = 0
   } else if (tag === 'paint') {
     mat.map = await map('paint')
     mat.normalMap = await map('paving-n')
@@ -73,10 +84,9 @@ async function surface(tag: string, r: number, m: number, e: number, hue?: RGB) 
 // The original file is Z-up, in metres. Rebase the square before tracing rays.
 export const origin = [-14, 320, 87] as const
 export async function buildScene(scene: T.Scene) {
-  scene.background = await environment('clouds')
-  scene.environment = await environment('sky')
-  scene.backgroundIntensity = 0.77
-  scene.environmentIntensity = 0.235
+  const clouds = await environment('clouds')
+  const sky = await environment('sky')
+  const surfaces = new Map<string, T.MeshStandardMaterial>()
 
   const city = new T.Group()
   city.rotation.x = -Math.PI / 2
@@ -102,16 +112,17 @@ export async function buildScene(scene: T.Scene) {
         )
         offset += 4 * count * width
       }
+      if (tag === 'window') mapWindows(g)
       if (tag === 'walker-cloth') g.setAttribute('rainwear', g.getAttribute('uv'))
-      const mesh = new T.Mesh(g, await surface(tag, r, m, e, hue))
-      mesh.castShadow = mesh.receiveShadow = true
+      const mesh = new T.Mesh(g, await surface(surfaces, tag, r, m, e, hue))
+      mesh.castShadow = true
+      mesh.receiveShadow = !mesh.material.transparent
       city.add(mesh)
     }
     if (offset !== data.byteLength) throw Error('bad ' + part.name)
   }
-  const sun = new T.DirectionalLight(0xffe4c7, 1.32)
-  sun.position.set(-0.601, 0.438, 0.668)
-  sun.castShadow = true
-  scene.add(sun, new T.HemisphereLight(0xfffaff, 0xa29aa0, 1.58))
-  scene.fog = new T.FogExp2(0xa8a4aa, 0.0005)
+  const emissions = [...surfaces.values()]
+    .filter((mat) => mat.emissive.getHex() !== 0)
+    .map((material) => ({ material, intensity: material.emissiveIntensity }))
+  return createLighting(scene, city, clouds, sky, emissions)
 }

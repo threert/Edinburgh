@@ -50,8 +50,12 @@ function replay(): WalkHooks {
       if (t === 53) __native.sys.pointer('pointerup', 110, 70, 2, 0, 0, 0, 0)
       if (t >= 54 && t < 61) tap('Digit' + (t - 53))
       if (t === 61) tap('Home')
+      if (t === 62 || t === 69) tap('KeyN')
+      if (t === 63 || t === 66) tap('KeyP')
+      if (t === 67 || t === 68) tap('KeyT')
     },
-    after(t, s) {
+    after(t, s, hour) {
+      console.log('HOUR', JSON.stringify([t, hour]))
       console.log('POSE', JSON.stringify([t, s]))
     },
   }
@@ -94,4 +98,12 @@ assert.equal(
   7,
 )
 assert.deepEqual(at(61), at(0))
-console.log('Verified free walk, collision, flight, drag to look, seven viewpoints and reset.')
+const hours = [...log.matchAll(/HOUR (\[.*\])/g)].map(([, json]) => JSON.parse(json!)[1] as number)
+assert.equal(hours.length, frames)
+assert.equal(hours[61], 12)
+assert.equal(hours[62], 0)
+assert(Math.abs(hours[65]! - 3 / 150) < 1e-8)
+assert.equal(hours[66], hours[65])
+assert.deepEqual(hours.slice(67), [6.5, 12, 0, 0, 0])
+assert.equal(distance(61, 71), 0)
+console.log('Verified navigation, all seven views, day/night, presets, playback and pause.')

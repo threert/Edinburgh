@@ -20,6 +20,14 @@
 
 街景改编自 **w1379** 的 [Edinburgh Through the Lens](https://github.com/w1379/Edinburgh-Through-the-Lens)。原生版将 Three.js 的 WebGPU 场景交给 [ThreeRT](https://github.com/meshy-dev/ThreeRT)，用硬件光线查询处理阴影、反射和间接光。
 
+## 从清晨走到深夜
+
+按 **N** 在正午与午夜之间切换，或拖动时间滑杆。按 **T** 依次切到黄昏、午夜、清晨和正午。按 **P** 播放或暂停，两分钟走完一天。手动选时间会暂停播放，机位保持不变。
+
+![午夜的皇家一英里，泛光灯照亮教堂石墙，暖色窗光映在湿路面上](docs/midnight.webp)
+
+光照按场景时间变化，起始时间为正午。日月方向、天空、雾、曝光、教堂泛光灯、街灯和窗户联动。原生版在同一套几何上重新追踪阴影、间接光和反射。浏览器预览使用阴影贴图和环境贴图。昼夜周期是为这个场景设计的，时间与真实日期、时区无关。
+
 ## 在浏览器中体验
 
 **[edinburgh.threert.app](https://edinburgh.threert.app/)** 提供可在浏览器中运行的预览版：[直接开始](https://edinburgh.threert.app/play/)。预览版由 Three.js 通过 WebGPU 绘制，没有光线追踪。请使用支持 WebGPU 的桌面浏览器，例如 Chrome 或 Edge。场景下载量约 190 MB。
@@ -60,13 +68,13 @@ npm run dev
 
 ## 原生混合光追
 
-已在 Windows x64、Vulkan、NVIDIA GeForce RTX 5070 Laptop GPU 上验证。请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/91df81979cbcbb5569b6996ca5324fc1a580da40/webgpu/HYBRID.md)。
+已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/fc9d0867a0b4c29e57d299270c002a14f205a027/webgpu/HYBRID.md)。
 
-在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/91df81979cbcbb5569b6996ca5324fc1a580da40)构建。
+在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/fc9d0867a0b4c29e57d299270c002a14f205a027)构建。
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout 91df81979cbcbb5569b6996ca5324fc1a580da40
+git -C ../ThreeRT checkout fc9d0867a0b4c29e57d299270c002a14f205a027
 npm --prefix ../ThreeRT ci
 npm run build
 npm start
@@ -86,6 +94,8 @@ npm start
 | **F** · **E / Q** | 切换飞行，升高或降低 |
 | **C** | 开关障碍物碰撞 |
 | **R** · **Home** | 回到起点 |
+| **N** · **T** | 在正午与午夜之间切换 · 下一个光照预设 |
+| **P** · **[ / ]** | 播放或暂停昼夜循环 · 前后调一小时 |
 | **F6** | 原生版切换混合光追和光栅 |
 | **Esc** | 释放已锁定的鼠标，或退出原生窗口 |
 
@@ -103,12 +113,12 @@ npm start
 | --- | --- |
 | `npm run typecheck` | 检查查看器、工具和测试的类型，不生成文件 |
 | `npm test` | 运行类型检查，验证资源、几何布局、高度图与移动逻辑，无需 GPU |
-| `npm run test:native` | 运行 72 帧硬件光追测试，检查输入、碰撞、飞行和机位 |
-| `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/` |
+| `npm run test:native` | 运行 72 帧硬件光追测试，检查漫游、切换预设和播放暂停 |
+| `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/`。用 `npm run gallery -- --hour 17.5 royal-mile` 拍摄黄昏 |
 | `npm run web` | 在 `web/dist` 构建 edinburgh.threert.app：首页，以及 `/play/` 下的浏览器预览 |
 | `npm run deploy` | 把有变化的场景文件上传到 R2，并部署 [Worker](web/worker.ts)（维护者使用） |
 
-后两条命令需要已构建的原生程序和支持硬件光线查询的显卡。
+`test:native` 和 `gallery` 需要已构建的原生程序和支持硬件光线查询的显卡。
 
 ## 署名
 

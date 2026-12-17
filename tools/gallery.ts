@@ -19,8 +19,9 @@ const views: Record<string, View> = {
   entrance: [52.8, 333.5, 88.85, 3.135, 0.33, 44, '1920x1080'],
   arcade: [-42, 309.3, 87.54, -0.74, 0.235, 49, '1920x1080'],
 }
-function frame([x, y, z, yaw, pitch, fov]: View): WalkHooks {
+function frame([x, y, z, yaw, pitch, fov]: View, hour: number): WalkHooks {
   return {
+    hour,
     frameCamera(camera, origin) {
       camera.position.set(x - origin[0], z - origin[2], origin[1] - y)
       camera.rotation.set(pitch, yaw - Math.PI / 2, 0, 'YXZ')
@@ -30,8 +31,12 @@ function frame([x, y, z, yaw, pitch, fov]: View): WalkHooks {
   }
 }
 const only = process.argv.slice(2)
+const customTime = only[0] === '--hour'
+const hour = customTime ? Number(only.splice(0, 2)[1]) : 12
+if (!(hour >= 0 && hour < 24)) throw new RangeError('Expected --hour from 0 up to 24 (exclusive).')
 for (const name of only.length ? only : Object.keys(views)) {
   const view = views[name]
   if (!Object.hasOwn(views, name) || !view) throw new Error('Unknown view ' + name)
-  capture({ name, size: view[6], frames: 56 }, frame, view)
+  const file = customTime ? name + '-' + hour + 'h' : name
+  capture({ name: file, size: view[6], frames: 56 }, frame, view, hour)
 }

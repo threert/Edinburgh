@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import * as T from 'three/webgpu'
+import { clockText, createClock } from '../viewer/clock.ts'
+import { createLighting, wrapHour } from '../viewer/lighting.ts'
+import { mapWindows, windowMap } from '../viewer/windows.ts'
+
+test('clock starts paused, steps through all presets and wraps in both directions', () => {
+  const clock = createClock()
+  assert.equal(clock.advance(60), 12)
+  for (const h of [17.5, 0, 6.5, 12]) {
+    assert(clock.key('KeyT'))
+    assert.equal(clock.hour, h)
+  }
+  clock.key('KeyN')
+  assert.equal(clock.hour, 0)
+  clock.key('BracketLeft')
+  assert.equal(clock.hour, 23)
+  clock.key('BracketRight')
+  assert.equal(clock.hour, 0)
+  clock.key('KeyN')
+  assert.equal(clock.hour, 12)
+  assert.equal(clock.key('KeyW'), false)
+  assert.equal(clockText(0), '00:00')
+  assert.equal(clockText(390), '06:30')
+  assert.equal(clockText(1439), '23:59')
+  assert.throws(() => wrapHour(Number.NaN), RangeError)
+})
+
+test('auto playback is time based, wraps at midnight and stops on a manual seek', () => {
+  const clock = createClock(23.5)
+  clock.key('KeyP')
+  assert.equal(clock.advance(5), 0.5)
+  assert.equal(clock.advance(120), 0.5)
+  clock.seek(7.25)
+  assert(!clock.playing)
+  assert.equal(clock.advance(10), 7.25)
+  clock.toggle()
+  clock.key('KeyN')
+  assert.equal(clock.advance(10), 0)
+})
+
+test('moving the sun and changing emitters preserves the scene and HDR textures', () => {
+  const scene = new T.Scene()
+  const city = new T.Group()
+  scene.add(city)
+  const sky = new T.Texture()
+  const clouds = new T.Texture()
+  const lamp = new T.MeshStandardMaterial({ emissive: 0xffaa64, emissiveIntensity: 2 })
+  const window = new T.MeshStandardMaterial({ emissive: 0xffffff, emissiveMap: windowMap() })
+  const lighting = createLighting(scene, city, clouds, sky, [
+    { material: lamp, intensity: 2 },
+    { material: window, intensity: 0 },
+  ])
+  const key = scene.children.find((l) => l instanceof T.DirectionalLight)
+  assert(key)
+  const spots = city.children.filter((l) => l instanceof T.SpotLight)
+  const bulbs = city.children.filter((l) => l instanceof T.PointLight)
+  assert.equal(spots.length, 2)
+  assert(bulbs.length > 0 && bulbs.every((l) => l.intensity === 0))
+  const day = key.position.clone()
+  const background = scene.backgroundNode
+  const brightness = scene.environmentIntensity
+  const daylight = key.color.clone()
+  const ids = city.children.map((l) => l.id)
+  lighting.setHour(17.5)
+  assert(key.position.y > 0 && key.position.y < day.y)
+  assert(key.color.g < daylight.g)
+  lighting.setHour(0)
+  assert(key.position.y > 0 && key.position.z * day.z < 0)
+  assert(spots.every((l) => l.intensity > 0 && l.castShadow))
+  assert(bulbs.every((l) => l.intensity > 0 && l.distance > 0))
+  assert(lamp.emissiveIntensity > 2 && window.emissiveIntensity > 0)
+  assert(scene.environmentIntensity < brightness)
+  const midnight = key.position.clone()
+  lighting.setHour(24)
+  assert(key.position.equals(midnight))
+  for (let minute = 0; minute < 1440; minute++) {
+    lighting.setHour(minute / 60)
+    assert(key.position.toArray().every(Number.isFinite))
+    assert(key.intensity >= 0 && lighting.exposure > 0 && scene.environmentIntensity > 0)
+  }
+  lighting.setHour(12)
+  assert(key.position.equals(day) && key.color.equals(daylight))
+  assert.equal(scene.environmentIntensity, brightness)
+  assert.equal(lamp.emissiveIntensity, 2)
+  assert.equal(window.emissiveIntensity, 0)
+  assert.deepEqual(
+    city.children.map((l) => l.id),
+    ids,
+  )
+  assert.equal(scene.background, clouds)
+  assert.equal(scene.backgroundNode, background)
+  assert.equal(scene.environment, sky)
+  assert.equal(sky.version + clouds.version, 0)
+})
+
+test('a window uses one light level across its diagonal and leaves trim unlit', () => {
+  const g = new T.BufferGeometry()
+  const positions = [
+    1, 2, 3, 2, 2, 3, 2, 2, 4, 1, 2, 3, 2, 2, 4, 1, 2, 4, 4, 0, 0, 5, 0, 0, 5, 0, 1,
+  ]
+  g.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  const uv = new T.BufferAttribute(new Float32Array(18), 2)
+  g.setAttribute('uv', uv)
+  mapWindows(g)
+  for (let i = 1; i < 6; i++) assert.equal(uv.getX(i), uv.getX(0))
+  const map = windowMap()
+  for (let i = 6; i < 9; i++) assert.equal(uv.getX(i), 0.5 / map.image.width)
+  assert.deepEqual([...g.getAttribute('position').array], positions)
+})
