@@ -24,7 +24,16 @@
 
 按 **N** 在正午与午夜之间切换，或拖动时间滑杆。按 **T** 依次切到黄昏、午夜、清晨和正午。按 **P** 播放或暂停，两分钟走完一天。手动选时间会暂停播放，机位保持不变。
 
-![午夜的皇家一英里，泛光灯照亮教堂石墙，暖色窗光映在湿路面上](docs/midnight.webp)
+<table>
+  <tr>
+    <td width="50%"><a href="docs/dawn.webp"><img src="docs/dawn.webp" alt="清晨 · 06:30"></a><br><strong>06:30 · 清晨</strong></td>
+    <td width="50%"><a href="docs/noon.webp"><img src="docs/noon.webp" alt="正午 · 12:00"></a><br><strong>12:00 · 正午</strong></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="docs/dusk.webp"><img src="docs/dusk.webp" alt="黄昏 · 17:30"></a><br><strong>17:30 · 黄昏</strong></td>
+    <td width="50%"><a href="docs/midnight.webp"><img src="docs/midnight.webp" alt="午夜 · 00:00"></a><br><strong>00:00 · 午夜</strong></td>
+  </tr>
+</table>
 
 光照按场景时间变化，起始时间为正午。日月方向、天空、雾、曝光、教堂泛光灯、街灯和窗户联动。原生版在同一套几何上重新追踪阴影、间接光和反射。浏览器预览使用阴影贴图和环境贴图。昼夜周期是为这个场景设计的，时间与真实日期、时区无关。
 
@@ -68,13 +77,14 @@ npm run dev
 
 ## 原生混合光追
 
-已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/fc9d0867a0b4c29e57d299270c002a14f205a027/webgpu/HYBRID.md)。
+已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/2a3d837251e07c493365cb094a32814da1efb3d7/webgpu/HYBRID.md)。
 
-在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/fc9d0867a0b4c29e57d299270c002a14f205a027)构建。
+在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/2a3d837251e07c493365cb094a32814da1efb3d7)构建。
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout fc9d0867a0b4c29e57d299270c002a14f205a027
+git -C ../ThreeRT fetch origin pull/424/head
+git -C ../ThreeRT checkout 2a3d837251e07c493365cb094a32814da1efb3d7
 npm --prefix ../ThreeRT ci
 npm run build
 npm start
@@ -82,7 +92,11 @@ npm start
 
 已有 ThreeRT 源码时，可以设置 `THREERT_DIR`，或用 `npm run build -- <ThreeRT目录>` 指定路径。Windows 首次构建会下载编译依赖和 JavaScriptCore。运行时请保留 `dist/` 里的可执行文件、运行库和资源目录。
 
-启动日志中出现 `hardware ray queries: true` 表示显卡支持硬件光线查询。默认渲染比例为 0.75，采用 Sobol 采样和时域降噪。首次进入时 GPU 需要编译管线，首帧可能慢一些。
+启动日志中出现 `hardware ray queries: true` 表示显卡支持硬件光线查询。默认使用 balanced 档、Sobol 采样和时域降噪。光线网格的宽高各为输出的一半。只有启用升频时才会用到 0.75 的渲染比例。首次进入时 GPU 需要编译管线，首帧可能慢一些。
+
+原生版通过 [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/424) 追踪天空遮挡和两段漫反射路径。可用 `npm start -- --diffuse-bounces 3` 调整路径长度，取值 1 到 4。旧版 SDK 会提示并沿用原有间接光算法。
+
+[查看 9 组与全路径追踪的同机位对比和复现步骤](docs/lighting.md)。对照时共用 HDR 天空和 AgX，关闭雾效和后期调色，保留街灯、窗光和场景材质。
 
 ## 操作
 
@@ -114,6 +128,7 @@ npm start
 | `npm run typecheck` | 检查查看器、工具和测试的类型，不生成文件 |
 | `npm test` | 运行类型检查，验证资源、几何布局、高度图与移动逻辑，无需 GPU |
 | `npm run test:native` | 运行 72 帧硬件光追测试，检查漫游、切换预设和播放暂停 |
+| `npm run compare:lighting` | 用两种原生渲染器输出同机位图像和误差表，需先构建[路径追踪器](docs/lighting.md) |
 | `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/`。用 `npm run gallery -- --hour 17.5 royal-mile` 拍摄黄昏 |
 | `npm run web` | 在 `web/dist` 构建 edinburgh.threert.app：首页，以及 `/play/` 下的浏览器预览 |
 | `npm run deploy` | 把有变化的场景文件上传到 R2，并部署 [Worker](web/worker.ts)（维护者使用） |

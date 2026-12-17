@@ -1,7 +1,7 @@
 import './clock.css'
 import { installClock } from './clock.ts'
 import { printColor } from './wardrobe.ts'
-import { buildScene, origin } from './scene.ts'
+import { buildScene, origin, useReferenceSky } from './scene.ts'
 import { installNavigation, type Pose } from './navigation.ts'
 import { pass, uv, uniform, vec3, vec4, max, step, Fn, attribute, mrt, output } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
@@ -9,6 +9,8 @@ import * as T from 'three/webgpu'
 
 /** Optional fixed-step hooks used by the native captures and the browser smoke test. */
 export interface WalkHooks {
+  /** Use a common HDR background and AgX output for both native renderers. */
+  reference?: boolean
   hour?: number
   before?(frame: number): void
   frameCamera?(camera: T.PerspectiveCamera, offset: typeof origin): void
@@ -19,7 +21,7 @@ declare global {
   var WALK_TEST: WalkHooks | undefined
 }
 
-const renderer = new T.WebGPURenderer({ antialias: false })
+const renderer = new T.WebGPURenderer({ antialias: true })
 document.body.appendChild(renderer.domElement)
 await renderer.init()
 renderer.toneMapping = T.AgXToneMapping
@@ -80,7 +82,10 @@ await renderer.setAnimationLoop(() => {
   lighting.setHour(advanceClock(dt))
   test?.frameCamera?.(camera, origin)
   renderer.toneMappingExposure = lighting.exposure
-  pipeline.render()
+  if (test?.reference) {
+    useReferenceSky(scene)
+    renderer.render(scene, camera)
+  } else pipeline.render()
   test?.after?.(tick, pose(), lighting.hour)
   tick++
 })

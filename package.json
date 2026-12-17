@@ -15,6 +15,7 @@
     "start": "node tools/native.ts start",
     "test": "npm run typecheck && npm run scene && node --test test/*.test.ts",
     "test:native": "node tools/smoke.ts",
+    "compare:lighting": "node tools/compare.ts",
     "gallery": "node tools/gallery.ts",
     "web": "npm run scene && node tools/web.ts build",
     "deploy": "npm test && node tools/web.ts deploy"
@@ -24,8 +25,11 @@
   },
   "devDependencies": {
     "@types/node": "24.19.2",
+    "@types/pngjs": "6.0.5",
     "@types/three": "0.187.0",
     "@webgpu/types": "0.1.74",
+    "esbuild": "0.27.7",
+    "pngjs": "7.0.0",
     "typescript": "5.9.3",
     "vite": "7.3.1"
   }

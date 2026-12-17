@@ -9,7 +9,7 @@
   "html": "viewer/threert.html",
   "assets": "viewer/scene",
   "renderer": "hybrid",
-  "hybrid": { "quality": "balanced", "effects": "world", "raySampling": "sobol", "denoiser": "temporal", "renderScale": 0.75 },
+  "hybrid": { "quality": "balanced", "effects": "world", "diffuseBounces": 2, "raySampling": "sobol", "denoiser": "temporal", "renderScale": 0.75 },
   "resolution": 1080,
   "poster": "docs/royal-mile.webp",
   "web": "https://edinburgh.threert.app/play/",

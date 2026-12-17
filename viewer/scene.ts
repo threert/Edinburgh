@@ -23,6 +23,7 @@ function map(name: string): Promise<T.Texture> {
   if (cached) return cached
   const texture = new T.TextureLoader().loadAsync('/scene/' + name + '.jpg').then((t) => {
     t.wrapS = t.wrapT = T.RepeatWrapping
+    if (!name.endsWith('-n') && !name.endsWith('-r')) t.colorSpace = T.SRGBColorSpace
     t.anisotropy = 4
     return t
   })
@@ -125,4 +126,13 @@ export async function buildScene(scene: T.Scene) {
     .filter((mat) => mat.emissive.getHex() !== 0)
     .map((material) => ({ material, intensity: material.emissiveIntensity }))
   return createLighting(scene, city, clouds, sky, emissions)
+}
+
+// The two native renderers can share the same raw HDR sky, whereas the TSL
+// cloud shader and the fog models differ. Keep them out of lighting tests.
+export function useReferenceSky(scene: T.Scene) {
+  scene.backgroundNode = null
+  scene.background = scene.environment
+  scene.backgroundIntensity = scene.environmentIntensity
+  scene.fog = null
 }

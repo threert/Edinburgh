@@ -22,8 +22,6 @@ const moon = new T.Color(0x97beff)
 const daylight = new T.Color(0xfffaff)
 const twilight = new T.Color(0xf5b1a0)
 const night = new T.Color(0x87aff4)
-const earth = new T.Color(0xa29aa0)
-const stone = new T.Color(0x6b82b5)
 const haze = new T.Color(0xa8a4aa)
 const dusk = new T.Color(0xe59c80)
 const mist = new T.Color(0x344772)
@@ -65,8 +63,9 @@ export function createLighting(
   key.shadow.camera.updateProjectionMatrix()
   key.shadow.normalBias = 0.045
   key.shadow.autoUpdate = false
-  const fill = new T.HemisphereLight()
-  scene.add(key, fill)
+  // The HDR sky supplies the diffuse fill. Adding a hemisphere light here
+  // would light even enclosed stonework a second time in Three.js.
+  scene.add(key)
 
   // Floodlights graze the carved west end and the south wall. The two cones
   // and the sun/moon share the three primary hybrid shadow slots.
@@ -132,13 +131,6 @@ export function createLighting(
         ? 0.56 * ramp(-elevation, 0, 0.52)
         : lerp(2.6, 1.32, sun) * ramp(elevation, 0, 0.17)
     key.shadow.needsUpdate = true
-    fill.color
-      .copy(night)
-      .lerp(daylight, skyLight)
-      .lerp(twilight, ember * 0.52)
-    fill.groundColor.copy(stone).lerp(earth, skyLight)
-    fill.intensity = lerp(0.37, 1.58, skyLight)
-
     zenith.value.copy(night).lerp(daylight, skyLight)
     horizon.value.copy(night).lerp(daylight, skyLight).lerp(twilight, ember)
     glow.value.copy(lowSun).multiplyScalar(3.5 * ember)

@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import manifest from '../threert.json' with { type: 'json' }
 import { join, resolve } from 'node:path'
 import { spawnSync, type SpawnSyncOptions } from 'node:child_process'
 
@@ -12,11 +13,22 @@ function run(program: string, argv: string[], options: SpawnSyncOptions) {
   process.exitCode = child.status ?? 1
 }
 if (command === 'build') {
-  const sdk = resolve(args[0] || process.env.THREERT_DIR || join(root, '..', 'ThreeRT'))
+  const additive = args.includes('--additive')
+  const checkout = args.find((arg) => arg !== '--additive')
+  const sdk = resolve(checkout || process.env.THREERT_DIR || join(root, '..', 'ThreeRT'))
   const cli = join(sdk, 'cli', 'threert.ts')
   if (!existsSync(cli))
     throw new Error(
       'Point THREERT_DIR at a ThreeRT checkout or pass its path to npm run build -- <path>. See README.md.',
+    )
+  const preset = manifest.hybrid
+  // Older ThreeRT checkouts still run the clock using their additive sky.
+  const help = spawnSync(process.execPath, [cli, '--help'], { cwd: sdk, encoding: 'utf8' })
+  if (help.error) throw help.error
+  const tracedSky = help.stdout.includes('--diffuse-bounces')
+  if (!tracedSky && !additive)
+    console.warn(
+      'This ThreeRT version lacks traced sky visibility. Using its default indirect light.',
     )
   run(
     process.execPath,
@@ -37,15 +49,16 @@ if (command === 'build') {
       '--out',
       output,
       '--effects',
-      'world',
+      preset.effects,
       '--quality',
-      'balanced',
+      preset.quality,
       '--render-scale',
-      '0.75',
+      String(preset.renderScale),
       '--ray-sampling',
-      'sobol',
+      preset.raySampling,
+      ...(tracedSky && !additive ? ['--diffuse-bounces', String(preset.diffuseBounces)] : []),
       '--denoiser',
-      'temporal',
+      preset.denoiser,
     ],
     { cwd: sdk },
   )

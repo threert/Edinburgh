@@ -24,7 +24,16 @@ The city is adapted from [Edinburgh Through the Lens](https://github.com/w1379/E
 
 Press **N** to jump between noon and midnight or drag the time slider. **T** advances to dusk, night, dawn and day. **P** plays or pauses a two-minute day. Choosing a time pauses playback and leaves the camera in place.
 
-![Floodlit stone and warm windows reflected in the wet Royal Mile at midnight](docs/midnight.webp)
+<table>
+  <tr>
+    <td width="50%"><a href="docs/dawn.webp"><img src="docs/dawn.webp" alt="Dawn · 06:30"></a><br><strong>06:30 · Dawn</strong></td>
+    <td width="50%"><a href="docs/noon.webp"><img src="docs/noon.webp" alt="Noon · 12:00"></a><br><strong>12:00 · Noon</strong></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="docs/dusk.webp"><img src="docs/dusk.webp" alt="Dusk · 17:30"></a><br><strong>17:30 · Dusk</strong></td>
+    <td width="50%"><a href="docs/midnight.webp"><img src="docs/midnight.webp" alt="Midnight · 00:00"></a><br><strong>00:00 · Midnight</strong></td>
+  </tr>
+</table>
 
 The viewer starts at noon. The sun and moon, clouds, fog, exposure, floodlights, lanterns and windows follow the same clock. ThreeRT traces shadows, bounced light and reflections against the existing geometry as the lighting changes. The WebGPU preview uses shadow maps and the environment map. The cycle is designed for the scene and runs independently of the date and time zone.
 
@@ -68,13 +77,14 @@ All scene assets are in this repository. The first run restores seven Brotli-com
 
 ## Native hybrid ray tracing
 
-The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/fc9d0867a0b4c29e57d299270c002a14f205a027/webgpu/HYBRID.md) for the platform requirements.
+The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/2a3d837251e07c493365cb094a32814da1efb3d7/webgpu/HYBRID.md) for the platform requirements.
 
-From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/fc9d0867a0b4c29e57d299270c002a14f205a027).
+From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/2a3d837251e07c493365cb094a32814da1efb3d7).
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout fc9d0867a0b4c29e57d299270c002a14f205a027
+git -C ../ThreeRT fetch origin pull/424/head
+git -C ../ThreeRT checkout 2a3d837251e07c493365cb094a32814da1efb3d7
 npm --prefix ../ThreeRT ci
 npm run build
 npm start
@@ -82,7 +92,11 @@ npm start
 
 If you already have ThreeRT, use `npm run build -- <path-to-ThreeRT>` or set `THREERT_DIR`. The first native build fetches the toolchain dependencies and JavaScriptCore on Windows. Keep the executable in `dist/` beside its runtime and assets.
 
-Look for `hardware ray queries: true` on startup. The native preset uses 0.75 render scale, Sobol sampling and temporal denoising. The first frame can take longer while the GPU compiles the scene.
+Look for `hardware ray queries: true` on startup. The balanced preset uses Sobol sampling, temporal denoising and a ray grid at half the output width and height. The 0.75 render scale applies when upscaling is enabled. The first frame can take longer while the GPU compiles the scene.
+
+The native viewer uses [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/424) to trace sky visibility and two diffuse segments. Try `npm start -- --diffuse-bounces 3` to change the path length from its default of two. Values from 1 to 4 are supported. With an older SDK the build prints a warning and keeps its original indirect lighting.
+
+[Compare nine views with full path tracing and reproduce the results](docs/lighting.md). The comparisons use a common HDR sky and AgX with fog and post grading disabled. Streetlights, emissive windows and scene materials stay in place.
 
 ## Controls
 
@@ -114,6 +128,7 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run typecheck` | Check the viewer, tools and tests without emitting JavaScript |
 | `npm test` | Run type checking and validate assets, mesh layout, height grids and navigation without a GPU |
 | `npm run test:native` | A 72-frame hardware RT walk checking navigation, light changes, playback and pause |
+| `npm run compare:lighting` | Save matched native frames and error metrics. Build the [path renderer](docs/lighting.md) first |
 | `npm run gallery` | Five native captures in `out/`. Try `npm run gallery -- --hour 17.5 royal-mile` for dusk |
 | `npm run web` | Build edinburgh.threert.app in `web/dist`: the landing page and the browser viewer under `/play/` |
 | `npm run deploy` | Upload changed scene files to R2 and deploy the [Worker](web/worker.ts) (maintainers) |
