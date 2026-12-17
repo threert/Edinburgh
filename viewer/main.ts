@@ -136,6 +136,7 @@ await renderer.setAnimationLoop(() => {
   // A manual hour step can move a shadow across the street even when the
   // sun direction and energy change too little to trigger an automatic cut.
   if (cut.value) renderer.resetHybridHistory?.()
+  if (color instanceof MotionTRAA) color.beginFrame(cut.value)
   renderer.toneMappingExposure = lighting.exposure
   if (test?.reference) useReferenceSky(scene)
   pipeline.render()

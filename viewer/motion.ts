@@ -1,5 +1,5 @@
 // Temporal resolve adapted from the three.js r187 TRAANode (MIT, see
-// notices/three-MIT.txt). Keep the upstream jitter, depth and target lifetime.
+// notices/three-MIT.txt). Keep the upstream depth and render target lifetime.
 import TRAANode from 'three/addons/tsl/display/TRAANode.js'
 import {
   clipAABB,
@@ -7,7 +7,10 @@ import {
   sampleCurrentDepth,
   samplePreviousDepth,
 } from 'three/addons/tsl/utils/TAAUtils.js'
-import { Fn, If, float, int, ivec2, max, mix, texture, uv, vec2, vec4 } from 'three/tsl'
+import {
+  Fn, If, OnBeforeRenderPipeline, float, int, ivec2, max, mix, texture, uniform, uv, vec2, vec4,
+} from 'three/tsl'
+import { PerspectiveCamera } from 'three/webgpu'
 import type { Node, NodeBuilder, NodeMaterial, RenderTarget, TextureNode } from 'three/webgpu'
 
 type UV = Node<'vec2'>
@@ -42,7 +45,25 @@ function catmullRom(tex: TextureNode, coord: UV, extent: UV) {
     .max(0)
 }
 
+// With no valid history, integrate a small footprint around the unjittered
+// pixel center. Four bilinear taps cover a 3×3 tent. Average in square-root
+// space so a hot subpixel lamp does not wash out the adjoining dark stone.
+function firstFrame(tex: TextureNode, at: UV, size: UV) {
+  const radius = vec2(3 / 8).div(size)
+  const tap = (x: number, y: number) =>
+    tex.sample(at.add(radius.mul(vec2(x, y)))).level(float(0)).max(0).sqrt()
+  return tap(-1, -1).add(tap(1, -1)).add(tap(1, 1)).add(tap(-1, 1)).mul(0.25).pow2()
+}
+
+const warmup = 12
+
 export class MotionTRAA extends TRAANode {
+  private readonly age = uniform(0)
+
+  beginFrame(cut: boolean) {
+    this.age.value = cut ? 0 : Math.min(warmup, this.age.value + 1)
+  }
+
   // r187 creates these in TRAANode and keeps them in sync with the camera.
   declare _resolveMaterial: NodeMaterial
   declare _historyRenderTarget: RenderTarget
@@ -66,6 +87,12 @@ export class MotionTRAA extends TRAANode {
       !this._cameraNearFar
     )
       return result
+    // The addon registers its jitter callback in super.setup. Center just
+    // the cut frame afterwards and leave its Halton sequence advancing.
+    OnBeforeRenderPipeline(() => {
+      if (this.age.value === 0 && this.camera instanceof PerspectiveCamera)
+        this.camera.clearViewOffset()
+    })
     const history = texture(this._historyRenderTarget.texture).level(float(0))
     this._resolveMaterial.colorNode = Fn(() => {
       const at = uv()
@@ -94,7 +121,9 @@ export class MotionTRAA extends TRAANode {
         .and(edge.or(closest.sub(depth).lessThanEqual(this.depthThreshold)))
       const speed = motion.mul(size)
       const rate = at.sub(prev).mul(size).length().div(this.maxVelocityLength).saturate()
-      const minimum = float(0.05).toVar()
+      // Start with the spatial estimate. Give the next few samples more
+      // influence until we reach the usual 1/20 minimum current weight.
+      const minimum = this.age.add(8).reciprocal().toVar()
       if (this.useSubpixelCorrection) {
         const phase = speed.fract().abs()
         const axis = max(phase, phase.oneMinus())
@@ -123,12 +152,15 @@ export class MotionTRAA extends TRAANode {
         squared.addAssign(tap.pow2())
       }
       const mean = total.div(9)
+      // A wider initial clip box keeps the filtered edges from snapping
+      // back to a single jittered sample as soon as the camera is still.
+      const width = mix(1.5, 1, this.age.div(warmup))
       const spread = squared
         .div(9)
         .sub(mean.pow2())
         .max(0)
         .sqrt()
-        .mul(mix(0.5, 1, rate.oneMinus().pow2()))
+        .mul(mix(0.5, width, rate.oneMinus().pow2()))
       // One tap is exact at a stationary pixel. Sample mip zero explicitly
       // inside this per-pixel branch, where screen derivatives are undefined.
       const previous = vec4(0).toVar()
@@ -142,7 +174,11 @@ export class MotionTRAA extends TRAANode {
       const low = mean.sub(spread)
       const high = mean.add(spread)
       const clipped = clipAABB(mean.clamp(low, high), previous, low, high)
-      return flickerReduction(current, clipped, weight)
+      const resolved = flickerReduction(current, clipped, weight).toVar()
+      If(this.age.equal(0), () => {
+        resolved.assign(firstFrame(this.beautyNode, at, size))
+      })
+      return resolved
     })()
     return result
   }
