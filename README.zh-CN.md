@@ -96,6 +96,8 @@ npm start
 
 启动日志中出现 `hardware ray queries: true` 表示显卡支持硬件光线查询。默认使用 balanced 档、Sobol 采样和时域降噪。光线网格的宽高各为输出的一半。只有启用升频时才会用到 0.75 的渲染比例。首次进入时 GPU 需要编译管线，首帧可能慢一些。
 
+希望漫游更流畅时，可用 `npm start -- --quality performance`。如果想给光照变化较大的区域保留默认采样上限，可试试 `npm start -- --ray-sampling adaptive`。各档位的帧耗时和画质差异见[实测结果](docs/lighting.md#playback-and-frame-time)。
+
 原生版通过 [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/424) 追踪天空遮挡和两段漫反射路径。湿路面的反射会按贴图中的粗糙度采样街景和天空。可用 `npm start -- --diffuse-bounces 3` 调整路径长度，取值 1 到 4。旧版 SDK 会提示并沿用原有间接光算法。
 
 上面两条合并命令分别引入[原生时间控件修复](https://github.com/meshy-dev/ThreeRT/pull/427)和[首帧网格加速](https://github.com/meshy-dev/ThreeRT/pull/428)。三个提交的实测结果见[对照说明](docs/lighting.md#tested-sdk)。
@@ -134,12 +136,14 @@ npm start
 | `npm run typecheck` | 检查查看器、工具和测试的类型，不生成文件 |
 | `npm test` | 运行类型检查，验证资源、几何布局、高度图与移动逻辑，无需 GPU |
 | `npm run test:native` | 运行 72 帧硬件光追测试，检查漫游、切换预设和播放暂停 |
+| `npm run test:cycle` | 回放完整昼夜，检查时钟、光照历史和几何结构。加 `-- --capture` 可保存 720 张 1280×720 的连续画面 |
 | `npm run compare:lighting` | 输出同机位图像、误差表与离线滑动对照页 `out/lighting.html`，需先构建[路径追踪器](docs/lighting.md) |
+| `npm run compare:lighting -- --cycle` | 在时钟连续运行时截取 12 个时刻，与全路径追踪逐一对比。打开 `out/playback/lighting.html` 查看 |
 | `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/`。用 `npm run gallery -- --hour 17.5 royal-mile` 拍摄黄昏 |
 | `npm run web` | 在 `web/dist` 构建 edinburgh.threert.app：首页，以及 `/play/` 下的浏览器预览 |
 | `npm run deploy` | 把有变化的场景文件上传到 R2，并部署 [Worker](web/worker.ts)（维护者使用） |
 
-`test:native` 和 `gallery` 需要已构建的原生程序和支持硬件光线查询的显卡。
+`test:native`、`test:cycle`、`compare:lighting` 和 `gallery` 需要已构建的原生程序和支持硬件光线查询的显卡。
 
 ## 署名
 

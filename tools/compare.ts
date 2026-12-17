@@ -1,6 +1,6 @@
 // A matched lighting comparison, independent of the post-processed gallery.
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
@@ -10,16 +10,19 @@ import { imageError } from './image-error.ts'
 import manifest from '../threert.json' with { type: 'json' }
 import { meanScore, writeReport, type LightingRow } from './lighting-report.ts'
 import { frame, views, type View } from './views.ts'
+import { captureDay, cycleFrames, dayTick } from './cycle.ts'
 
 const root = join(import.meta.dirname, '..')
-const out = join(root, 'out')
+const args = process.argv.slice(2)
+const playback = args.includes('--cycle')
+const out = join(root, 'out', playback ? 'playback' : '')
 const sdk = resolve(process.env.THREERT_DIR || join(root, '..', 'ThreeRT'))
 const pathSDK = resolve(process.env.THREERT_PATH_DIR || sdk)
 const binary = 'threert-path-sample' + (process.platform === 'win32' ? '.exe' : '')
 const pathHost = join(pathSDK, 'path', 'target', 'release', binary)
 const runtime = join(pathSDK, 'out', 'path', 'runtime.js')
 const size: Resolution = '512x288'
-const hybridFrames = 13
+const hybridFrames = playback ? cycleFrames : 13
 const pathFrames = 16,
   spp = 8,
   bounces = 5
@@ -106,22 +109,26 @@ async function trace(name: string, view: View, hour: number) {
   }
 }
 
-const args = process.argv.slice(2)
 const paired = args.includes('--paired')
-const [only, time] = args.filter((arg) => arg !== '--paired')
-const entries: [string, number][] = only
-  ? [[only, Number(time ?? 12)]]
-  : [
-      ['royal-mile', 12],
-      ['royal-mile', 17.5],
-      ['royal-mile', 0],
-      ['arcade', 0],
-      ['entrance', 0],
-      ['entrance', 12],
-      ['arcade', 12],
-      ['rain', 12],
-      ['rain', 0],
-    ]
+const [only, time, extra] = args.filter((arg) => arg !== '--paired' && arg !== '--cycle')
+if (extra || (playback && (paired || time !== undefined)))
+  throw Error('Use [--paired] [camera [hour]] or --cycle [camera].')
+const entries: [string, number][] = playback
+  ? []
+  : only
+    ? [[only, Number(time ?? 12)]]
+    : [
+        ['royal-mile', 12],
+        ['royal-mile', 17.5],
+        ['royal-mile', 0],
+        ['arcade', 0],
+        ['entrance', 0],
+        ['entrance', 12],
+        ['arcade', 12],
+        ['rain', 12],
+        ['rain', 0],
+      ]
+
 function hybrid(name: string, view: View, hour: number, diffuseBounces?: number) {
   const log = capture(
     { name, size, frames: hybridFrames, ...(diffuseBounces ? { diffuseBounces } : {}) },
@@ -130,6 +137,10 @@ function hybrid(name: string, view: View, hour: number, diffuseBounces?: number)
     hour,
     true,
   )
+  return qualityOf(log)
+}
+
+function qualityOf(log: string) {
   const last = [...log.matchAll(/\bentry (\{[^\r\n]+\})/g)].at(-1)?.[1]
   assert(last, 'Missing hybrid render statistics')
   const stats = JSON.parse(last)
@@ -142,6 +153,24 @@ function hybrid(name: string, view: View, hour: number, diffuseBounces?: number)
   }
 }
 
+// Run the clock once. Never pause to let the hybrid denoiser converge at
+// the observation times. Each path render below uses the matching instant.
+let continuous: ReturnType<typeof qualityOf> | undefined
+if (playback) {
+  const camera = only ?? 'royal-mile'
+  const view = views[camera]
+  if (!Object.hasOwn(views, camera) || !view) throw Error('Unknown view ' + camera)
+  const hours = [5.5, 6, 6.5, 8, 12, 16, 17.5, 18, 18.5, 20, 0, 5]
+  mkdirSync(out, { recursive: true })
+  const shots: Record<number, string> = {}
+  for (const hour of hours) {
+    const file = join(out, camera + '-' + hour + 'h-hybrid.png')
+    rmSync(file, { force: true })
+    shots[dayTick(hour)] = file
+    entries.push([camera, hour])
+  }
+  continuous = qualityOf(captureDay('playback/day', view, size, shots, true))
+}
 let quality: ReturnType<typeof hybrid> | undefined
 const rows: LightingRow[] = []
 for (const [name, hour] of entries) {
@@ -149,16 +178,13 @@ for (const [name, hour] of entries) {
   if (!Object.hasOwn(views, name) || !view || !(hour >= 0 && hour < 24))
     throw new Error('Expected a gallery view and an hour from 0 up to 24 (exclusive).')
   const base = name + '-' + hour + 'h'
-  // --paired starts from the additive build. A launch option switches only
-  // the diffuse path budget so both captures reuse the exact same bundle.
+  // --paired starts from the additive build. A single launch option enables
+  // the traced lighting preset so both captures reuse the same bundle.
   const baseline = paired ? hybrid(base + '-additive', view, hour) : undefined
   if (baseline?.tracedSky) throw new Error('Run npm run build -- --additive before --paired.')
-  const settings = hybrid(
-    base + '-hybrid',
-    view,
-    hour,
-    paired ? manifest.hybrid.diffuseBounces : undefined,
-  )
+  const settings =
+    continuous ??
+    hybrid(base + '-hybrid', view, hour, paired ? manifest.hybrid.diffuseBounces : undefined)
   if (baseline) {
     assert.equal(settings.tracedSky, true, 'The SDK must support --diffuse-bounces')
     assert.equal(settings.diffuseBounces, manifest.hybrid.diffuseBounces)
@@ -186,6 +212,7 @@ const result = {
   size,
   quality,
   hybridFrames,
+  ...(playback ? { playback: true } : {}),
   pathFrames,
   spp,
   bounces,
@@ -197,4 +224,4 @@ writeFileSync(join(out, 'lighting.json'), JSON.stringify(result, null, 2) + '\n'
 writeReport(out, result)
 console.log('Average', average)
 if (result.additive) console.log('Additive average', result.additive)
-console.log('Open out/lighting.html for the interactive comparison.')
+console.log('Open', join(out, 'lighting.html'), 'for the interactive comparison.')

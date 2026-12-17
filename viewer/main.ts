@@ -30,7 +30,7 @@ export interface WalkHooks {
   hour?: number
   before?(frame: number): void
   frameCamera?(camera: T.PerspectiveCamera, offset: typeof origin): void
-  after?(frame: number, pose: Pose, hour: number): void
+  after?(frame: number, pose: Pose, hour: number, renderer: T.WebGPURenderer, cut: boolean): void
 }
 
 declare global {
@@ -109,6 +109,6 @@ await renderer.setAnimationLoop(() => {
   renderer.toneMappingExposure = lighting.exposure
   if (test?.reference) useReferenceSky(scene)
   pipeline.render()
-  test?.after?.(tick, pose(), lighting.hour)
+  test?.after?.(tick, pose(), lighting.hour, renderer, cut.value)
   tick++
 })

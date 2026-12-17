@@ -96,6 +96,8 @@ If you already have ThreeRT, use `npm run build -- <path-to-ThreeRT>` or set `TH
 
 Look for `hardware ray queries: true` on startup. The balanced preset uses Sobol sampling, temporal denoising and a ray grid at half the output width and height. The 0.75 render scale applies when upscaling is enabled. The first frame can take longer while the GPU compiles the scene.
 
+For smoother camera motion, run `npm start -- --quality performance`. To retain the balanced sample limits on changing surfaces, try `npm start -- --ray-sampling adaptive`. See [timings and image differences](docs/lighting.md#playback-and-frame-time) for the trade-offs.
+
 The native viewer uses [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/424) to trace sky visibility along two diffuse segments. Reflections sample both the city and the sky using the roughness of the wet paving. Try `npm start -- --diffuse-bounces 3` to change the path length from its default of two. Values from 1 to 4 are supported. With an older SDK the build prints a warning and keeps its original indirect lighting.
 
 The two merge commands add [native time controls](https://github.com/meshy-dev/ThreeRT/pull/427) and [faster first-frame mesh preparation](https://github.com/meshy-dev/ThreeRT/pull/428). The [comparison guide](docs/lighting.md#tested-sdk) lists the three commits.
@@ -134,12 +136,14 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run typecheck` | Check the viewer, tools and tests without emitting JavaScript |
 | `npm test` | Run type checking and validate assets, mesh layout, height grids and navigation without a GPU |
 | `npm run test:native` | A 72-frame hardware RT walk checking navigation, light changes, playback and pause |
+| `npm run test:cycle` | Replay a full day and check the clock, lighting history and geometry. Add `-- --capture` to save 720 frames at 1280×720 |
 | `npm run compare:lighting` | Save matched native frames, error metrics and an offline comparison slider in `out/lighting.html`. Build the [path renderer](docs/lighting.md) first |
+| `npm run compare:lighting -- --cycle` | Compare 12 instants without pausing the clock. Open `out/playback/lighting.html` |
 | `npm run gallery` | Five native captures in `out/`. Try `npm run gallery -- --hour 17.5 royal-mile` for dusk |
 | `npm run web` | Build edinburgh.threert.app in `web/dist`: the landing page and the browser viewer under `/play/` |
 | `npm run deploy` | Upload changed scene files to R2 and deploy the [Worker](web/worker.ts) (maintainers) |
 
-`test:native` and `gallery` require a native build and a GPU with hardware ray queries.
+`test:native`, `test:cycle`, `compare:lighting` and `gallery` require a native build and a GPU with hardware ray queries.
 
 ## Credits
 

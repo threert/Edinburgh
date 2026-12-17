@@ -21,6 +21,7 @@ export function writeReport(
     quality: { tracedSky: boolean; diffuseBounces: number }
     size: string
     hybridFrames: number
+    playback?: boolean
     pathFrames: number
     spp: number
     bounces: number

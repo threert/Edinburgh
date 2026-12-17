@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import type { WalkHooks } from '../viewer/main.ts'
+import { frame, type View } from './views.ts'
 
 export type Resolution = `${number}x${number}`
 interface CaptureOptions {
@@ -10,6 +11,10 @@ interface CaptureOptions {
   size: Resolution
   frames: number
   diffuseBounces?: number
+  timeout?: number
+  view?: View
+  /** Hooks that write their own shots must verify the sequence themselves. */
+  sequence?: boolean
 }
 
 const root = join(import.meta.dirname, '..')
@@ -20,7 +25,7 @@ const results = join(root, 'out')
 // The host resolves assets relative to the entry. A temporary sibling keeps
 // the installed sample.js intact and uses the same renderer and asset table.
 export function capture<Args extends unknown[]>(
-  { name, size, frames, diffuseBounces }: CaptureOptions,
+  { name, size, frames, diffuseBounces, timeout = 240, view, sequence }: CaptureOptions,
   hook: (...args: Args) => WalkHooks,
   ...args: Args
 ): string {
@@ -37,7 +42,10 @@ export function capture<Args extends unknown[]>(
   if (process.platform === 'win32') env.WGPU_BACKEND ??= 'vulkan'
   // Node has stripped the types. The hook runs inside the native JS host, so it
   // may use its arguments and host globals but cannot close over Node values.
-  const prelude = `globalThis.WALK_TEST=(${hook.toString()})(...${JSON.stringify(args)});\n`
+  let prelude = `globalThis.WALK_TEST=(${hook.toString()})(...${JSON.stringify(args)});\n`
+  if (view) {
+    prelude += `WALK_TEST.frameCamera=(${frame.toString()})(${JSON.stringify(view)},0).frameCamera;\n`
+  }
   writeFileSync(script, prelude + readFileSync(join(app, 'sample.js'), 'utf8'), { flag: 'wx' })
   try {
     const run = spawnSync(
@@ -51,12 +59,11 @@ export function capture<Args extends unknown[]>(
         '--script',
         script,
         '--timeout',
-        '240',
+        String(timeout),
         ...(diffuseBounces === undefined ? [] : ['--diffuse-bounces', String(diffuseBounces)]),
-        '--shot',
-        temporaryShot,
+        ...(sequence ? [] : ['--shot', temporaryShot]),
       ],
-      { cwd: app, env, encoding: 'utf8', windowsHide: true, timeout: 260000 },
+      { cwd: app, env, encoding: 'utf8', windowsHide: true, timeout: (timeout + 20) * 1000 },
     )
     if (run.error) throw run.error
     const log = run.stdout + run.stderr
@@ -66,7 +73,7 @@ export function capture<Args extends unknown[]>(
       log.slice(0, 1600),
     )
     assert(
-      log.includes('frames=' + frames + ' ') && existsSync(temporaryShot),
+      log.includes('frames=' + frames + ' ') && (sequence || existsSync(temporaryShot)),
       'Incomplete capture. Check ' + name + '.log',
     )
     let entry: unknown
@@ -85,7 +92,7 @@ export function capture<Args extends unknown[]>(
         entry.instances > 0,
       'No active hardware ray tracing. Check out/' + name + '.log',
     )
-    renameSync(temporaryShot, shot)
+    if (!sequence) renameSync(temporaryShot, shot)
     console.log(name, frames + ' frames', size, entry.instances + ' instances, hardware RT')
     return log
   } finally {

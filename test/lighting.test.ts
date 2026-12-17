@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three/webgpu'
+import { cycleFrames, dayTick, steps } from '../tools/cycle.ts'
 import { clockText, createClock } from '../viewer/clock.ts'
 import { trackCuts } from '../viewer/history.ts'
 import { createLighting, wrapHour } from '../viewer/lighting.ts'
@@ -131,4 +132,14 @@ test('temporal AA keeps continuous motion across midnight and rejects lighting a
   assert(!changed(camera, 17.51))
   camera.fov = 30
   assert(changed(camera, 17.51))
+})
+
+test('fixed-step playback captures the requested instants across midnight', () => {
+  assert.equal(steps, 3600)
+  assert.equal(cycleFrames, steps + 22)
+  assert.deepEqual(
+    [5.5, 6, 6.5, 12, 17.5, 18, 0, 5].map(dayTick),
+    [75, 150, 225, 1050, 1875, 1950, 2850, 3600],
+  )
+  for (const hour of [-0.5, 24, NaN]) assert.throws(() => dayTick(hour), RangeError)
 })

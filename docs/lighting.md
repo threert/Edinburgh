@@ -1,6 +1,6 @@
 # Hybrid lighting against the path tracer
 
-Tracing sky visibility for diffuse and glossy light reduced mean absolute RGB error by **59%**, from **9.17 to 3.75** levels per channel. Mean SSIM rose from **0.7413 to 0.9021**. Both metrics improved in all nine views. The noon arcade shows the biggest improvement. Wet paving remains the hardest case. At midnight, reflected lamps spread across a wider, brighter patch of stone than in the reference.
+Tracing sky visibility for diffuse and glossy light reduced mean absolute RGB error by **58%**, from **9.22 to 3.86** levels per channel. Mean SSIM rose from **0.7426 to 0.8976**. Both metrics improved in all nine views. The noon arcade shows the biggest improvement. Wet paving remains the hardest case. At midnight, reflected lamps spread across a wider, brighter patch of stone than in the reference.
 
 | Additive sky | Traced sky, two segments | Five-bounce path tracer |
 |:---:|:---:|:---:|
@@ -19,18 +19,20 @@ Each renderer draws the same 3,950,000 triangles with the same [materials](../vi
 
 | Camera | Time | Additive MAE | Traced MAE | Traced RMSE | Traced SSIM |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| royal-mile | 12:00 | 9.00 | 3.77 | 6.58 | 0.9132 |
-| royal-mile | 17:30 | 7.89 | 4.06 | 7.58 | 0.9178 |
-| royal-mile | 00:00 | 5.53 | 3.78 | 7.52 | 0.9161 |
-| arcade | 00:00 | 5.81 | 3.06 | 6.35 | 0.9309 |
-| entrance | 00:00 | 4.95 | 2.94 | 6.90 | 0.9430 |
-| entrance | 12:00 | 12.68 | 2.89 | 4.80 | 0.9116 |
+| royal-mile | 12:00 | 9.00 | 3.77 | 6.58 | 0.9131 |
+| royal-mile | 17:30 | 7.88 | 4.09 | 7.64 | 0.9162 |
+| royal-mile | 00:00 | 5.66 | 4.07 | 8.63 | 0.9053 |
+| arcade | 00:00 | 5.73 | 3.17 | 6.58 | 0.9249 |
+| entrance | 00:00 | 4.82 | 3.00 | 6.93 | 0.9422 |
+| entrance | 12:00 | 12.68 | 2.89 | 4.80 | 0.9115 |
 | arcade | 12:00 | 12.37 | 1.97 | 4.26 | 0.9466 |
 | rain | 12:00 | 15.76 | 5.52 | 8.92 | 0.8220 |
-| rain | 00:00 | 8.55 | 5.74 | 11.23 | 0.8182 |
-| **Mean** | | **9.17** | **3.75** | **7.13** | **0.9021** |
+| rain | 00:00 | 9.11 | 6.28 | 12.29 | 0.7967 |
+| **Mean** | | **9.22** | **3.86** | **7.40** | **0.8976** |
 
-At 960×540, five additional comparisons used 21 hybrid frames and 32 reference frames at 8 samples each. Mean error fell from 4.88 on the previous traced build to 3.93 with glossy sky sampling. SSIM rose from 0.8524 to 0.8944. The midnight road was the exception for absolute error, rising from 5.15 to 5.19. Its SSIM improved from 0.8109 to 0.8450. These checks use a single hybrid process with camera cuts and are separate from the table above.
+At 960×540, five additional comparisons used 21 hybrid frames and 32 reference frames at eight samples each. Mean error fell from 5.20 on the previous traced build to 4.05 with glossy sky sampling. SSIM rose from 0.8431 to 0.8891. The five shots cover the crown at 06:30, the Royal Mile at midnight and the paving at noon, 17:30 and midnight. These checks use a single hybrid process with camera cuts and are separate from the table above.
+
+The path renderer uses [#429](https://github.com/meshy-dev/ThreeRT/pull/429) to read linear window emission maps without applying a second sRGB conversion. This changed the earlier mean errors of 9.17 and 3.75. All 18 hybrid images stayed identical. Regular transparent surfaces can still differ between renderers, especially around lit glass.
 
 ## Tested SDK
 
@@ -44,11 +46,12 @@ The static city uses precomputed bounding spheres. With those bounds already cac
 
 ## Reproduce
 
-First follow the [native build steps](../README.md#native-hybrid-ray-tracing). Use the hybrid revision linked there. For the path renderer, use a separate checkout of [ThreeRT #422](https://github.com/meshy-dev/ThreeRT/pull/422), which fixes a MetalFX build issue on macOS. From the EdinburghRT directory, run the following in a POSIX shell.
+First follow the [native build steps](../README.md#native-hybrid-ray-tracing). Use the hybrid revision linked there. For the path renderer, combine [ThreeRT #429](https://github.com/meshy-dev/ThreeRT/pull/429) with the [macOS MetalFX build fix](https://github.com/meshy-dev/ThreeRT/pull/422) in a second checkout. From the EdinburghRT directory, run the following in a POSIX shell.
 
 ```sh
-git -C ../ThreeRT fetch origin pull/422/head
-git -C ../ThreeRT worktree add --detach ../ThreeRT-path 1bf68deda8b5e795ef30be6256f46ee6d0a192c2
+git -C ../ThreeRT fetch origin pull/422/head pull/429/head
+git -C ../ThreeRT worktree add --detach ../ThreeRT-path 4600ccf435973071e0a114660d217169413a92d8
+git -C ../ThreeRT-path merge --no-edit 1bf68deda8b5e795ef30be6256f46ee6d0a192c2
 npm --prefix ../ThreeRT-path ci
 npm --prefix ../ThreeRT-path run build -- --renderer path
 export THREERT_PATH_DIR=../ThreeRT-path
@@ -66,3 +69,38 @@ npm run build
 ```
 
 TRAA uses the two spare channels of the fabric mask for motion vectors. An abrupt time or camera change discards the previous color for one frame. In a separate nine-cut replay, every transition frame matched a control with color history disabled. A 3,622-frame fixed-step run, including warm-up and pause, completed a full day without clearing the lighting history after startup. The static scores do not measure motion trails or frame time. `npm run test:native` exercises walking, day/night cuts and playback separately.
+
+## Continuous daylight comparison
+
+Run `npm run compare:lighting -- --cycle` with the default traced build. One hybrid process plays the full day on the Royal Mile. At each observation the camera stays fixed and the clock keeps running. The path renderer then traces the same 12 instants individually. Open `out/playback/lighting.html` to compare them, or append a camera name such as `rain` to the command to repeat the experiment there.
+
+The Royal Mile averaged **3.53 MAE** and **0.9126 SSIM**. This test includes the response to changing light. It samples individual frames and cannot measure all flicker or motion trails.
+
+| Time | MAE | SSIM | Time | MAE | SSIM |
+| --- | ---: | ---: | --- | ---: | ---: |
+| 05:30 | 3.45 | 0.9046 | 17:30 | 4.35 | 0.9179 |
+| 06:00 | 3.10 | 0.9165 | 18:00 | 3.33 | 0.9170 |
+| 06:30 | 2.85 | 0.9236 | 18:30 | 3.42 | 0.9101 |
+| 08:00 | 3.10 | 0.9173 | 20:00 | 3.73 | 0.9014 |
+| 12:00 | 3.58 | 0.9179 | 00:00 | 4.01 | 0.9060 |
+| 16:00 | 3.89 | 0.9159 | 05:00 | 3.62 | 0.9031 |
+
+## Playback and frame time
+
+Run `npm run test:cycle` with the default traced build. The replay presses P at 05:00, advances the two-minute day in 3,600 equal steps and presses P again. It checks the clock, hardware ray tracing, lighting and TRAA history and the static geometry after every frame. The default 256×144 run keeps the test small.
+
+Use `npm run test:cycle -- --capture` for a 1280×720 sequence. It saves one frame every five steps in a new directory under `out/`. Run the following command inside that directory to create a 24-second time-lapse with FFmpeg.
+
+```sh
+ffmpeg -framerate 30 -i frame-%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart day.mp4
+```
+
+The table below measures the intervals between presentations in ThreeRT's hidden Metal window at 1280×720 on Apple M5. The clock advanced at 1/30 s per frame. The sunset camera stayed on the Royal Mile starting at 17:15. The midnight camera moved forward 5 cm per frame. Each run discarded 24 startup frames and the final frame. The two runs used opposite preset orders, with 72 samples each at sunset and 60 each at midnight. Visible windows, other GPUs and different camera poses can give different timings.
+
+| Launch from EdinburghRT | Sunset mean | Midnight mean | Still MAE | Still SSIM |
+| --- | ---: | ---: | ---: | ---: |
+| `npm start` | 64.7 ms | 66.5 ms | 3.92 | 0.8953 |
+| `npm start -- --ray-sampling adaptive` | 55.9 ms | 56.2 ms | 3.98 | 0.8916 |
+| `npm start -- --quality performance` | 36.3 ms | 37.0 ms | 4.11 | 0.8812 |
+
+Still scores here use the same nine 512×288 views in a single process with camera and lighting cuts every 14 frames. The capture is on frame 13 of each view. The sampling phase carries across cuts, so these scores differ slightly from the fresh processes above. All three modes retain the same half-width ray grid and two diffuse segments. Performance uses one diffuse and two glossy samples per cell. Balanced uses three and four. Adaptive adjusts the number of rays up to the balanced limits.
