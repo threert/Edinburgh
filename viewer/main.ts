@@ -1,9 +1,25 @@
 import './clock.css'
 import { installClock } from './clock.ts'
+import { trackCuts } from './history.ts'
 import { printColor } from './wardrobe.ts'
 import { buildScene, origin, useReferenceSky } from './scene.ts'
 import { installNavigation, type Pose } from './navigation.ts'
-import { pass, uv, uniform, vec3, vec4, max, step, Fn, attribute, mrt, output } from 'three/tsl'
+import {
+  pass,
+  uv,
+  uniform,
+  vec3,
+  vec4,
+  max,
+  step,
+  Fn,
+  attribute,
+  mrt,
+  output,
+  velocity,
+  vec2,
+} from 'three/tsl'
+import { traa } from 'three/addons/tsl/display/TRAANode.js'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import * as T from 'three/webgpu'
 
@@ -21,7 +37,8 @@ declare global {
   var WALK_TEST: WalkHooks | undefined
 }
 
-const renderer = new T.WebGPURenderer({ antialias: true })
+const test = globalThis.WALK_TEST
+const renderer = new T.WebGPURenderer()
 document.body.appendChild(renderer.domElement)
 await renderer.init()
 renderer.toneMapping = T.AgXToneMapping
@@ -29,15 +46,23 @@ renderer.shadowMap.enabled = true
 const camera = new T.PerspectiveCamera(50, 1, 0.16, 2200)
 const scene = new T.Scene()
 
-// AgX, fabric correction and bloom match the live viewer. The second attachment carries the dye mask.
+// Share the second attachment between velocity (xy) and the dye mask (z).
+// On cuts, put the reprojected UV outside the frame for one draw so TRAA
+// does not carry the previous lighting into the new image.
 const gate = uniform(new T.Vector2(1, 1))
 const view = pass(scene, camera)
+const cut = uniform(false)
+const detectCut = trackCuts()
 const swatch = Fn((builder) =>
-  vec4(0, 0, builder.geometry.hasAttribute('rainwear') ? attribute('rainwear', 'vec2').x : 0, 1),
+  vec4(
+    cut.select(vec2(4), velocity) as T.Node<'vec2'>,
+    builder.geometry.hasAttribute('rainwear') ? attribute('rainwear', 'vec2').x : 0,
+    1,
+  ),
 )()
 view.setMRT(mrt({ output, swatch }))
 const mask = view.getTextureNode('swatch')
-const color = view.getTextureNode()
+const color = traa(view.getTextureNode(), view.getTextureNode('depth'), mask, camera)
 const glow = bloom(color, 0.085, 0.2, 2.25)
 const xy = uv().sub(0.5).mul(2).mul(gate)
 const matte = step(max(xy.x.abs(), xy.y.abs()), 1)
@@ -49,9 +74,9 @@ const graded = color.rgb
   .mul(vec3(1.17, 1.11, 1.1))
 const pipeline = new T.RenderPipeline(
   renderer,
-  printColor(vec4(graded.mul(vignette).mul(matte), 1), mask),
+  test?.reference ? color : printColor(vec4(graded.mul(vignette).mul(matte), 1), mask),
 )
-pipeline.outputColorTransform = false
+pipeline.outputColorTransform = !!test?.reference
 
 const lighting = await buildScene(scene)
 function size() {
@@ -67,7 +92,6 @@ window.addEventListener('resize', size)
 
 const { advanceWalker, pose } = await installNavigation(camera, renderer.domElement)
 // The native smoke test and gallery captures use fixed time. Normal play uses the window clock.
-const test = globalThis.WALK_TEST
 const advanceClock = installClock(test?.hour)
 document.title = 'EdinburghRT  |  WASD   Shift   N day/night   T preset   P play   F fly   R reset'
 let last = 0,
@@ -81,11 +105,10 @@ await renderer.setAnimationLoop(() => {
   advanceWalker(Math.min(dt, 0.085))
   lighting.setHour(advanceClock(dt))
   test?.frameCamera?.(camera, origin)
+  cut.value = detectCut(camera, lighting.hour)
   renderer.toneMappingExposure = lighting.exposure
-  if (test?.reference) {
-    useReferenceSky(scene)
-    renderer.render(scene, camera)
-  } else pipeline.render()
+  if (test?.reference) useReferenceSky(scene)
+  pipeline.render()
   test?.after?.(tick, pose(), lighting.hour)
   tick++
 })

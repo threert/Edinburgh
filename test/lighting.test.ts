@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three/webgpu'
 import { clockText, createClock } from '../viewer/clock.ts'
+import { trackCuts } from '../viewer/history.ts'
 import { createLighting, wrapHour } from '../viewer/lighting.ts'
 import { mapWindows, windowMap } from '../viewer/windows.ts'
 
@@ -108,4 +109,26 @@ test('a window uses one light level across its diagonal and leaves trim unlit', 
   const map = windowMap()
   for (let i = 6; i < 9; i++) assert.equal(uv.getX(i), 0.5 / map.image.width)
   assert.deepEqual([...g.getAttribute('position').array], positions)
+})
+
+test('temporal AA keeps continuous motion across midnight and rejects lighting and view cuts', () => {
+  const changed = trackCuts()
+  const camera = new T.PerspectiveCamera()
+  assert(changed(camera, 23.99))
+  camera.position.x += 0.15
+  camera.rotateY(0.01)
+  assert(!changed(camera, 0.01))
+  assert(changed(camera, 12))
+  assert(!changed(camera, 12))
+  assert(changed(camera, 17.5))
+  assert(!changed(camera, 17.51))
+  camera.position.z += 10
+  assert(changed(camera, 17.51))
+  camera.rotateY(0.5)
+  assert(changed(camera, 17.51))
+  const q = camera.quaternion
+  q.set(-q.x, -q.y, -q.z, -q.w)
+  assert(!changed(camera, 17.51))
+  camera.fov = 30
+  assert(changed(camera, 17.51))
 })

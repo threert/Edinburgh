@@ -77,14 +77,14 @@ All scene assets are in this repository. The first run restores seven Brotli-com
 
 ## Native hybrid ray tracing
 
-The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/2a3d837251e07c493365cb094a32814da1efb3d7/webgpu/HYBRID.md) for the platform requirements.
+The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/34bb7f2918bf824814116256182d1bf59ac24aab/webgpu/HYBRID.md) for the platform requirements.
 
-From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/2a3d837251e07c493365cb094a32814da1efb3d7).
+From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/34bb7f2918bf824814116256182d1bf59ac24aab).
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
 git -C ../ThreeRT fetch origin pull/424/head
-git -C ../ThreeRT checkout 2a3d837251e07c493365cb094a32814da1efb3d7
+git -C ../ThreeRT checkout 34bb7f2918bf824814116256182d1bf59ac24aab
 npm --prefix ../ThreeRT ci
 npm run build
 npm start
@@ -95,6 +95,8 @@ If you already have ThreeRT, use `npm run build -- <path-to-ThreeRT>` or set `TH
 Look for `hardware ray queries: true` on startup. The balanced preset uses Sobol sampling, temporal denoising and a ray grid at half the output width and height. The 0.75 render scale applies when upscaling is enabled. The first frame can take longer while the GPU compiles the scene.
 
 The native viewer uses [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/424) to trace sky visibility and two diffuse segments. Try `npm start -- --diffuse-bounces 3` to change the path length from its default of two. Values from 1 to 4 are supported. With an older SDK the build prints a warning and keeps its original indirect lighting.
+
+We also tested [native time controls](https://github.com/meshy-dev/ThreeRT/pull/427) and [faster first-frame mesh preparation](https://github.com/meshy-dev/ThreeRT/pull/428) with this revision. The [comparison guide](docs/lighting.md#tested-sdk) lists the three commits.
 
 [Compare nine views with full path tracing and reproduce the results](docs/lighting.md). The comparisons use a common HDR sky and AgX with fog and post grading disabled. Streetlights, emissive windows and scene materials stay in place.
 

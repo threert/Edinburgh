@@ -77,14 +77,14 @@ npm run dev
 
 ## 原生混合光追
 
-已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/2a3d837251e07c493365cb094a32814da1efb3d7/webgpu/HYBRID.md)。
+已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/34bb7f2918bf824814116256182d1bf59ac24aab/webgpu/HYBRID.md)。
 
-在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/2a3d837251e07c493365cb094a32814da1efb3d7)构建。
+在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/34bb7f2918bf824814116256182d1bf59ac24aab)构建。
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
 git -C ../ThreeRT fetch origin pull/424/head
-git -C ../ThreeRT checkout 2a3d837251e07c493365cb094a32814da1efb3d7
+git -C ../ThreeRT checkout 34bb7f2918bf824814116256182d1bf59ac24aab
 npm --prefix ../ThreeRT ci
 npm run build
 npm start
@@ -95,6 +95,8 @@ npm start
 启动日志中出现 `hardware ray queries: true` 表示显卡支持硬件光线查询。默认使用 balanced 档、Sobol 采样和时域降噪。光线网格的宽高各为输出的一半。只有启用升频时才会用到 0.75 的渲染比例。首次进入时 GPU 需要编译管线，首帧可能慢一些。
 
 原生版通过 [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/424) 追踪天空遮挡和两段漫反射路径。可用 `npm start -- --diffuse-bounces 3` 调整路径长度，取值 1 到 4。旧版 SDK 会提示并沿用原有间接光算法。
+
+这套版本也与[原生时间控件修复](https://github.com/meshy-dev/ThreeRT/pull/427)和[首帧网格加速](https://github.com/meshy-dev/ThreeRT/pull/428)一起通过了实测。三个提交的组合方式见[对照说明](docs/lighting.md#tested-sdk)。
 
 [查看 9 组与全路径追踪的同机位对比和复现步骤](docs/lighting.md)。对照时共用 HDR 天空和 AgX，关闭雾效和后期调色，保留街灯、窗光和场景材质。
 
