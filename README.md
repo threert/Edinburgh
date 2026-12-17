@@ -6,6 +6,7 @@
 </p>
 
 <p align="center">
+  <a href="https://edinburgh.threert.app/"><strong>Play</strong></a> &nbsp;·&nbsp;
   <a href="#quick-start">Start</a> &nbsp;·&nbsp;
   <a href="#native-hybrid-ray-tracing">Native</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
@@ -18,6 +19,14 @@
 Start beside the Mercat Cross and follow the wet paving past St Giles’ Cathedral. Press **5** to see the carved doorway, then **7** to move to the arcade across the street. In the native viewer, **F6** switches ray tracing on and off without moving the camera.
 
 The city is adapted from [Edinburgh Through the Lens](https://github.com/w1379/Edinburgh-Through-the-Lens) by **w1379**. [ThreeRT](https://github.com/meshy-dev/ThreeRT) renders the Three.js WebGPU scene on the desktop with hardware ray queries for shadows, reflections and indirect light.
+
+## Play in the browser
+
+**[edinburgh.threert.app](https://edinburgh.threert.app/)** has a preview that runs in the browser: [play it](https://edinburgh.threert.app/play/). Three.js draws the scene with WebGPU, without ray tracing. Use a desktop browser with WebGPU, such as Chrome or Edge. The scene is about 190 MB to download.
+
+## Open in ThreeRT
+
+[ThreeRT for macOS and Windows](https://threert.dev/download/) opens this repository and traces shadows, reflections and indirect light on the GPU’s ray-tracing hardware. Install it, then select **Open in ThreeRT** on [edinburgh.threert.app](https://edinburgh.threert.app/), or open `threert://github.com/threert/EdinburghRT`. ThreeRT reads [threert.json](threert.json) to find the entry, the scene and the hosted package.
 
 ## Street views
 
@@ -96,6 +105,8 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm test` | Run type checking and validate assets, mesh layout, height grids and navigation without a GPU |
 | `npm run test:native` | A 72-frame hardware RT walk with input, collision, flight and camera checks |
 | `npm run gallery` | Five native captures in `out/` at the viewpoints above |
+| `npm run web` | Build edinburgh.threert.app in `web/dist`: the landing page and the browser viewer under `/play/` |
+| `npm run deploy` | Upload changed scene files to R2 and deploy the [Worker](web/worker.ts) (maintainers) |
 
 The last two commands require a native build and a GPU with hardware ray queries.
 

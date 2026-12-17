@@ -6,6 +6,7 @@
 </p>
 
 <p align="center">
+  <a href="https://edinburgh.threert.app/"><strong>在线体验</strong></a> &nbsp;·&nbsp;
   <a href="#开始探索">快速开始</a> &nbsp;·&nbsp;
   <a href="#原生混合光追">原生版</a> &nbsp;·&nbsp;
   <a href="#操作">操作</a> &nbsp;·&nbsp;
@@ -18,6 +19,14 @@
 从市集十字碑旁出发，沿雨后的石板路向前走。按 **5** 看雕花尖拱，按 **7** 转到街道对面的拱廊。原生版里按 **F6**，可以在同一机位对比光追开关前后的光照。
 
 街景改编自 **w1379** 的 [Edinburgh Through the Lens](https://github.com/w1379/Edinburgh-Through-the-Lens)。原生版将 Three.js 的 WebGPU 场景交给 [ThreeRT](https://github.com/meshy-dev/ThreeRT)，用硬件光线查询处理阴影、反射和间接光。
+
+## 在浏览器中体验
+
+**[edinburgh.threert.app](https://edinburgh.threert.app/)** 提供可在浏览器中运行的预览版：[直接开始](https://edinburgh.threert.app/play/)。预览版由 Three.js 通过 WebGPU 绘制，没有光线追踪。请使用支持 WebGPU 的桌面浏览器，例如 Chrome 或 Edge。场景下载量约 190 MB。
+
+## 在 ThreeRT 中打开
+
+[ThreeRT for macOS 和 Windows](https://threert.dev/download/) 可以直接打开这个仓库，并用 GPU 的光追硬件计算阴影、反射和间接光。安装后，在 [edinburgh.threert.app](https://edinburgh.threert.app/) 点击 **Open in ThreeRT**，或打开 `threert://github.com/threert/EdinburghRT`。ThreeRT 通过 [threert.json](threert.json) 找到入口、场景和托管的资源包。
 
 ## 街景
 
@@ -96,6 +105,8 @@ npm start
 | `npm test` | 运行类型检查，验证资源、几何布局、高度图与移动逻辑，无需 GPU |
 | `npm run test:native` | 运行 72 帧硬件光追测试，检查输入、碰撞、飞行和机位 |
 | `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/` |
+| `npm run web` | 在 `web/dist` 构建 edinburgh.threert.app：首页，以及 `/play/` 下的浏览器预览 |
+| `npm run deploy` | 把有变化的场景文件上传到 R2，并部署 [Worker](web/worker.ts)（维护者使用） |
 
 后两条命令需要已构建的原生程序和支持硬件光线查询的显卡。
 

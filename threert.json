@@ -1,0 +1,15 @@
+{
+  "name": "EdinburghRT",
+  "id": "app.threert.edinburgh",
+  "version": "1.0.0",
+  "build": 1,
+  "entry": "viewer/main.ts",
+  "assets": "viewer/scene",
+  "renderer": "hybrid",
+  "description": "Walk the Royal Mile past St Giles' Cathedral, ray traced.",
+  "poster": "docs/royal-mile.webp",
+  "web": "https://edinburgh.threert.app/play/",
+  "package": "https://edinburgh.threert.app/threert/",
+  "resolution": 1080,
+  "input": { "keyboard": { "needs": ["input.keyboard", "input.pointer"] } }
+}

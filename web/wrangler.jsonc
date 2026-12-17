@@ -1,0 +1,28 @@
+// EdinburghRT on edinburgh.threert.app. Deploy with `npm run deploy` (tools/web.ts builds web/dist, uploads the scene
+// to R2, then runs `wrangler deploy --config web/wrangler.jsonc`).
+{
+  "name": "edinburghrt",
+  // The Cloudflare account that holds the threert.app zone.
+  "account_id": "5e97b4b91f8abaf2de54de9f866bfcae",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    // The scene and the ThreeRT package come from R2; everything else is a static file.
+    "run_worker_first": ["/scene/*", "/threert/*"]
+  },
+  // The scene, stored once and served at /scene/ and /threert/viewer/scene/. Created with
+  //   npx wrangler r2 bucket create edinburghrt
+  "r2_buckets": [{ "binding": "SCENE", "bucket_name": "edinburghrt" }],
+  // The custom domain holds the hostname's DNS record and certificate. Workers on routes run before a custom domain's
+  // Worker, so threert-platform's *.threert.app/* route would answer first: the more specific route below wins over it.
+  "routes": [
+    { "pattern": "edinburgh.threert.app", "custom_domain": true },
+    { "pattern": "edinburgh.threert.app/*", "zone_name": "threert.app" }
+  ],
+  "workers_dev": false,
+  "observability": { "enabled": true }
+}

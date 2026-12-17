@@ -4,8 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#121618" />
+    <meta name="description" content="Browser preview of EdinburghRT: walk the Royal Mile past St Giles’ Cathedral. The full ray-traced version runs in ThreeRT for macOS and Windows." />
     <link rel="icon" href="data:," />
-    <title>EdinburghRT · Royal Mile</title>
+    <title>EdinburghRT · Royal Mile · Browser preview</title>
     <style>
       * { box-sizing: border-box }
       body { margin: 0; background: #121618; color: #f4eee2; font: 16px/1.5 system-ui, sans-serif; overflow: hidden }
@@ -16,10 +17,48 @@
       small { font: 500 .76rem/1.5 monospace; color: #eab977; letter-spacing: .23em; text-transform: uppercase }
       p { max-width: min(32rem, 86vw); color: #c4cccb; text-align: center }
       kbd { color: #eab977; letter-spacing: .1em }
+      a { color: inherit }
       main.ready { pointer-events: none; opacity: 0 }
+      [role="status"] { margin: 0; font-variant-numeric: tabular-nums }
+      #meter { width: min(20rem, 70vw); height: 2px; margin: 14px 0 0; background: #f4eee21f; overflow: hidden }
+      #meter[hidden] { display: none }
+      #meter i { display: block; width: 0; height: 100%; background: #eab977; transition: width .25s linear }
+      .rt { width: min(31rem, 88vw); margin-top: 3.2rem; padding-top: 1.25rem; border-top: 1px solid #f4eee21f; text-align: center }
+      .rt p { margin: 0 auto; font-size: .92rem }
+      .rt b { color: #f4eee2; font-weight: 600 }
+      .rt nav { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 1rem }
+      .failed .rt { border-top-color: #eab97766 }
+      .failed [role="status"] { color: #f4eee2 }
+      .credit { position: absolute; inset: auto 0 18px; margin: auto; max-width: 92vw; font-size: .74rem; color: #8b9493 }
+      .credit a { color: #c4cccb; text-underline-offset: 2px }
+      .pill { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 13px; border: 1px solid #f4eee238;
+        border-radius: 999px; color: #f4eee2; font: 500 .8rem/1 system-ui, sans-serif; text-decoration: none; white-space: nowrap; transition: border-color .2s, background .2s }
+      .pill:hover { border-color: #f4eee288 }
+      .pill.solid { background: #f4eee2; border-color: #f4eee2; color: #121618 }
+      .pill.solid:hover { background: #fff }
+      .pill svg { width: 15px; height: 15px; flex: none }
+      a:focus-visible { outline: 2px solid #eab977; outline-offset: 2px }
+      .miss { display: none }
+      .missed .miss { display: block }
+      .miss a { color: #eab977 }
+      #preview { position: fixed; top: 14px; left: 14px; z-index: 2; width: max-content; max-width: calc(100vw - 28px);
+        padding: 9px 10px 9px 12px; background: #101317d9; border: 1px solid #f4eee21c; border-radius: 14px;
+        -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: .8rem; line-height: 1.45; user-select: none }
+      #preview[hidden] { display: none }
+      #preview .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+      #preview .label { display: inline-flex; align-items: center; gap: 8px; margin-right: 4px; font: 500 .68rem/1.2 "SF Mono", Menlo, Consolas, monospace;
+        letter-spacing: .14em; text-transform: uppercase; color: #f4eee2 }
+      #preview .label em { font-style: normal; color: #eab977 }
+      #preview .label svg { width: 17px; height: 17px }
+      #preview .pill { height: 26px; padding: 0 11px; font-size: .76rem }
+      /* The paragraphs wrap to the width of the row above them. */
+      #preview p { width: 0; min-width: calc(100% - 4px); max-width: none; margin: 8px 2px 0; text-align: left }
+      #preview .credit { position: static; font-size: .7rem }
+      #preview.folded:not(:hover, :focus-within) .more { display: none }
       #hint { position: fixed; inset: auto 0 24px; width: fit-content; padding: .62em 1em; margin: auto;
          color: #f4eee2; font-size: .84rem; background: #101317d6; pointer-events: none }
-      @media (prefers-reduced-motion: reduce) { main { transition: none } }
+      @media (max-width: 560px) { .credit { font-size: .68rem } .rt { margin-top: 2.4rem } }
+      @media (prefers-reduced-motion: reduce) { main, #meter i { transition: none } }
     </style>
   </head>
   <body>
@@ -27,7 +66,30 @@
       <small>Royal Mile · Browser preview</small>
       <h1>EdinburghRT</h1>
       <p role="status">Loading St Giles’ Cathedral and the surrounding streets…</p>
+      <div id="meter" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i></i></div>
+      <section class="rt">
+        <p>This preview draws the street with your browser’s WebGPU renderer, <b>without ray tracing</b>.
+          ThreeRT for macOS and Windows traces shadows, reflections and indirect light on your GPU’s ray-tracing hardware.</p>
+        <nav>
+          <a class="pill solid" href="threert://github.com/threert/EdinburghRT">Open in ThreeRT</a>
+          <a class="pill" href="https://threert.dev/download/" target="_blank" rel="noopener">Get ThreeRT</a>
+        </nav>
+        <p class="miss">ThreeRT didn’t open? <a href="https://threert.dev/download/" target="_blank" rel="noopener">Download it for macOS or Windows</a>.</p>
+      </section>
+      <p class="credit">Scene adapted from <a href="https://github.com/w1379/Edinburgh-Through-the-Lens">Edinburgh Through the Lens</a> by w1379,
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Map data © OpenStreetMap contributors · <a href="/#credits">Credits</a></p>
     </main>
+    <aside id="preview" aria-label="Browser preview" hidden>
+      <div class="row">
+        <span class="label"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="edb-ray" x1="12.33" y1="32" x2="32" y2="13.07" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6A13"/><stop offset=".5" stop-color="#FFB454"/><stop offset="1" stop-color="#FFEBC4"/></linearGradient></defs><path d="M18.89 58.5 L5.77 5.5 L58.23 20.64 Z" fill="none" stroke="#ECE8E1" stroke-width="5.2" stroke-linejoin="round"/><path d="M12.33 32 L32 13.07 L38.56 39.57 Z" fill="url(#edb-ray)" stroke="url(#edb-ray)" stroke-width="4.4" stroke-linejoin="round"/></svg>
+          Browser preview · <em>no ray tracing</em></span>
+        <a class="pill solid" href="threert://github.com/threert/EdinburghRT">Open in ThreeRT</a>
+        <a class="pill" href="https://threert.dev/download/" target="_blank" rel="noopener">Get ThreeRT</a>
+      </div>
+      <p class="more">ThreeRT for macOS and Windows traces shadows, reflections and indirect light on your GPU’s ray-tracing hardware.</p>
+      <p class="miss">ThreeRT didn’t open? <a href="https://threert.dev/download/" target="_blank" rel="noopener">Download it for macOS or Windows</a>.</p>
+      <p class="more credit">Scene: <a href="https://github.com/w1379/Edinburgh-Through-the-Lens">Edinburgh Through the Lens</a> by w1379, CC BY 4.0, adapted · © OpenStreetMap contributors · <a href="/#credits">Credits</a></p>
+    </aside>
     <p id="hint" hidden>Click to look around · <kbd>WASD</kbd> Walk · <kbd>F</kbd> Fly · <kbd>R</kbd> Reset</p>
     <script type="module" src="./browser.ts"></script>
   </body>

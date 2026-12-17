@@ -5,6 +5,8 @@
 /viewer/.vite/
 /viewer/.threert/
 /dist/
+/web/dist/
+.wrangler/
 /.local/
 /out/
 *.log
