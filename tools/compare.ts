@@ -5,7 +5,8 @@ import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { PNG } from 'pngjs'
-import { capture, type Resolution } from './offscreen.ts'
+import { capture } from './offscreen.ts'
+import { comparison } from './compare-options.ts'
 import { imageError } from './image-error.ts'
 import manifest from '../threert.json' with { type: 'json' }
 import {
@@ -21,21 +22,17 @@ import { captureDay, cycleFrames, dayTick } from './cycle.ts'
 import { captureTour, tourFrames } from './tour.ts'
 
 const root = join(import.meta.dirname, '..')
-const args = process.argv.slice(2)
-const playback = args.includes('--cycle')
-const tour = args.includes('--tour')
-const switches = args.includes('--lights')
-const out = join(root, 'out', playback ? 'playback' : tour ? 'tour' : switches ? 'lights' : '')
+const {
+  playback, tour, switches, paired, offline, only, hour, directory, size, pathFrames, spp, bounces,
+} = comparison(process.argv.slice(2))
+const out = join(root, directory)
 const sdk = resolve(process.env.THREERT_DIR || join(root, '..', 'ThreeRT'))
 const pathSDK = resolve(process.env.THREERT_PATH_DIR || sdk)
 const binary = 'threert-path-sample' + (process.platform === 'win32' ? '.exe' : '')
 const pathHost = join(pathSDK, 'path', 'target', 'release', binary)
 const runtime = join(pathSDK, 'out', 'path', 'runtime.js')
-const size: Resolution = '512x288'
 const hybridFrames = playback ? cycleFrames : tour ? tourFrames : 13
-const pathFrames = 16,
-  spp = 8,
-  bounces = 5
+const timeout = offline ? 2400 : 240
 if (!existsSync(pathHost) || !existsSync(runtime))
   throw new Error('Build the ThreeRT path renderer first. See README.md or set THREERT_PATH_DIR.')
 
@@ -87,18 +84,19 @@ async function trace(name: string, view: View, hour: number, lights?: ManualLigh
         '--frames',
         String(pathFrames),
         '--spp',
-        String(spp),
+        String(offline ? 1 : spp),
+        ...(offline ? ['--reference-spp', String(spp)] : []),
         '--bounces',
         String(bounces),
         '--scale',
         '1',
         '--timeout',
-        '240',
+        String(timeout),
       ],
       {
         cwd: pathSDK,
         encoding: 'utf8',
-        timeout: 260000,
+        timeout: (timeout + 20) * 1000,
         windowsHide: true,
         env: { ...process.env, THREERT_HWRT: '1' },
       },
@@ -112,22 +110,24 @@ async function trace(name: string, view: View, hour: number, lights?: ManualLigh
         log.includes('frames=' + pathFrames + ' ') &&
         log.includes('Path triangles 3950000') &&
         existsSync(file),
-      'Incomplete path capture. Check out/' + name + '.log',
+      'Incomplete path capture. Check ' + join(out, name + '.log'),
     )
+    // An older sample may accept unknown options and return its live preview.
+    if (offline)
+      assert(
+        log.includes('offline reference spp=' + spp + ' denoiser=off'),
+        'The path host did not confirm an offline render. Rebuild it with --reference-spp support.',
+      )
   } finally {
     rmSync(script, { force: true })
   }
 }
 
-const paired = args.includes('--paired')
-const [only, time, extra] = args.filter((arg) => !['--paired', '--cycle', '--tour', '--lights'].includes(arg))
-if (extra || (playback && (paired || time !== undefined)) || ((tour || switches) && args.length !== 1))
-  throw Error('Use [--paired] [camera [hour]], --cycle [camera], --tour or --lights.')
 const entries: [string, number, View?, ManualLights?][] =
   playback || tour || switches
     ? []
     : only
-      ? [[only, Number(time ?? 12)]]
+      ? [[only, hour]]
       : [
           ['royal-mile', 12],
           ['royal-mile', 17.5],
@@ -142,7 +142,13 @@ const entries: [string, number, View?, ManualLights?][] =
 
 function hybrid(name: string, view: View, hour: number, diffuseBounces?: number) {
   const log = capture(
-    { name, size, frames: hybridFrames, ...(diffuseBounces ? { diffuseBounces } : {}) },
+    {
+      name,
+      directory: out,
+      size,
+      frames: hybridFrames,
+      ...(diffuseBounces ? { diffuseBounces } : {}),
+    },
     frame,
     view,
     hour,
@@ -180,7 +186,7 @@ if (playback) {
     shots[dayTick(hour)] = file
     entries.push([camera, hour])
   }
-  continuous = qualityOf(captureDay('playback/day', view, size, shots, true))
+  continuous = qualityOf(captureDay(view, size, shots, out))
 } else if (tour) {
   const { log, observations } = captureTour(size, out, true)
   continuous = qualityOf(log)
@@ -226,6 +232,7 @@ for (const [name, hour, pose, lights] of entries) {
   const read = (suffix: string) =>
     PNG.sync.read(readFileSync(join(out, base + '-' + suffix + '.png')))
   const reference = read('path')
+  assert.equal(reference.width + 'x' + reference.height, size, 'Unexpected reference resolution')
   const metrics = imageError(read('hybrid'), reference)
   rows.push({
     name,
@@ -245,6 +252,7 @@ const result = {
   hybridFrames,
   ...(playback ? { playback: true } : {}),
   ...(tour ? { tour: true } : {}),
+  ...(offline ? { offline: true } : {}),
   pathFrames,
   spp,
   bounces,

@@ -72,21 +72,27 @@ function replay(
 }
 
 export function captureDay(
-  name: string,
   view: View,
   size: Resolution,
   shots: Shots,
-  reference = false,
+  reportDirectory?: string,
 ) {
   const files = Object.values(shots)
   const log = capture(
-    { name, view, size, frames: cycleFrames, timeout: 2400, sequence: files.length > 0 },
+    {
+      ...(reportDirectory ? { name: 'day', directory: reportDirectory } : { name: 'cycle' }),
+      view,
+      size,
+      frames: cycleFrames,
+      timeout: 2400,
+      sequence: files.length > 0,
+    },
     replay,
     start,
     warmup,
     steps,
     shots,
-    reference,
+    !!reportDirectory,
   )
   assert(log.includes('CYCLE complete ' + cycleFrames), 'Full day did not finish')
   for (const file of files) assert(existsSync(file), 'Missing frame ' + file)
@@ -109,5 +115,5 @@ if (import.meta.main) {
       shots[i] = join(folder, 'frame-' + String(i / 5).padStart(4, '0') + '.png')
     console.log('Saving frames to', folder)
   }
-  captureDay('cycle', view, args.length ? '1280x720' : '256x144', shots)
+  captureDay(view, args.length ? '1280x720' : '256x144', shots)
 }

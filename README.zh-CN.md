@@ -153,6 +153,8 @@ npm start
 | `npm run test:native` | 运行 72 帧硬件光追测试，检查漫游、切换预设和播放暂停。加 `-- --scaled` 检查时域升频 |
 | `npm run test:cycle` | 回放完整昼夜，检查时钟、光照历史和几何结构。加 `-- --capture` 可保存 720 张 1280×720 的连续画面 |
 | `npm run compare:lighting` | 输出同机位图像、误差表与离线滑动对照页 `out/lighting.html`，需先构建[路径追踪器](docs/lighting.md) |
+| `npm run compare:lighting -- --offline` | 从零累积，每像素 2,048 次采样、最多 8 次反弹，关闭路径追踪降噪。打开 `out/offline/lighting.html` 查看 |
+| `npm run compare:lighting -- --hd` | 用 1280×720 对照，可配合 `--offline`、`--cycle`、`--lights` 或 `--tour`。例如 `--offline --hd rain 0` 输出到 `out/offline/hd/lighting.html` |
 | `npm run compare:lighting -- --cycle` | 在时钟连续运行时截取 12 个时刻，与全路径追踪逐一对比。打开 `out/playback/lighting.html` 查看 |
 | `npm run compare:lighting -- --lights` | 在四个固定机位开关城市照明，对比切换后第 1 帧、第 13 帧和路径追踪结果。打开 `out/lights/lighting.html` 查看 |
 | `npm run compare:lighting -- --tour` | 让镜头和时间一起变化，截取 15 个画面，逐帧对齐路径追踪机位。打开 `out/tour/lighting.html` 查看 |

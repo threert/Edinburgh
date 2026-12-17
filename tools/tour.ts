@@ -144,7 +144,7 @@ export function captureTour(size: Resolution, out: string, reference: boolean) {
   }
   const log = capture(
     {
-      name: reference ? 'tour/motion' : 'tour',
+      ...(reference ? { name: 'motion', directory: out } : { name: 'tour' }),
       size,
       frames: tourFrames,
       timeout: 1200,

@@ -36,6 +36,7 @@ export function writeReport(
     hybridFrames: number
     playback?: boolean
     tour?: boolean
+    offline?: boolean
     pathFrames: number
     spp: number
     bounces: number

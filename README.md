@@ -153,6 +153,8 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run test:native` | A 72-frame hardware RT walk checking navigation, light changes, playback and pause. Add `-- --scaled` to check TAAU |
 | `npm run test:cycle` | Replay a full day and check the clock, lighting history and geometry. Add `-- --capture` to save 720 frames at 1280×720 |
 | `npm run compare:lighting` | Save matched native frames, error metrics and an offline comparison slider in `out/lighting.html`. Build the [path renderer](docs/lighting.md) first |
+| `npm run compare:lighting -- --offline` | Retrace each scene from scratch at 2,048 samples per pixel and eight bounces, with no denoising. Open `out/offline/lighting.html` |
+| `npm run compare:lighting -- --hd` | Compare at 1280×720. Combine with `--offline`, `--cycle`, `--lights` or `--tour`, e.g. `--offline --hd rain 0` writes `out/offline/hd/lighting.html` |
 | `npm run compare:lighting -- --cycle` | Compare 12 instants without pausing the clock. Open `out/playback/lighting.html` |
 | `npm run compare:lighting -- --lights` | Switch city lights at four fixed cameras. Compare the first and thirteenth frames with the path tracer in `out/lights/lighting.html` |
 | `npm run compare:lighting -- --tour` | Compare 15 frames while the camera and clock move together. Open `out/tour/lighting.html` |

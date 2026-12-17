@@ -14,7 +14,14 @@
   nav { margin:22px 0 12px }
   button { cursor:pointer }
   button[aria-pressed=true] { background:#f2c287; border-color:#f2c287; color:#211912 }
-  canvas { position:absolute; background:#080b10; inset:0; width:100%; height:100%; image-rendering:pixelated; cursor:crosshair }
+  canvas { background:#080b10; width:100%; image-rendering:pixelated }
+  #errors { position:absolute; inset:0; height:100%; cursor:crosshair }
+  #detail { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px }
+  #detail[hidden] { display:none }
+  #detail canvas { display:block }
+  #detail div { position:relative }
+  #detail span { position:absolute; inset:4px auto auto 4px; color:white; background:#10151ce8; font-size:12px; padding:1px 5px }
+  #detail div::after { content:''; position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%); width:1%; min-width:3px; aspect-ratio:1; border:1px solid white; outline:1px solid black }
   #probe { position:absolute; pointer-events:none; width:12px; height:12px; border-radius:50%; border:1px solid white; outline:1px solid black; transform:translate(-50%,-50%) }
   figure.error #left, figure.error #line, figure.error figcaption { display:none }
   output { display:block; margin-top:10px; font:13px/1.6 ui-monospace, monospace; color:#ebcfad }
@@ -49,6 +56,10 @@
   <span hidden id="probe" aria-hidden="true"></span>
 </figure>
 <output hidden id="pixel" aria-live="off"></output>
+<div id="detail" hidden aria-hidden="true">
+  <div><canvas id="detailLeft" width="97" height="55"></canvas><span id="detailLabel"></span></div>
+  <div><canvas id="detailRight" width="97" height="55"></canvas><span>Path tracing</span></div>
+</div>
 <section id="scores" aria-live="polite"><span id="current"></span><strong id="mean"></strong></section>
 <p><span id="help">Drag across the image or use the arrow keys.</span> Lower MAE and RMSE indicate smaller RGB errors (0–255). Higher SSIM indicates closer luminance structure.</p>
 <footer id="settings"></footer>
@@ -59,6 +70,9 @@ const view = get('view'), mode = get('mode'), range = document.querySelector('in
 const figure = document.querySelector('figure')
 const toggle = get('difference'), canvas = get('errors'), pixel = get('pixel')
 const context = canvas.getContext('2d', { willReadFrequently:true })
+const detail = get('detail')
+const crops = [get('detailLeft'), get('detailRight')].map(c => c.getContext('2d'))
+if (data.size === '1280x720') document.body.style.maxWidth = '1280px'
 let revision = 0, samples, cursor
 const stamp = hour => new Date(Math.floor(hour * 60 + 1e-8) * 60000).toISOString().slice(11,16)
 data.rows.forEach((row,i) => {
@@ -83,6 +97,14 @@ function inspect(x, y) {
   const diff = a.map((v, i) => Math.abs(v - b[i]))
   const kind = mode.value === 'baseline' ? (data.first ? 'First frame ' : 'Additive ') : 'Hybrid '
   pixel.textContent = [x + ', ' + y, kind + a.join(' '), 'Path ' + b.join(' '), '|Δ| ' + diff.join(' ')].join('   ·   ')
+  // Preserve alignment at the image boundary. Outside pixels stay blank.
+  detail.hidden = false
+  get('detailLabel').textContent = get('label').textContent
+  for (const [i, id] of ['left','right'].entries()) {
+    const ctx = crops[i], {width, height} = ctx.canvas
+    ctx.clearRect(0, 0, width, height)
+    ctx.drawImage(get(id), (width-1)/2 - x, (height-1)/2 - y)
+  }
 }
 canvas.onpointermove = canvas.onpointerdown = e => {
   const rect = canvas.getBoundingClientRect()
@@ -107,6 +129,7 @@ async function difference() {
     ? 'Black means a match. The image shows four times each absolute channel difference, clipped at 255. Point, tap or use the arrow keys to inspect the original values.'
     : 'Drag across the image or use the arrow keys.'
   samples = undefined
+  detail.hidden = true
   get('probe').hidden = true
   if (!visible) return
   context.clearRect(0, 0, canvas.width, canvas.height)
@@ -149,7 +172,10 @@ function show() {
   get('current').textContent = describe(baseline ? row.first || row.additive : row)
   get('mean').textContent = 'Mean   ·   ' + describe(baseline ? data.first || data.additive : data.average)
   const sequence = data.first ? 'Lights ' + row.lights + ', frame ' + frame : data.tour ? 'Moving camera and clock' : data.playback ? 'Continuous 24-hour playback' : data.hybridFrames + ' hybrid frames'
-  get('settings').textContent = data.size.replace('x','×') + '   ·   ' + (additive ? 'Additive sky' : hybrid) + '   ·   ' + sequence + '   ·   Reference with ' + data.bounces + ' bounces, ' + data.pathFrames + ' frames at ' + data.spp + ' spp   ·   AgX, shared HDR sky, no fog or post grading'
+  const reference = data.offline
+    ? 'Offline path tracing, ' + data.spp + ' spp, denoiser off'
+    : 'Live path tracing, ' + data.pathFrames + ' frames at ' + data.spp + ' spp, denoiser on'
+  get('settings').textContent = data.size.replace('x','×') + '   ·   ' + (additive ? 'Additive sky' : hybrid) + '   ·   ' + sequence + '   ·   ' + reference + ', up to ' + data.bounces + ' bounces   ·   AgX, shared HDR sky, no fog or post grading'
 }
 range.oninput = () => figure.style.setProperty('--split',range.value+'%')
 view.onchange = mode.onchange = show

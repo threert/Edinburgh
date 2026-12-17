@@ -1,6 +1,6 @@
 # Hybrid lighting against the path tracer
 
-Tracing sky visibility for diffuse and glossy light reduced mean absolute RGB error by **61%**, from **9.09 to 3.57** levels per channel. Mean SSIM rose from **0.7488 to 0.9059**. Both metrics improved in all nine views. At noon, both the wet road and the arcade improved by over ten levels. Wet paving remains the hardest case. At midnight, reflected lamps spread across a wider, brighter patch of stone than in the reference.
+Against the live path reference with [linear texture sampling](https://github.com/meshy-dev/ThreeRT/pull/429), tracing sky visibility for diffuse and glossy light reduced mean absolute RGB error by **61%**, from **9.09 to 3.57** levels per channel. Mean SSIM rose from **0.7488 to 0.9059**. Both metrics improved in all nine views. At noon, both the wet road and the arcade improved by over ten levels. Wet paving remains the hardest case. At midnight, reflected lamps spread across a wider, brighter patch of stone than in the reference.
 
 | Additive sky | Traced sky, two segments | Five-bounce path tracer |
 |:---:|:---:|:---:|
@@ -32,7 +32,7 @@ Each renderer draws the same 3,950,000 triangles with the same [materials](../vi
 
 Before the first-frame filter described below, five additional comparisons at 960×540 used 21 hybrid frames and 32 reference frames at eight samples each. Mean error fell from 5.20 on the previous traced build to 3.88 with glossy sky sampling and per-light source sizes. SSIM rose from 0.8431 to 0.8938. The five shots cover the crown at 06:30, the Royal Mile at midnight and the paving at noon, 17:30 and midnight. These checks use a single hybrid process with camera cuts and are separate from the table above.
 
-The path renderer uses [#429](https://github.com/meshy-dev/ThreeRT/pull/429) to read linear window emission maps without applying a second sRGB conversion. Regular transparent surfaces can still differ between renderers, especially around lit glass.
+These initial live measurements predate [#430](https://github.com/meshy-dev/ThreeRT/pull/430). The build below also supports fractional opacity. That changes the reference at windows and in their reflections.
 
 ## Tested SDK
 
@@ -46,12 +46,14 @@ The static city uses precomputed bounding spheres. With those bounds already cac
 
 ## Reproduce
 
-First follow the [native build steps](../README.md#native-hybrid-ray-tracing). Use the hybrid revision linked there. For the path renderer, combine [ThreeRT #429](https://github.com/meshy-dev/ThreeRT/pull/429) with the [macOS MetalFX build fix](https://github.com/meshy-dev/ThreeRT/pull/422) in a second checkout. From the EdinburghRT directory, run the following in a POSIX shell.
+First follow the [native build steps](../README.md#native-hybrid-ray-tracing). Use the hybrid revision linked there. For the path renderer, use a separate checkout with the [macOS MetalFX build fix](https://github.com/meshy-dev/ThreeRT/pull/422), the [linear texture fix](https://github.com/meshy-dev/ThreeRT/pull/429), [opacity on primary and secondary rays](https://github.com/meshy-dev/ThreeRT/pull/430) and the [offline capture option](https://github.com/meshy-dev/ThreeRT/pull/431). From the EdinburghRT directory, run the following in a POSIX shell.
 
 ```sh
-git -C ../ThreeRT fetch origin pull/422/head pull/429/head
+git -C ../ThreeRT fetch origin pull/422/head pull/429/head pull/430/head pull/431/head
 git -C ../ThreeRT worktree add --detach ../ThreeRT-path 4600ccf435973071e0a114660d217169413a92d8
 git -C ../ThreeRT-path merge --no-edit 1bf68deda8b5e795ef30be6256f46ee6d0a192c2
+git -C ../ThreeRT-path merge --no-edit 31354d146ee86e50ac4b6f248e4a6a6d9c23ddac
+git -C ../ThreeRT-path merge --no-edit 4ca62c0a65a283142f7e20fbf1bc269ad9a2d333
 npm --prefix ../ThreeRT-path ci
 npm --prefix ../ThreeRT-path run build -- --renderer path
 export THREERT_PATH_DIR=../ThreeRT-path
@@ -60,13 +62,28 @@ npm run compare:lighting
 
 Use `THREERT_DIR` for a hybrid SDK outside `../ThreeRT`. If both renderers are built in one checkout, leave `THREERT_PATH_DIR` unset. On PowerShell, set `$env:THREERT_PATH_DIR = "../ThreeRT-path"` in place of the export.
 
-Open `out/lighting.html` to drag the divider between Hybrid and the path tracer. The report embeds the original PNGs and works offline. Select **RGB error ×4** for the absolute channel differences. Black pixels match. Point at a pixel, tap it or use the arrow keys to read both colors and the unscaled error. The selected position stays fixed when you switch modes. The run also writes the images, logs and `out/lighting.json`. To render just one pair, use `npm run compare:lighting -- royal-mile 17.5` or `npm run compare:lighting -- crown 6.5`. Save any results you want to keep before repeating a run. To reproduce all three columns and switch between the two hybrid methods in the report, run the commands below. Paired mode launches the same additive build twice per view and enables the traced sky on the second launch. Both captures use the same path reference. The last command restores the default viewer.
+Open `out/lighting.html` to drag the divider between Hybrid and the path tracer. The report embeds the original PNGs and works offline. Select **RGB error ×4** for the absolute channel differences. Black pixels match. Point at a pixel, tap it or use the arrow keys to magnify the same patch on both images and read both colors and the unscaled error. Hold Shift with an arrow key to move eight pixels at a time. The selected position stays fixed when you switch modes. The run also writes the images, logs and `out/lighting.json`. To render just one pair, use `npm run compare:lighting -- royal-mile 17.5` or `npm run compare:lighting -- crown 6.5`. Save any results you want to keep before repeating a run. To reproduce all three columns and switch between the two hybrid methods in the report, run the commands below. Paired mode launches the same additive build twice per view and enables the traced sky on the second launch. Both captures use the same path reference. The last command restores the default viewer.
 
 ```sh
 npm run build -- --additive
 npm run compare:lighting -- --paired
 npm run build
 ```
+
+### Choosing a reference
+
+Use the live reference for a quick check. For a more accurate measurement, append `--offline`. The path host submits the scene once, then traces a fresh image with no preview history, upscaling or denoising. A sample count is a finite estimate and bright reflections may retain noise. `--hd` changes the size of both renderers. It preserves the hybrid sampling preset.
+
+| Options | Image size | Path reference | Report directory |
+| --- | --- | --- | --- |
+| Default | 512×288 | 16 frames × 8 samples, 5 bounces, denoised | `out/` |
+| `--hd` | 1280×720 | 32 frames × 8 samples, 5 bounces, denoised | `out/hd/` |
+| `--offline` | 512×288 | 2,048 samples per pixel, 8 bounces | `out/offline/` |
+| `--offline --hd` | 1280×720 | 2,048 samples per pixel, 8 bounces | `out/offline/hd/` |
+
+Choose one replay per run. For example, `npm run compare:lighting -- --offline --lights` writes `out/offline/lights/lighting.html`. The same options work with `--cycle` (subdirectory `playback`), `--tour` (subdirectory `tour`) and the `--paired` setup above. For a single wet-road frame, try `npm run compare:lighting -- --offline --hd rain 0`. High sample counts take substantially longer.
+
+### Temporal history
 
 TRAA uses the two spare channels of the fabric mask for motion vectors. A camera cut, a city light switch or a clock jump of five scene minutes or more discards the previous color for one frame and calls `resetHybridHistory()` before drawing. Continuous playback keeps both histories through midnight. In a separate nine-cut replay at full resolution, only four of 3,981,312 RGB values differed from a control with previous color disabled. Each differed by one level. A 3,622-frame fixed-step run, including warm-up and pause, completed a full day without clearing the lighting history after startup. The static scores do not measure motion trails or frame time. `npm run test:native` exercises walking, day/night cuts and playback separately.
 

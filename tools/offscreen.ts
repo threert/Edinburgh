@@ -8,6 +8,7 @@ import { frame, type CameraPath, type View } from './views.ts'
 export type Resolution = `${number}x${number}`
 interface CaptureOptions {
   name: string
+  directory?: string
   size: Resolution
   frames: number
   diffuseBounces?: number
@@ -21,12 +22,21 @@ interface CaptureOptions {
 const root = join(import.meta.dirname, '..')
 const app = join(root, 'dist')
 const host = join(app, process.platform === 'win32' ? 'threert-hybrid.exe' : 'threert-hybrid')
-const results = join(root, 'out')
 
 // The host resolves assets relative to the entry. A temporary sibling keeps
 // the installed sample.js intact and uses the same renderer and asset table.
 export function capture<Args extends unknown[]>(
-  { name, size, frames, diffuseBounces, renderScale, timeout = 240, view, sequence }: CaptureOptions,
+  {
+    name,
+    directory: results = join(root, 'out'),
+    size,
+    frames,
+    diffuseBounces,
+    renderScale,
+    timeout = 240,
+    view,
+    sequence,
+  }: CaptureOptions,
   hook: (...args: Args) => WalkHooks,
   ...args: Args
 ): string {
@@ -92,7 +102,7 @@ export function capture<Args extends unknown[]>(
         'instances' in entry &&
         typeof entry.instances === 'number' &&
         entry.instances > 0,
-      'No active hardware ray tracing. Check out/' + name + '.log',
+      'No active hardware ray tracing. Check ' + join(results, name + '.log'),
     )
     if (renderScale !== undefined) {
       const [width, height] = size.split('x').map((pixel) => Math.floor(Number(pixel) * renderScale))

@@ -71,7 +71,7 @@ export function captureLights(
   const all = [...Object.values(files.on), ...Object.values(files.off)]
   for (const file of all) rmSync(file, { force: true })
   const log = capture(
-    { name: 'lights/' + name, view, size, frames: hold * 3, sequence: true },
+    { name, directory: out, view, size, frames: hold * 3, sequence: true },
     replay,
     hour,
     hold,
