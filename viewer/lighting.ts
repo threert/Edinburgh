@@ -57,6 +57,8 @@ export function createLighting(
   const fog = new T.FogExp2(haze, 0.0005)
   scene.fog = fog
   const key = new T.DirectionalLight()
+  // The same disk sizes drive native hybrid shadows and the path reference.
+  key.userData.angularDiameter = 0.5357
   key.castShadow = true
   key.shadow.mapSize.setScalar(2048)
   Object.assign(key.shadow.camera, { left: -85, right: 85, bottom: -70, top: 70, far: 320 })
@@ -71,6 +73,7 @@ export function createLighting(
   // and the sun/moon share the three primary hybrid shadow slots.
   function uplight(x: number, y: number, z: number, tx: number, ty: number, tz: number) {
     const light = new T.SpotLight(0xffbc7c, 0, 37, 0.73, 0.84, 2)
+    light.userData.radius = 0.02
     light.position.set(x, y, z)
     light.target.position.set(tx, ty, tz)
     light.castShadow = true
@@ -84,6 +87,7 @@ export function createLighting(
   const south = uplight(-15.7, 315.8, 87.7, -6.5, 325, 96.5)
   const bulbs = lanterns.map(([x, y, z, power, range]) => {
     const light = new T.PointLight(0xffb66b, 0, range, 2)
+    light.userData.radius = 0.02
     light.position.set(x, y, z)
     city.add(light)
     return { light, power }

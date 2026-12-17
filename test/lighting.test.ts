@@ -58,6 +58,8 @@ test('moving the sun and changing emitters preserves the scene and HDR textures'
   assert(key)
   const spots = city.children.filter((l) => l instanceof T.SpotLight)
   const bulbs = city.children.filter((l) => l instanceof T.PointLight)
+  assert.equal(key.userData.angularDiameter, 0.5357)
+  assert([...spots, ...bulbs].every((l) => l.userData.radius === 0.02))
   assert.equal(spots.length, 2)
   assert(bulbs.length > 0 && bulbs.every((l) => l.intensity === 0))
   const day = key.position.clone()
