@@ -136,6 +136,18 @@ test('temporal AA keeps continuous motion across midnight and rejects lighting a
   assert(changed(camera, 17.51))
 })
 
+test('a five-minute scrub cuts history at every minute, including across midnight', () => {
+  const camera = new T.PerspectiveCamera()
+  for (let minute = 0; minute < 1440; minute++) {
+    for (const delta of [-5, -4, 4, 5]) {
+      const changed = trackCuts()
+      changed(camera, minute / 60)
+      const next = ((minute + delta + 1440) % 1440) / 60
+      assert.equal(changed(camera, next), Math.abs(delta) === 5, `${minute} + ${delta}`)
+    }
+  }
+})
+
 test('fixed-step playback captures the requested instants across midnight', () => {
   assert.equal(steps, 3600)
   assert.equal(cycleFrames, steps + 22)
