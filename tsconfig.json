@@ -19,5 +19,5 @@
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["node", "@webgpu/types"]
   },
-  "include": ["viewer/**/*.ts", "tools/**/*.ts", "test/**/*.ts"]
+  "include": ["viewer/**/*.ts", "tools/**/*.ts", "test/**/*.ts", "web/**/*.ts"]
 }

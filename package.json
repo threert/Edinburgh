@@ -15,7 +15,9 @@
     "start": "node tools/native.ts start",
     "test": "npm run typecheck && npm run scene && node --test test/*.test.ts",
     "test:native": "node tools/smoke.ts",
-    "gallery": "node tools/gallery.ts"
+    "gallery": "node tools/gallery.ts",
+    "web": "npm run scene && node tools/web.ts build",
+    "deploy": "npm test && node tools/web.ts deploy"
   },
   "dependencies": {
     "three": "0.187.0"

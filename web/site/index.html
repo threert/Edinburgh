@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdinburghRT · Walk the Royal Mile, ray traced</title>
+<meta name="description" content="Walk the Royal Mile past St Giles’ Cathedral. A Three.js scene of Edinburgh’s Old Town, ray traced by ThreeRT on macOS and Windows, with a WebGPU preview in the browser.">
+<link rel="canonical" href="https://edinburgh.threert.app/">
+<meta name="theme-color" content="#0f1214">
+<meta property="og:site_name" content="EdinburghRT">
+<meta property="og:type" content="website">
+<meta property="og:title" content="EdinburghRT · Walk the Royal Mile, ray traced">
+<meta property="og:description" content="St Giles’ Cathedral and the Royal Mile after the rain: a Three.js scene ray traced by ThreeRT. Play the preview in your browser or open it in ThreeRT.">
+<meta property="og:url" content="https://edinburgh.threert.app/">
+<meta property="og:image" content="https://edinburgh.threert.app/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="St Giles’ Cathedral and the Mercat Cross seen from the wet cobbles of the Royal Mile">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@ThreeRT3D">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="/media/royal-mile.webp" imagesrcset="/media/royal-mile-1440.webp 1440w, /media/royal-mile.webp 2880w" imagesizes="100vw" fetchpriority="high">
+<style>
+  :root {
+    /* Wet slate and sandstone; one lamp colour. The ThreeRT ray gradient marks only what ThreeRT traces. */
+    --ink: #0f1214;
+    --ink-2: #161b1e;
+    --ink-3: #1e2528;
+    --line: rgba(242, 236, 225, .11);
+    --line-2: rgba(242, 236, 225, .22);
+    --stone: #f2ece1;
+    --stone-2: #c8c3b8;
+    --mute: #8e9794;
+    --lamp: #eab977;
+    --ray: linear-gradient(100deg, #ff6a13 0%, #ffb454 52%, #ffebc4 100%);
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --wrap: 1240px;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth }
+  body { margin: 0; background: var(--ink); color: var(--stone); font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased }
+  img { display: block; max-width: 100%; height: auto }
+  a { color: inherit }
+  p { margin: 0 }
+  h1, h2, h3 { margin: 0; font-weight: 400 }
+  ::selection { background: var(--lamp); color: var(--ink) }
+  a:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; border-radius: 4px }
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 32px }
+  .eyebrow { font: 500 12px/1.4 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--lamp) }
+  .mark { display: block; flex: none; width: 18px; height: 18px }
+
+  /* Top bar */
+  .top .wrap { display: flex; align-items: center; gap: 28px; height: 64px }
+  .top .word { font: 400 21px/1 var(--serif); letter-spacing: -.02em; text-decoration: none }
+  .top nav { display: flex; gap: 26px; margin-left: auto; font-size: 14.5px; color: var(--stone-2) }
+  .top nav a { text-decoration: none; transition: color .2s }
+  .top nav a:hover { color: var(--stone) }
+
+  /* Hero: the title and the two ways in, then the street */
+  .hero { padding: 56px 0 0 }
+  .hero .grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: end; padding-bottom: 44px }
+  .hero h1 { margin-top: 18px; font: 400 clamp(60px, 6.9vw, 100px)/.9 var(--serif); letter-spacing: -.045em }
+  .lede { font-size: clamp(17px, 1.4vw, 19.5px); line-height: 1.55; color: var(--stone-2); max-width: 44ch }
+  .lede b { color: var(--stone); font-weight: 500 }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px }
+  .btn { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid transparent;
+    font: 500 15.5px/1 var(--sans); text-decoration: none; white-space: nowrap; transition: transform .2s, background .2s, border-color .2s }
+  .btn:hover { transform: translateY(-1px) }
+  .btn.solid { background: var(--stone); color: var(--ink) }
+  .btn.solid:hover { background: #fff }
+  .btn.rt { border-color: var(--line-2); color: var(--stone); background: rgba(15, 18, 20, .5); position: relative }
+  .btn.rt:hover { border-color: rgba(255, 180, 84, .55) }
+  .btn .mark { width: 20px; height: 20px }
+  .fine { margin-top: 18px; font: 400 13px/1.6 var(--mono); color: var(--mute) }
+  .fine a { color: var(--stone-2); text-underline-offset: 3px; text-decoration-color: var(--line-2) }
+  .fine a:hover { color: var(--stone) }
+  .note { display: none; margin-top: 16px; padding: 10px 14px; border-left: 2px solid var(--lamp); background: var(--ink-2); font-size: 14px; color: var(--stone-2); max-width: 46ch }
+  .missed .note.miss, .no-webgpu .note.gpu { display: block }
+  .note a { color: var(--lamp) }
+  @media (hover: none) and (pointer: coarse) { .note.phone { display: block } .no-webgpu .note.phone { display: none } }
+  .street { position: relative; margin: 0 }
+  .street img { width: 100%; aspect-ratio: 2.25; object-fit: cover; object-position: 30% 50% }
+  .street figcaption { position: absolute; right: 32px; bottom: 18px; padding: 6px 11px; background: rgba(15, 18, 20, .72); font: 400 12px/1.4 var(--mono); color: var(--stone-2);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px) }
+  .street figcaption b { font-weight: 500; background: var(--ray); -webkit-background-clip: text; background-clip: text; color: transparent }
+
+  section { padding: 112px 0 0 }
+  .head { display: flex; align-items: end; justify-content: space-between; gap: 40px; margin-bottom: 34px }
+  h2 { font: 400 clamp(38px, 4.2vw, 58px)/1 var(--serif); letter-spacing: -.035em }
+  .head p { color: var(--stone-2); max-width: 46ch }
+
+  /* Street views */
+  .views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+  .views a { position: relative; display: block; overflow: hidden; background: var(--ink-2); text-decoration: none }
+  .views img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform .8s cubic-bezier(.2, .7, .1, 1) }
+  .views a:hover img { transform: scale(1.025) }
+  .views span { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 20px 16px; background: linear-gradient(0deg, rgba(15, 18, 20, .88), rgba(15, 18, 20, 0));
+    font-size: 14px; color: var(--stone-2) }
+  .views b { display: block; font: 400 24px/1.15 var(--serif); letter-spacing: -.02em; color: var(--stone) }
+
+  /* Two renderers */
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+  .card { display: flex; flex-direction: column; padding: 30px 30px 28px; border: 1px solid var(--line); background: var(--ink-2) }
+  .card.rt { border-color: rgba(255, 180, 84, .28); background: linear-gradient(180deg, rgba(255, 140, 50, .07), rgba(255, 140, 50, 0) 60%), var(--ink-2) }
+  .card h3 { display: flex; align-items: center; gap: 10px; font: 400 30px/1.1 var(--serif); letter-spacing: -.025em }
+  .card h3 .mark { width: 24px; height: 24px }
+  .card .what { margin-top: 6px; font: 500 12px/1.5 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mute) }
+  .card.rt .what { color: var(--lamp) }
+  .card p { margin-top: 18px; color: var(--stone-2) }
+  .card ul { margin: 18px 0 0; padding: 0; list-style: none; font: 400 13px/1.6 var(--mono); color: var(--mute) }
+  .card li + li { margin-top: 4px }
+  .card .cta { margin-top: auto; padding-top: 26px }
+  .card .btn { height: 42px; padding: 0 18px; font-size: 14.5px }
+
+  /* Controls */
+  table { width: 100%; border-collapse: collapse; font-size: 15px }
+  th, td { padding: 13px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
+  th { width: 36%; padding-right: 24px; font-weight: 400; color: var(--stone) }
+  td { color: var(--stone-2) }
+  kbd { display: inline-block; min-width: 1.9em; padding: 1px 6px; border: 1px solid var(--line-2); border-bottom-width: 2px; border-radius: 5px; font: 500 12.5px/1.5 var(--mono); text-align: center; color: var(--stone) }
+  .tip { margin-top: 18px; color: var(--mute); font-size: 14.5px }
+
+  /* Credits */
+  .credits { columns: 2; column-gap: 56px; font-size: 14.5px; color: var(--stone-2) }
+  .credits p { break-inside: avoid; margin-bottom: 16px }
+  .credits b { color: var(--stone); font-weight: 500 }
+  .credits a { text-underline-offset: 3px; text-decoration-color: var(--line-2) }
+  .credits a:hover { text-decoration-color: var(--stone-2) }
+
+  footer { margin-top: 112px; border-top: 1px solid var(--line) }
+  footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-top: 28px; padding-bottom: 40px; font-size: 14px; color: var(--mute) }
+  footer a { color: var(--stone-2); text-decoration: none }
+  footer a:hover { color: var(--stone) }
+  footer .on { display: inline-flex; align-items: center; gap: 8px }
+  footer .end { margin-left: auto }
+
+  @media (max-width: 960px) {
+    .hero .grid { grid-template-columns: minmax(0, 1fr); gap: 26px }
+    .two { grid-template-columns: minmax(0, 1fr) }
+    .credits { columns: 1 }
+    .head { display: block } .head p { margin-top: 14px }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 20px }
+    .top nav a:not(.gh) { display: none }
+    .hero { padding-top: 28px }
+    .btn { height: 46px; padding: 0 19px; font-size: 15px }
+    .cta .btn { flex: 1 1 auto; justify-content: center }
+    .street img { aspect-ratio: 4 / 3; object-position: 26% 50% }
+    .street figcaption { position: static; padding: 10px 20px 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none }
+    section { padding-top: 80px }
+    .views { grid-template-columns: minmax(0, 1fr) }
+    .card { padding: 24px 22px }
+    th { width: 44%; padding-right: 14px }
+    footer { margin-top: 80px }
+    footer .end { margin-left: 0 }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } .btn, .views img { transition: none } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="ray" x1="12.33" y1="32" x2="32" y2="13.07" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF6A13"/><stop offset=".5" stop-color="#FFB454"/><stop offset="1" stop-color="#FFEBC4"/></linearGradient>
+    <symbol id="threert" viewBox="0 0 64 64"><path d="M18.89 58.5 L5.77 5.5 L58.23 20.64 Z" fill="none" stroke="currentColor" stroke-width="5.2" stroke-linejoin="round"/><path d="M12.33 32 L32 13.07 L38.56 39.57 Z" fill="url(#ray)" stroke="url(#ray)" stroke-width="4.4" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="word" href="/">EdinburghRT</a>
+    <nav aria-label="Sections">
+      <a href="#views">Views</a>
+      <a href="#rendering">Rendering</a>
+      <a href="#controls">Controls</a>
+      <a href="#credits">Credits</a>
+      <a class="gh" href="https://github.com/threert/EdinburghRT">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap grid">
+      <div>
+        <p class="eyebrow">Royal Mile · Edinburgh</p>
+        <h1>EdinburghRT</h1>
+      </div>
+      <div>
+        <p class="lede">Walk the Royal Mile after the rain, from the Mercat Cross past St Giles’ Cathedral to the arcade across the street. <b>3.95 million triangles of Old Town stone</b> in a Three.js scene, ray traced on your GPU by ThreeRT.</p>
+        <div class="cta">
+          <a class="btn solid" href="/play/">Play in your browser</a>
+          <a class="btn rt" href="threert://github.com/threert/EdinburghRT"><svg class="mark" aria-hidden="true"><use href="#threert"/></svg>Open in ThreeRT</a>
+        </div>
+        <p class="fine">Browser preview: WebGPU, no ray tracing, about 190 MB.<br>Don’t have it? <a href="https://threert.dev/download/">Download ThreeRT for macOS or Windows</a></p>
+        <p class="note phone">The browser preview needs a desktop browser with WebGPU and a keyboard.</p>
+        <p class="note gpu">This browser has no WebGPU, so the preview will not start here. Try Chrome or Edge on a desktop, or open it in ThreeRT.</p>
+        <p class="note miss">ThreeRT didn’t open? <a href="https://threert.dev/download/">Download it for macOS or Windows</a>, then try again.</p>
+      </div>
+    </div>
+    <figure class="street">
+      <picture>
+        <img src="/media/royal-mile.webp" srcset="/media/royal-mile-1440.webp 1440w, /media/royal-mile.webp 2880w" sizes="100vw" width="2880" height="1280" fetchpriority="high"
+          alt="St Giles’ Cathedral and the Mercat Cross seen from the wet cobbles of the Royal Mile">
+      </picture>
+      <figcaption><b>Ray traced in ThreeRT</b> · St Giles’ Cathedral and the Mercat Cross</figcaption>
+    </figure>
+  </div>
+
+  <section id="views">
+    <div class="wrap">
+      <div class="head">
+        <h2>Street views</h2>
+        <p>Captured in ThreeRT with hardware ray tracing. Press <kbd>5</kbd> for the carved doorway and <kbd>7</kbd> for the arcade.</p>
+      </div>
+      <div class="views">
+        <a href="/media/rain.webp"><img src="/media/rain.webp" width="1920" height="1080" loading="lazy" alt="A pink umbrella beside the rain-darkened paving"><span><b>After the rain</b>Royal Mile</span></a>
+        <a href="/media/crown.webp"><img src="/media/crown.webp" width="1920" height="1080" loading="lazy" alt="Stone buttresses and the crown steeple against a cloudy sky"><span><b>The crown steeple</b>St Giles’ Cathedral</span></a>
+        <a href="/media/entrance.webp"><img src="/media/entrance.webp" width="1920" height="1080" loading="lazy" alt="Carved stonework and two lanterns framing the cathedral doorway"><span><b>Carved stone</b>Cathedral doorway</span></a>
+        <a href="/media/arcade.webp"><img src="/media/arcade.webp" width="1920" height="1080" loading="lazy" alt="Warm lamps beneath the sandstone arcade"><span><b>Under the arches</b>Sandstone arcade</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="rendering">
+    <div class="wrap">
+      <div class="head">
+        <h2>One scene, two renderers</h2>
+        <p>The same Three.js code draws the street in both. Only ThreeRT traces rays.</p>
+      </div>
+      <div class="two">
+        <div class="card">
+          <h3>In your browser</h3>
+          <p class="what">Preview · Three.js WebGPU</p>
+          <p>Three.js rasterises the street with WebGPU. A shadow map for the sun and an environment map for the sky stand in for traced light. No ray tracing.</p>
+          <ul>
+            <li>A desktop browser with WebGPU, such as Chrome or Edge</li>
+            <li>About 190 MB to download, 580 MB once decoded</li>
+          </ul>
+          <div class="cta"><a class="btn solid" href="/play/">Play in your browser</a></div>
+        </div>
+        <div class="card rt">
+          <h3><svg class="mark" aria-hidden="true"><use href="#threert"/></svg>In ThreeRT</h3>
+          <p class="what">Full version · hardware ray tracing</p>
+          <p>ThreeRT runs the same Three.js scene natively and traces shadows, reflections and indirect light on the GPU’s ray-tracing hardware.</p>
+          <ul>
+            <li>macOS 14 or later on Apple silicon; hardware ray tracing on M3 and later</li>
+            <li>Windows 10 or 11, x64, a DirectX 12 GPU with ray tracing</li>
+          </ul>
+          <div class="cta">
+            <a class="btn solid" href="threert://github.com/threert/EdinburghRT"><svg class="mark" aria-hidden="true"><use href="#threert"/></svg>Open in ThreeRT</a>
+            <a class="btn rt" href="https://threert.dev/download/">Get ThreeRT</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="controls">
+    <div class="wrap">
+      <div class="head"><h2>Controls</h2></div>
+      <table>
+        <tr><th><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> · <kbd>Shift</kbd></th><td>Walk · hold to move faster</td></tr>
+        <tr><th>Mouse drag · Arrow keys</th><td>Look around. Click to lock the pointer where supported.</td></tr>
+        <tr><th><kbd>1</kbd> – <kbd>7</kbd></th><td>Jump to seven street-level viewpoints</td></tr>
+        <tr><th><kbd>F</kbd> · <kbd>E</kbd> / <kbd>Q</kbd></th><td>Toggle flight · climb / descend</td></tr>
+        <tr><th><kbd>C</kbd></th><td>Toggle obstacle collisions</td></tr>
+        <tr><th><kbd>R</kbd> · <kbd>Home</kbd></th><td>Return to the start</td></tr>
+        <tr><th><kbd>F6</kbd></th><td>Toggle ray tracing in the native viewer</td></tr>
+        <tr><th><kbd>Esc</kbd></th><td>Release a locked pointer</td></tr>
+      </table>
+      <p class="tip">Your feet follow the paving, but railings and walls do not block your path. People are static, and you may see gaps inside buildings or beyond the modelled streets. Press <kbd>R</kbd> to return.</p>
+    </div>
+  </section>
+
+  <section id="credits">
+    <div class="wrap">
+      <div class="head"><h2>Credits</h2></div>
+      <div class="credits">
+        <p>The street and architectural models are adapted from <a href="https://github.com/w1379/Edinburgh-Through-the-Lens"><b>Edinburgh Through the Lens</b></a> by <b>w1379</b> (<a href="https://github.com/w1379/Edinburgh-Through-the-Lens/tree/1bc516634d71f6487d7174be3d831fadf5babc07">revision 1bc5166</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. This adaptation changes the scene extent, materials, lighting, navigation and camera placement. Upstream code and documentation carry the <a href="https://github.com/threert/EdinburghRT/blob/main/notices/Edinburgh-MIT.txt">MIT notice</a>; see the <a href="https://github.com/w1379/Edinburgh-Through-the-Lens/blob/1bc516634d71f6487d7174be3d831fadf5babc07/THIRD_PARTY.md">original credits</a>.</p>
+        <p>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</p>
+        <p><a href="https://remotesensingdata.gov.scot/about">Scottish Public Sector LiDAR</a>, NT27SE, Phase 5, 0.5 m. Contains Scottish Government data © Crown copyright. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>.</p>
+        <p><a href="https://cdn.proj.org/uk_os_README.txt">OSTN15 via PROJ</a>. Contains OS data © Crown copyright and database right. © Copyright and database rights Ordnance Survey Limited 2016. All rights reserved. <a href="https://github.com/threert/EdinburghRT/blob/main/notices/OSTN15-BSD-2-Clause.txt">BSD 2-Clause notice</a>.</p>
+        <p><a href="https://polyhaven.com/license">Poly Haven</a> provides the original texture scans and skies under CC0 (<a href="https://github.com/threert/EdinburghRT/blob/main/notices/materials.json">material manifest</a>). The upstream lettering uses fonts under the SIL Open Font License (<a href="https://github.com/threert/EdinburghRT/tree/main/notices/fonts">notices</a>).</p>
+        <p>Rendered with <a href="https://github.com/meshy-dev/ThreeRT">ThreeRT</a> by Meshy LLC and <a href="https://github.com/mrdoob/three.js">Three.js</a> by the three.js authors, both MIT.</p>
+        <p>These credits identify the sources and do not imply endorsement. <a href="https://github.com/threert/EdinburghRT/blob/main/notices/README.md">Full credits and notices</a>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="https://github.com/threert/EdinburghRT">Source on GitHub</a>
+    <a href="https://threert.dev/" class="on"><svg class="mark" aria-hidden="true"><use href="#threert"/></svg>Built with ThreeRT</a>
+    <a href="https://threert.app/">More on threert.app</a>
+    <span class="end">Scene: Edinburgh Through the Lens by w1379, CC BY 4.0</span>
+  </div>
+</footer>
+
+<script>
+  // No WebGPU: say so beside the Play button.
+  if (!('gpu' in navigator)) document.documentElement.classList.add('no-webgpu')
+  // "Open in ThreeRT" leaves the page when the client is installed. Still here a moment later: nothing opened it.
+  for (const link of document.querySelectorAll('a[href^="threert:"]')) {
+    link.addEventListener('click', () => {
+      let left = false
+      const away = () => (left = true)
+      addEventListener('blur', away, { once: true })
+      document.addEventListener('visibilitychange', away, { once: true })
+      setTimeout(() => {
+        removeEventListener('blur', away)
+        document.removeEventListener('visibilitychange', away)
+        if (!left && document.hasFocus()) document.documentElement.classList.add('missed')
+      }, 1600)
+    })
+  }
+</script>
+</body>
+</html>
