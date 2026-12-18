@@ -86,17 +86,17 @@ npm run dev
 
 ## 原生混合光追
 
-已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64/webgpu/HYBRID.md)。
+已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/4ca3b94b4853cd2f66672ee9b1ec83432eb2597b/webgpu/HYBRID.md)。
 
-在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64)构建。
+在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/4ca3b94b4853cd2f66672ee9b1ec83432eb2597b)构建。
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
 git -C ../ThreeRT fetch origin pull/424/head pull/427/head pull/428/head pull/432/head
-git -C ../ThreeRT checkout --detach e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64
+git -C ../ThreeRT checkout --detach 4ca3b94b4853cd2f66672ee9b1ec83432eb2597b
 git -C ../ThreeRT merge --no-edit 2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a
 git -C ../ThreeRT merge --no-edit 9d89e20afc1ffe50980a11de59c084c785667665
-git -C ../ThreeRT merge --no-edit fb13696d0f6c881cacb1c3a496c97f31b33ac427
+git -C ../ThreeRT merge --no-edit 0b97e24966e1526314c6ffd20c740d30ad0e20cc
 npm --prefix ../ThreeRT ci
 npm run build
 npm start

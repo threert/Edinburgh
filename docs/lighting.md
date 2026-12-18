@@ -1,6 +1,6 @@
 # Hybrid lighting against the path tracer
 
-Across nine matched 512×288 views, the traced lighting preset reduced mean absolute RGB error by **64.2%**, from **9.16 to 3.28** levels per channel. Mean block SSIM rose from **0.7411 to 0.9039**. Both measures improved in all nine views. The reference uses offline path tracing at 2,048 samples per pixel. The wet street at noon has the largest remaining error. Fine edges are softer in Hybrid and the reflected sky spreads differently across the stones.
+Across nine matched 512×288 views, the traced lighting preset reduced mean absolute RGB error by **64.6%**, from **9.16 to 3.24** levels per channel. Mean block SSIM rose from **0.7411 to 0.9078**. Both measures improved in all nine views. The reference uses offline path tracing at 2,048 samples per pixel. The wet street at noon has the largest remaining error. Fine edges are softer in Hybrid and the reflected sky spreads differently across the stones.
 
 | Additive sky | Traced sky, two segments | Offline path tracing, 8 bounces |
 |:---:|:---:|:---:|
@@ -19,37 +19,39 @@ Each renderer draws the same 3,950,000 triangles with the same [materials](../vi
 
 | Camera | Time | Additive MAE | Traced MAE | Traced RMSE | Traced SSIM |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| royal-mile | 12:00 | 9.33 | 3.31 | 5.96 | 0.9176 |
-| royal-mile | 17:30 | 8.18 | 3.35 | 7.04 | 0.9223 |
-| royal-mile | 00:00 | 5.60 | 3.29 | 6.79 | 0.9232 |
-| arcade | 00:00 | 5.73 | 2.42 | 5.18 | 0.9485 |
-| entrance | 00:00 | 5.11 | 2.88 | 6.28 | 0.9395 |
-| entrance | 12:00 | 13.40 | 2.75 | 4.74 | 0.9067 |
-| arcade | 12:00 | 12.22 | 1.67 | 3.69 | 0.9517 |
-| rain | 12:00 | 14.44 | 5.07 | 8.45 | 0.7975 |
-| rain | 00:00 | 8.40 | 4.80 | 9.53 | 0.8278 |
-| **Mean** | | **9.16** | **3.28** | **6.41** | **0.9039** |
+| royal-mile | 12:00 | 9.33 | 3.25 | 5.87 | 0.9202 |
+| royal-mile | 17:30 | 8.18 | 3.32 | 7.01 | 0.9244 |
+| royal-mile | 00:00 | 5.60 | 3.28 | 6.79 | 0.9238 |
+| arcade | 00:00 | 5.73 | 2.43 | 5.20 | 0.9491 |
+| entrance | 00:00 | 5.11 | 2.86 | 6.23 | 0.9407 |
+| entrance | 12:00 | 13.40 | 2.67 | 4.60 | 0.9132 |
+| arcade | 12:00 | 12.22 | 1.67 | 3.68 | 0.9523 |
+| rain | 12:00 | 14.44 | 4.91 | 8.27 | 0.8110 |
+| rain | 00:00 | 8.40 | 4.74 | 9.37 | 0.8358 |
+| **Mean** | | **9.16** | **3.24** | **6.34** | **0.9078** |
 
 With the [previous reflection weights](https://github.com/meshy-dev/ThreeRT/commit/b05abd4fb8f8d6670f5b05eca5d8f713599800ce), the traced preset averaged 3.89 MAE. [Material-dependent Fresnel weights](https://github.com/meshy-dev/ThreeRT/commit/4a9278b3ba847656b67302da6bc32cbdb23b79ed) brought that to 3.35. [More precise depth](https://github.com/meshy-dev/ThreeRT/pull/432) further reduced MAE and improved SSIM in every view. The wet paving improved most, from 5.27 to 5.07 at noon and 4.98 to 4.80 at midnight.
 
-Rescoring the same 18 Hybrid images against the live path renderer (five bounces, 16 frames × eight samples, denoised) gives 9.05 and 3.83 MAE with 0.7511 and 0.9018 SSIM. The earlier weights scored 3.48 MAE against this live reference. The two path modes disagree most on reflections. The offline reference has more samples, more bounces and no reconstruction filter.
+[Interleaving ray samples](https://github.com/meshy-dev/ThreeRT/commit/4ca3b94b4853cd2f66672ee9b1ec83432eb2597b) puts a sample in every row and column of each complete 4×4 tile on every frame. Each pixel is still sampled once per four frames. With all other settings fixed, this brought the mean at frame 13 from 3.28 to 3.24. In a separate 32-frame hold at each of the nine views, mean frame-to-frame RGB change after frame 13 fell from 0.398 to 0.380. The ray count stayed fixed.
+
+Rescoring the same 18 Hybrid images against the live path renderer (five bounces, 16 frames × eight samples, denoised) gives 9.05 and 3.79 MAE with 0.7511 and 0.9040 SSIM. The earlier weights scored 3.48 MAE against this live reference. The two path modes disagree most on reflections. The offline reference has more samples, more bounces and no reconstruction filter.
 
 ## Native 720p
 
-At 1280×720, across the same nine views, mean RGB error fell **68.4%** from **8.70 to 2.75** and mean SSIM rose from **0.7516 to 0.9181**. Both measures improved in all nine. Hybrid used a 640×360 ray grid and 13 frames. The path tracer rendered each view at native 720p with 2,048 samples per pixel and up to eight bounces.
+At 1280×720, across the same nine views, mean RGB error fell **68.8%** from **8.70 to 2.72** and mean SSIM rose from **0.7516 to 0.9213**. Both measures improved in all nine. Hybrid used a 640×360 ray grid and 13 frames. The path tracer rendered each view at native 720p with 2,048 samples per pixel and up to eight bounces.
 
 | Camera | Time | Additive MAE | Traced MAE | Traced RMSE | Traced SSIM |
 | --- | --- | ---: | ---: | ---: | ---: |
-| royal-mile | 12:00 | 8.92 | 2.79 | 5.66 | 0.9174 |
-| royal-mile | 17:30 | 7.66 | 2.68 | 6.01 | 0.9284 |
-| royal-mile | 00:00 | 5.23 | 2.77 | 5.72 | 0.9324 |
-| arcade | 00:00 | 5.42 | 2.00 | 4.26 | 0.9602 |
-| entrance | 00:00 | 4.57 | 2.24 | 5.14 | 0.9590 |
-| entrance | 12:00 | 12.65 | 2.20 | 3.91 | 0.9342 |
-| arcade | 12:00 | 11.88 | 1.35 | 2.92 | 0.9653 |
-| rain | 12:00 | 14.08 | 4.61 | 8.20 | 0.8156 |
-| rain | 00:00 | 7.88 | 4.09 | 7.92 | 0.8502 |
-| **Mean** | | **8.70** | **2.75** | **5.53** | **0.9181** |
+| royal-mile | 12:00 | 8.92 | 2.77 | 5.61 | 0.9197 |
+| royal-mile | 17:30 | 7.66 | 2.65 | 5.95 | 0.9306 |
+| royal-mile | 00:00 | 5.23 | 2.77 | 5.73 | 0.9333 |
+| arcade | 00:00 | 5.42 | 1.99 | 4.25 | 0.9605 |
+| entrance | 00:00 | 4.57 | 2.23 | 5.13 | 0.9596 |
+| entrance | 12:00 | 12.65 | 2.17 | 3.84 | 0.9370 |
+| arcade | 12:00 | 11.88 | 1.35 | 2.95 | 0.9648 |
+| rain | 12:00 | 14.08 | 4.48 | 8.03 | 0.8307 |
+| rain | 00:00 | 7.88 | 4.04 | 7.81 | 0.8557 |
+| **Mean** | | **8.70** | **2.72** | **5.48** | **0.9213** |
 
 Add `--hd` to the [paired comparison](#reproduce) to write `out/offline/hd/lighting.html`. The report embeds all 27 PNGs. The two resolutions have different pixel footprints, so compare presets within a resolution.
 
@@ -57,10 +59,10 @@ Add `--hd` to the [paired comparison](#reproduce) to write `out/offline/hd/light
 
 The [README build commands](../README.md#native-hybrid-ray-tracing) combine these four changes in a fresh, detached SDK checkout.
 
-- [#424](https://github.com/meshy-dev/ThreeRT/pull/424) at [e2dff9b](https://github.com/meshy-dev/ThreeRT/commit/e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64) implements traced sky visibility, diffuse transport, glossy reflections and lighting cut detection.
+- [#424](https://github.com/meshy-dev/ThreeRT/pull/424) at [4ca3b94](https://github.com/meshy-dev/ThreeRT/commit/4ca3b94b4853cd2f66672ee9b1ec83432eb2597b) implements traced sky visibility, diffuse transport, glossy reflections and lighting cut detection.
 - [#427](https://github.com/meshy-dev/ThreeRT/pull/427) at [2dc8fa8](https://github.com/meshy-dev/ThreeRT/commit/2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a) loads the clock styles and updates the controls in the packaged viewer.
 - [#428](https://github.com/meshy-dev/ThreeRT/pull/428) at [9d89e20](https://github.com/meshy-dev/ThreeRT/commit/9d89e20afc1ffe50980a11de59c084c785667665) speeds up mesh preparation.
-- [#432](https://github.com/meshy-dev/ThreeRT/pull/432) at [fb13696](https://github.com/meshy-dev/ThreeRT/commit/fb13696d0f6c881cacb1c3a496c97f31b33ac427) reconstructs ray origins from reversed depth for large perspective scenes.
+- [#432](https://github.com/meshy-dev/ThreeRT/pull/432) at [0b97e24](https://github.com/meshy-dev/ThreeRT/commit/0b97e24966e1526314c6ffd20c740d30ad0e20cc) reconstructs ray origins from reversed depth for large perspective scenes.
 
 The static city uses precomputed bounding spheres. With those bounds already cached, three runs of the same executable at 512×288 gave a median first-frame CPU time of 16.08 s with JS triangle packing and 0.87 s with native packing. All 27 comparison PNGs matched byte for byte. This measures the first frame after loading assets. It excludes steady-state frame rate.
 
@@ -109,20 +111,20 @@ TRAA uses the two spare channels of the fabric mask for motion vectors. A camera
 
 ## Continuous daylight comparison
 
-This daylight table uses earlier reflection weights and a live, denoised reference with five bounces. The lamp switches and moving camera use the same offline reference settings as the static comparison.
+The daylight, lamp and walk replays use the same offline path settings as the static comparison.
 
-Run `npm run compare:lighting -- --cycle` with the default traced build. One hybrid process plays the full day on the Royal Mile. At each observation the camera stays fixed and the clock keeps running. The path renderer then traces the same 12 instants individually. Open `out/playback/lighting.html` to compare them, or append a camera name such as `rain` to the command to repeat the experiment there.
+Run `npm run compare:lighting -- --offline --cycle` with the default traced build. One hybrid process plays the full day on the Royal Mile. At each observation the camera stays fixed and the clock keeps running. The path renderer then traces the same 12 instants individually. Open `out/offline/playback/lighting.html` to compare them, or append a camera name such as `rain` to the command to repeat the experiment there.
 
-The Royal Mile averaged **3.48 MAE** and **0.9140 SSIM**. This test includes the response to changing light. It samples individual frames and cannot measure all flicker or motion trails.
+With [the grid before interleaving](https://github.com/meshy-dev/ThreeRT/commit/e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64), the Royal Mile averaged **3.06 MAE** and **0.9185 SSIM** over 12 instants in 3,622 uninterrupted frames. The earlier reflection and depth settings averaged 3.89 MAE against these same path images. These isolated instants do not measure flicker. See [frame-to-frame changes](#frame-to-frame-changes) for consecutive samples.
 
 | Time | MAE | SSIM | Time | MAE | SSIM |
 | --- | ---: | ---: | --- | ---: | ---: |
-| 05:30 | 3.43 | 0.9046 | 17:30 | 4.27 | 0.9200 |
-| 06:00 | 3.09 | 0.9166 | 18:00 | 3.31 | 0.9172 |
-| 06:30 | 2.83 | 0.9239 | 18:30 | 3.40 | 0.9103 |
-| 08:00 | 3.06 | 0.9183 | 20:00 | 3.62 | 0.9039 |
-| 12:00 | 3.39 | 0.9235 | 00:00 | 3.96 | 0.9064 |
-| 16:00 | 3.77 | 0.9199 | 05:00 | 3.59 | 0.9038 |
+| 05:30 | 2.85 | 0.9168 | 17:30 | 3.66 | 0.9177 |
+| 06:00 | 2.74 | 0.9210 | 18:00 | 2.81 | 0.9229 |
+| 06:30 | 2.77 | 0.9210 | 18:30 | 2.71 | 0.9258 |
+| 08:00 | 3.12 | 0.9082 | 20:00 | 2.92 | 0.9225 |
+| 12:00 | 3.29 | 0.9161 | 00:00 | 3.25 | 0.9219 |
+| 16:00 | 3.70 | 0.9089 | 05:00 | 2.94 | 0.9187 |
 
 ## Switching city lights
 
@@ -134,7 +136,7 @@ Press **L** to toggle the street lamps, cathedral floodlights and window emissio
 
 Run `npm run compare:lighting -- --offline --lights` and open `out/offline/lights/lighting.html`. Each of four cameras stays fixed for 39 frames. After 13 frames on automatic, the [replay](../tools/city-lights.ts) presses **L** twice, 13 frames apart, while checking the clock, lighting history and geometry. The Royal Mile uses 17:30. The entrance, arcade and wet paving use midnight.
 
-Across eight switches, the first frame averages **3.85 MAE** and **0.8677 SSIM**. Frame 13 averages **2.78 MAE** and **0.9190 SSIM**. Each state uses a fresh 2,048-sample reference. Choose **RGB error ×4** to see where reflections on the wet paving still differ after accumulation.
+Across eight switches, the first frame averages **3.73 MAE** and **0.8788 SSIM**. Frame 13 averages **2.75 MAE** and **0.9223 SSIM**. Each state uses a fresh 2,048-sample reference. Choose **RGB error ×4** to see where reflections on the wet paving still differ after accumulation.
 
 ## First frame after a cut
 
@@ -148,15 +150,15 @@ Run `npm run compare:lighting -- --offline --tour` with the traced build and ope
 
 At full resolution the [temporal resolve](../viewer/motion.ts) reprojects moving pixels with five Catmull–Rom samples. Stationary pixels use a single sample. After warm-up the resolve uses Three.js r187’s jitter, depth rejection and neighborhood clipping. The scaled viewer continues to use TAAU.
 
-Across the 15 observations at 512×288, Hybrid averaged **3.31 MAE** and **0.9072 SSIM** against the 2,048-sample offline path tracer. Before updating reflection weights and depth precision, the same moving shots averaged **3.64 MAE** and **0.9011 SSIM**.
+Across the 15 observations at 512×288, Hybrid averaged **3.30 MAE** and **0.9088 SSIM** against the 2,048-sample offline path tracer. Before updating reflection weights and depth precision, the same moving shots averaged **3.64 MAE** and **0.9011 SSIM**.
 
 | Camera | Observation times | Earlier MAE | Current MAE | Current SSIM |
 | --- | --- | ---: | ---: | ---: |
-| entrance | 05:42, 06:06, 06:30 | 2.74 | 2.73 | 0.9237 |
-| crown | 12:12, 12:36, 13:00 | 2.81 | 2.80 | 0.9393 |
-| royal-mile | 17:42, 18:06, 18:30 | 4.27 | 3.35 | 0.9068 |
-| arcade | 00:12, 00:36, 01:00 | 2.76 | 2.62 | 0.9398 |
-| rain | 01:24, 01:48, 02:12 | 5.62 | 5.06 | 0.8263 |
+| entrance | 05:42, 06:06, 06:30 | 2.74 | 2.70 | 0.9258 |
+| crown | 12:12, 12:36, 13:00 | 2.81 | 2.80 | 0.9395 |
+| royal-mile | 17:42, 18:06, 18:30 | 4.27 | 3.32 | 0.9101 |
+| arcade | 00:12, 00:36, 01:00 | 2.76 | 2.62 | 0.9392 |
+| rain | 01:24, 01:48, 02:12 | 5.62 | 5.05 | 0.8297 |
 
 An earlier test isolated the change from [bilinear history](https://github.com/threert/EdinburghRT/commit/024781171bcb6e4750e74197f8b67ca02b82cc3c) to the five-tap resolve using the live, denoised reference. The five shots improved from 3.59 to 3.46 MAE at 512×288 and from 3.19 to 3.08 at 960×540.
 

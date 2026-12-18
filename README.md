@@ -86,17 +86,17 @@ All scene assets are in this repository. The first run restores seven Brotli-com
 
 ## Native hybrid ray tracing
 
-The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64/webgpu/HYBRID.md) for the platform requirements.
+The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/4ca3b94b4853cd2f66672ee9b1ec83432eb2597b/webgpu/HYBRID.md) for the platform requirements.
 
-From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64).
+From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/4ca3b94b4853cd2f66672ee9b1ec83432eb2597b).
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
 git -C ../ThreeRT fetch origin pull/424/head pull/427/head pull/428/head pull/432/head
-git -C ../ThreeRT checkout --detach e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64
+git -C ../ThreeRT checkout --detach 4ca3b94b4853cd2f66672ee9b1ec83432eb2597b
 git -C ../ThreeRT merge --no-edit 2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a
 git -C ../ThreeRT merge --no-edit 9d89e20afc1ffe50980a11de59c084c785667665
-git -C ../ThreeRT merge --no-edit fb13696d0f6c881cacb1c3a496c97f31b33ac427
+git -C ../ThreeRT merge --no-edit 0b97e24966e1526314c6ffd20c740d30ad0e20cc
 npm --prefix ../ThreeRT ci
 npm run build
 npm start
