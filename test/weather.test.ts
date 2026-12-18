@@ -97,6 +97,8 @@ test('links recall a viewpoint, forecast and display language', () => {
   assert.equal(entry.viewpoint, 6)
   assert.equal(entry.scene.weather, 'rain')
   assert.equal(entry.language, 'zh')
+  assert.equal(startView('?scene=rain&view=8').viewpoint, 7)
+  assert.equal(startView('?scene=snow&view=9').viewpoint, 8)
   assert.deepEqual(startView('?scene=invalid&view=12'), startView())
 })
 

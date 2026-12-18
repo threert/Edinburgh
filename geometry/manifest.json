@@ -115,6 +115,10 @@
     "bytes": 679885,
     "sha256": "ffdfa3eccb120a645a56691d757f8ffdfc086830b47e8d5fa0c9f09774d515f4"
   },
+  "shelter.bin": {
+    "bytes": 2129920,
+    "sha256": "31066af5d4efbb64a6ba207cefe0bcb61578f49da1b316fd477460498c18f085"
+  },
   "sky.bin": {
     "bytes": 16777216,
     "sha256": "5dbf955347e5435023919993621c887551b9320bb8ab38736733c14942ab2825"

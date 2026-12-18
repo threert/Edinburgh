@@ -28,7 +28,7 @@ Start in late afternoon outside St Giles’. Tap a scene along the bottom or pre
 
 - Press **V** or use the weather buttons below the clock to keep the current hour, playback and city lights.
 - **G** recalls the hour and weather together, pauses playback and resets the lights to Auto. Press **P** to watch a full day in one weather condition.
-- Append `?scene=gold&view=4` to the local preview URL for the sun through the branches or `?scene=rain&view=7` for the arcade. Try `?scene=moon&view=4` for the full moon above the wet paving. Choose from `gold`, `rain`, `mist`, `snow`, `cloud` and `moon` at views 1–7. Add `&time=23:45` to set the local time or `&lang=zh` for Chinese controls.
+- Append `?scene=gold&view=4` to the local preview URL for the sun through the branches or `?scene=rain&view=7` for the arcade. Try `?scene=moon&view=4` for the full moon above the wet paving. Choose from `gold`, `rain`, `mist`, `snow`, `cloud` and `moon` at views 1–9. Add `&time=23:45` to set the local time or `&lang=zh` for Chinese controls.
 
 These captures use the Mac hardware renderer. The raster preview estimates reflections from objects visible on screen. Turn the camera past a lamp and its reflection can disappear. The native renderer traces offscreen sources too.
 
@@ -50,6 +50,16 @@ These captures use the Mac hardware renderer. The raster preview estimates refle
     <td width="50%"><a href="docs/forecast-4-moon.webp"><img src="docs/forecast-4-moon.webp" alt="Moonlight · View 4"></a><br><strong>Moonlight · View 4</strong></td>
   </tr>
 </table>
+
+### Walk out of the arcade
+
+Choose **Blue hour** and press **8** to shelter under the arch. Hold **W** to step out into the rain. The warm light on passing drops and flakes fades as they move away from the lanterns. Press **L** to switch the lights off. Choose **9** for the view along the wet pavement and try [morning mist](docs/forecast-9-mist.webp) from the same spot.
+
+| [Under cover · 8](docs/forecast-8-rain.webp) | [At the kerb · 9](docs/forecast-9-rain.webp) |
+| --- | --- |
+| ![Looking out at the rain from the arcade](docs/forecast-8-rain.webp) | ![Lanterns reflected on the Royal Mile](docs/forecast-9-rain.webp) |
+
+### Time and city lights
 
 Press **N** to jump between noon and midnight or drag the time slider. **T** advances to dusk, night, dawn and day. **P** plays or pauses a two-minute day. Choosing a time pauses playback and leaves the camera in place.
 
@@ -111,7 +121,7 @@ npm run dev
 
 Open the local URL printed by Vite. This preview uses the browser’s WebGPU renderer. For hardware ray tracing, use the native build below.
 
-All scene assets are in this repository. The first run restores seven Brotli-compressed files and verifies all 32 assets against their SHA-256 checksums. Allow about 583 MiB for the restored scene and another copy for the desktop build. Blender and Git LFS are unnecessary.
+All scene assets are in this repository. The first run restores eight Brotli-compressed files and verifies all 33 assets against their SHA-256 checksums. Allow about 585 MiB for the restored scene and another copy for the desktop build. Blender and Git LFS are unnecessary.
 
 ## Native hybrid ray tracing
 
@@ -152,7 +162,7 @@ The remaining patches include [native time controls](https://github.com/meshy-de
 | --- | --- |
 | **W A S D** · **Shift** | Walk · hold to move faster |
 | **Mouse drag** · **Arrow keys** | Look around. Click to lock the pointer where supported. |
-| **1 – 7** | Jump to seven street-level viewpoints |
+| **1 – 9** | Jump to nine street-level viewpoints |
 | **F** · **E / Q** | Toggle flight · climb / descend |
 | **C** | Toggle obstacle collisions |
 | **R** · **Home** | Return to the start |
@@ -171,6 +181,8 @@ Free movement is on by default. Your feet follow the paving, but railings and wa
 
 The viewer, build tools and tests use **TypeScript** in strict mode. Vite loads [the browser entry](viewer/browser.ts). ThreeRT bundles [the shared renderer](viewer/main.ts) for the desktop. Node.js runs the tools and tests directly from their `.ts` files.
 
+A static [height map](tools/shelter.ts) shelters walkers from precipitation under roofs. It records the highest surface above each point of the street. It approximates vertical cover, so wind cannot carry rain sideways under the edge of a roof. After changing the city geometry, regenerate it with `node tools/shelter.ts` and run `npm run scene`.
+
 [Geometry and materials](viewer/scene.ts) · [Navigation](viewer/navigation.ts) · [Scene format](viewer/assets.ts) · [Asset checksums](geometry/manifest.json)
 
 The static meshes carry [precomputed culling spheres](geometry/spheres.json). After changing the city geometry, run `node tools/bounds.ts`. The tests compare all 133 spheres with Three.js.
@@ -182,7 +194,7 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run typecheck` | Check the viewer, tools and tests without emitting JavaScript |
 | `npm test` | Run type checking and validate assets, mesh layout, height grids and navigation without a GPU |
 | `npm run test:native` | A 72-frame hardware RT walk checking navigation, light changes, playback and pause. Add `-- --scaled` to check TAAU |
-| `npm run test:weather` | Cycle through five lighting scenes and write five 720p hardware captures to `out/weather-*/` |
+| `npm run test:weather` | Cycle through six lighting scenes and write six 720p hardware captures to `out/weather-*/` |
 | `npm run test:stability` | Check repeated day and night switches and measure changes between still frames |
 | `npm run test:cycle` | Replay a full day and check the clock, lighting history and geometry. Add `-- --capture` to save 720 frames at 1280×720 |
 | `npm run compare:lighting` | Save matched native frames, error metrics and an offline comparison slider in `out/lighting.html`. Build the [path renderer](docs/lighting.md) first |

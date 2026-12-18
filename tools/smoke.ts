@@ -55,8 +55,8 @@ function replay(): WalkHooks {
       if (t === 51) __native.sys.pointer('pointerdown', 50, 50, 2, 2, 0, 0, 0)
       if (t === 52) __native.sys.pointer('pointermove', 110, 70, 2, 2, 60, 20, 0)
       if (t === 53) __native.sys.pointer('pointerup', 110, 70, 2, 0, 0, 0, 0)
-      if (t >= 54 && t < 61) tap('Digit' + (t - 53))
-      if (t === 61) tap('Home')
+      if (t >= 53 && t < 62) tap('Digit' + (t - 52))
+      if (t === 62) tap('Home')
       if (t === 62 || t === 69) tap('KeyN')
       if (t === 63 || t === 66) tap('KeyP')
       if (t === 67 || t === 68) tap('KeyT')
@@ -117,10 +117,10 @@ assert(at(45).flying && at(45).eye > at(37).eye + 1.5)
 assert(!at(47).flying)
 assert(at(52).yaw < at(51).yaw && at(52).pitch < at(51).pitch)
 assert.equal(
-  new Set(Array.from({ length: 7 }, (_, i) => at(54 + i).x + ',' + at(54 + i).y)).size,
-  7,
+  new Set(Array.from({ length: 9 }, (_, i) => at(53 + i).x + ',' + at(53 + i).y)).size,
+  9,
 )
-assert.deepEqual(at(61), at(0))
+assert.deepEqual(at(62), at(0))
 const hours = [...log.matchAll(/HOUR (\[.*\])/g)].map(([, json]) => JSON.parse(json!)[1] as number)
 assert.equal(hours.length, frames)
 assert.deepEqual(hours.slice(4, 9), [12, 13, 13, 13, 12])
@@ -129,5 +129,5 @@ assert.equal(hours[62], 0)
 assert(Math.abs(hours[65]! - 3 / 150) < 1e-8)
 assert.equal(hours[66], hours[65])
 assert.deepEqual(hours.slice(67), [6.5, 12, 0, 0, 0])
-assert.equal(distance(61, 71), 0)
-console.log('Verified navigation, all seven views, day/night, city lights, presets, playback and pause.')
+assert.equal(distance(62, 71), 0)
+console.log('Verified navigation, all nine views, day/night, city lights, presets, playback and pause.')

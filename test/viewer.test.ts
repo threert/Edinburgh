@@ -81,12 +81,12 @@ test('the walk rig supports free travel, optional collisions and flight without 
   }
   const home = pose()
   const unique = new Set<string>()
-  for (let i = 1; i <= 7; i++) {
+  for (let i = 1; i <= 9; i++) {
     press('Digit' + i)
     unique.add(pose().x + ',' + pose().y)
     assert(pose().eye > 80 && pose().eye < 95)
   }
-  assert.equal(unique.size, 7)
+  assert.equal(unique.size, 9)
   for (const view of [4, 7]) {
     press('Digit' + view)
     const wide = pose()

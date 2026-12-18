@@ -39,7 +39,7 @@ export function startView(search = '') {
   return {
     scene,
     hour: time ? Number(time[1]) + Number(time[2]) / 60 : scene.hour,
-    viewpoint: /^[1-7]$/.test(index) ? Number(index) - 1 : 0,
+    viewpoint: /^[1-9]$/.test(index) ? Number(index) - 1 : 0,
     language: params?.get('lang') ?? undefined,
   }
 }

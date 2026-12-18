@@ -159,6 +159,8 @@ export function createLighting(
   const radiance = cloud.mul(gradient)
   const aureole = uniform(new T.Color(0))
   const skyline = uniform(new T.Color(0))
+  const hazeLight = uniform(new T.Color())
+  const hazeWeight = uniform(0)
   const alignment = ray.dot(direction).saturate()
   // Follow the directional light, including its separate night orbit. Work
   // in angular distance so the moon stays the same size as the camera pans.
@@ -178,10 +180,15 @@ export function createLighting(
     .mul(smoothstep(0.02, 0.32, ray.y)).mul(smoothstep(0.8, 3, cloud.g).oneMinus())
   const nightSky = vec3(0.48, 0.68, 1).mul(corona)
     .add(vec3(0.79, 0.87, 1).mul(disk.mul(360).add(stars.mul(15))))
-  scene.backgroundNode = radiance
+  // Distant masonry approaches the fog colour. Let the sky meet that
+  // same air at the horizon, keeping the cloud detail overhead.
+  const mistLine = smoothstep(0.06, 0.50, ray.y).oneMinus().mul(hazeWeight)
+  const skyDome = radiance
     .add(nightSky.mul(moonlight))
     .add(glow.mul(alignment.pow(12)))
     .add(skyline.mul(ray.y.abs().mul(-5.5).exp()))
+  scene.backgroundNode = skyDome.mul(mistLine.mul(-0.74).add(1))
+    .add(hazeLight.mul(mistLine))
     .add(aureole.mul(alignment.pow(150).add(alignment.pow(1900).mul(2))))
     .add(aureole.mul(smoothstep(0.99994, 0.99998, alignment)).mul(55))
 
@@ -311,6 +318,14 @@ export function createLighting(
       fog.density = haar ? 0.014 : snow ? 0.014 : 0.009
       exposure *= rain ? 1.25 : 1
     }
+    // Three multiplies the entire sky node by backgroundIntensity. Fog
+    // already contains the radiance wanted at the far end of the street.
+    // On a clear night the clouds are much darker than the afternoon
+    // haze. Fade both sides of the skyline as the last light disappears.
+    const clearNight = overcast ? 0 : ramp(-elevation, 0.03, 0.32)
+    fog.color.multiplyScalar(1 - 0.76 * clearNight)
+    hazeWeight.value = rain || snow ? 1 : haar ? 0.62 : clearNight
+    hazeLight.value.copy(fog.color).multiplyScalar(1 / scene.backgroundIntensity)
   }
   setHour(12)
   return {

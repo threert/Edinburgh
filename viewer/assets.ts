@@ -96,3 +96,7 @@ export async function read(name: string): Promise<unknown> {
   if (!response.ok) throw new Error(name + ' ' + response.status)
   return name.endsWith('.json') ? response.json() : response.arrayBuffer()
 }
+
+// A 16 m border around the walkable area covers the precipitation volume.
+// Unlike the ground grid the highest surface wins, even above a passage.
+export const shelterGrid: HeightGrid = { ox: -80, oy: 278, width: 1280, height: 832, scale: 8 }

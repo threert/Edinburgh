@@ -2,9 +2,14 @@ import * as T from 'three/webgpu'
 import {
   Fn, If, Discard, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix,
   float, mix, perspectiveDepthToViewZ, positionLocal, smoothstep, texture, uniform,
-  uv, varying, vec3, vec4,
+  uv, varying, vec2, vec3, vec4,
 } from 'three/tsl'
+import { read, shelterGrid } from './assets.ts'
+import { origin } from './scene.ts'
 import type { Weather } from './weather.ts'
+import { lanternCount, type createLighting } from './lighting.ts'
+
+type Air = ReturnType<typeof createLighting>['air']
 
 // Stable positions in a repeating box in world space. Translating or turning
 // the camera never drags the weather along with the lens.
@@ -18,10 +23,17 @@ function seeds(count: number) {
   return new T.InstancedBufferAttribute(data, 4)
 }
 
-export function precipitation(camera: T.PerspectiveCamera) {
+export async function precipitation(camera: T.PerspectiveCamera) {
+  const { width: columns, height: rows, scale, ox, oy } = shelterGrid
+  const heights = new Uint16Array(await read('shelter.bin'))
+  if (heights.length !== columns * rows) throw Error('Invalid shelter map')
+  const roof = new T.DataTexture(heights, columns, rows, T.RedFormat, T.HalfFloatType)
+  roof.needsUpdate = true
   const time = uniform(0)
   const snow = uniform(0)
   const active = uniform(0)
+  const lamps = Array.from({ length: lanternCount }, () => uniform(new T.Vector3()))
+  const gain = uniform(0)
   const clip = uniform(new T.Vector2(0.125, 790))
   const plane = new T.PlaneGeometry(2, 2)
   const geometry = new T.InstancedBufferGeometry()
@@ -41,10 +53,27 @@ export function precipitation(camera: T.PerspectiveCamera) {
     .add(vec3(wave.sin(), 0, wave.mul(0.7).cos()).mul(0.32))
   const offset = mix(rain, drift, snow).sub(cameraPosition)
   const world = seed.xyz.add(offset.div(box)).fract().sub(0.5).mul(box).add(cameraPosition)
+  // Undo the city's Z-up to Y-up transform. Unlike screen depth this also
+  // tests the unseen roof while the camera itself is under an arch.
+  const grid = vec2(world.x.add(origin[0] - ox), world.z.negate().add(origin[1] - oy))
+    .mul(vec2(scale / columns, scale / rows))
+  const ceiling = texture(roof, grid).level(float(0)).r
+  const edge = grid.min(grid.oneMinus())
+  const sheltered = edge.x.min(edge.y).greaterThanEqual(0)
+    .and(world.y.add(origin[2]).lessThan(ceiling))
   const center = cameraViewMatrix.mul(vec4(world, 1))
   const depth = center.z.negate()
   const d = varying(depth)
   const strength = varying(radius)
+  // Light the drop at its centre in world space. The blue channel carries
+  // this energy to the resolve so the light stays on the moving particle
+  // even when the lantern itself is behind or outside the camera.
+  const warm = varying(lamps.reduce<T.Node<'float'>>((energy, lamp) => {
+    const delta = lamp.sub(world)
+    const r2 = delta.dot(delta)
+    const pool = smoothstep(5, 42, r2).oneMinus().div(r2.add(0.75))
+    return energy.add(pool)
+  }, float(0)).mul(gain))
   const width = depth.mul(0.00125).max(0.003)
   // Streaks follow projected gravity. Flakes instead fall in a crosswind.
   const streak = cameraViewMatrix.mul(vec4(-0.019, 0.09, -0.009, 0)).xyz
@@ -52,16 +81,17 @@ export function precipitation(camera: T.PerspectiveCamera) {
     .add(streak.mul(positionLocal.y).mul(radius.mul(0.8).add(0.72)))
   const size = width.add(radius.mul(0.013).add(0.005))
   const snowOffset = vec3(positionLocal.xy.mul(size), 0)
-  material.vertexNode = cameraProjectionMatrix.mul(
+  const sprite = cameraProjectionMatrix.mul(
     center.add(vec4(mix(rainOffset, snowOffset, snow), 0)),
   )
+  material.vertexNode = sheltered.select(vec4(2, 2, 2, 1), sprite)
   material.fragmentNode = Fn(() => {
     const delta = uv().mul(2).sub(1)
     const r2 = delta.dot(delta)
     If(r2.greaterThan(1), () => { Discard() })
     const fade = smoothstep(0.6, 2.4, d).mul(smoothstep(8, 16, d).oneMinus())
     const profile = r2.oneMinus().pow(mix(1.8, 2.2, snow))
-    return vec4(profile.mul(fade).mul(strength.mul(0.65).add(0.35)), d, 0, 1)
+    return vec4(profile.mul(fade).mul(strength.mul(0.65).add(0.35)), d, warm, 1)
   })()
   // This separate mesh never enters the city's acceleration structure or
   // temporal history. Its nearest drop writes coverage and view-space depth.
@@ -73,10 +103,14 @@ export function precipitation(camera: T.PerspectiveCamera) {
   target.texture.name = 'Precipitation'
   const drops = texture(target.texture, uv())
 
-  function draw(renderer: T.WebGPURenderer, weather: Weather, dt: number) {
+  function draw(renderer: T.WebGPURenderer, weather: Weather, dt: number, air: Air) {
     active.value = weather === 'rain' || weather === 'snow' ? 1 : 0
     if (!active.value) return
     snow.value = weather === 'snow' ? 1 : 0
+    gain.value = air.lampRadiance
+    if (gain.value) {
+      for (const [i, location] of air.locations.entries()) lamps[i]!.value.copy(location)
+    }
     time.value += dt
     clip.value.set(camera.near, camera.far)
     geometry.instanceCount = snow.value ? 8500 : 16500
@@ -92,7 +126,8 @@ export function precipitation(camera: T.PerspectiveCamera) {
     const amount = drops.r.mul(active).mul(smoothstep(0, 0.25, viewDepth.sub(drops.g)))
     const tint = vec3(0.62, 0.78, 1).add(halation.min(3).mul(0.34))
     const light = tint.mul(mix(float(0.059), float(0.52), snow))
-    return beauty.add(light.mul(amount))
+    const amber = vec3(1, 0.46, 0.13).mul(drops.b).mul(mix(float(0.87), float(2.8), snow))
+    return beauty.add(light.add(amber).mul(amount))
   }
   return { draw, overlay }
 }

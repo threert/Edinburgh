@@ -110,7 +110,7 @@ const glow = bloom(color, 0.10, 0.34, 1.85)
 const xy = uv().sub(0.5).mul(2).mul(gate)
 const matte = step(max(xy.x.abs(), xy.y.abs()), 1)
 const vignette = xy.dot(xy).mul(0.065).oneMinus()
-const falling = precipitation(camera)
+const falling = await precipitation(camera)
 const air = atmosphere(depth)
 const reflections = typeof __native === 'undefined'
   ? wetStone(color.getTextureNode(), depth, mask) : undefined
@@ -154,14 +154,14 @@ const zh = (entry.language ?? globalThis.navigator?.language ?? 'en').startsWith
 if (zh) {
   const tips = globalThis.matchMedia?.('(pointer: coarse)').matches
     ? '左侧滑动步行 · 右侧环顾 · 双击切换机位'
-    : 'G 换场景 · V 换天气 · N 昼夜 · L 街灯 · H 隐藏界面 · 1–7 机位 · WASD 行走'
+    : 'G 换场景 · V 换天气 · N 昼夜 · L 街灯 · H 隐藏界面 · 1–9 机位 · WASD 行走'
   for (const id of ['keys', 'hint']) {
     const element = document.getElementById(id)
     if (element) element.textContent = tips
   }
 }
 const advanceClock = installClock(test?.hour ?? first?.hour, test?.weather ?? first?.scene.weather, zh)
-document.title = 'EdinburghRT  |  G scene   V weather   N day/night   L lights   P play   H hide   1–7 view   WASD walk'
+document.title = 'EdinburghRT  |  G scene   V weather   N day/night   L lights   P play   H hide   1–9 view   WASD walk'
 let last = 0,
   tick = 0
 await renderer.setAnimationLoop(() => {
@@ -189,7 +189,7 @@ await renderer.setAnimationLoop(() => {
   if (!test?.reference) {
     air.update(camera, lighting.air)
     reflections?.update(camera, lighting.weather)
-    falling.draw(renderer, lighting.weather, dt)
+    falling.draw(renderer, lighting.weather, dt, lighting.air)
   }
   pipeline.render()
   test?.after?.(tick, pose(), lighting.hour, renderer, cut.value, lighting.cityLights, lighting.weather)

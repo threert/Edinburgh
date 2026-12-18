@@ -46,6 +46,8 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     [49, 331, 2.98, 0.27],
     [-28, 331, 0.16, 0.36],
     [-44, 315, -0.99, 0.12],
+    [-33.4, 301.5, 1.365, 0.19],
+    [-38.19, 307.31, 0.546, 0.125],
   ] as const
   let x: number, y: number, eye: number, yaw: number, pitch: number
   let flying = false
@@ -166,7 +168,7 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     keys.add(ev.code)
     if (ev.repeat) return
     if (ev.code === 'KeyR' || ev.code === 'Home') reset()
-    if (/^Digit[1-7]$/.test(ev.code)) reset(Number(ev.code.slice(-1)) - 1)
+    if (/^Digit[1-9]$/.test(ev.code)) reset(Number(ev.code.slice(-1)) - 1)
     if (ev.code === 'KeyC') {
       collision = !collision
       if (collision && !surfaceHeight(x, y)) reset()
