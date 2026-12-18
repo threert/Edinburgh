@@ -50,3 +50,18 @@ Across four midnight views, MAE fell from **5.84 to 3.39** (41.9%) and SSIM rose
 ## Indirect light with eleven shadow lights
 
 Across nine views at noon, dusk and midnight, MAE fell from **9.17 to 3.27** (64.4%) and SSIM rose from **0.7286 to 0.9044** when switching from additive sky to traced sky with two diffuse segments. All nine views improved on both measures. Both modes keep the same eleven shadow lights. The [comparison command](#matched-reference) saves original PNGs, metrics and an interactive split view.
+
+## After a light switch
+
+The eight light switches at 512×288 averaged **3.73 MAE and 0.8750 SSIM** on frame 1 and **2.78 MAE and 0.9185 SSIM** on frame 13. All eight had lower RGB error on frame 13.
+
+Hold the camera and clock still. At each viewpoint switch the lights off, then on. Each switch starts a new lighting history. Use its matching offline image for both frames. The Royal Mile is at 17:30. The other three views are at midnight.
+
+| View | Off, frame 1 | Off, frame 13 | On, frame 1 | On, frame 13 |
+| --- | ---: | ---: | ---: | ---: |
+| Royal Mile | 4.46 | 3.28 | 5.14 | 3.83 |
+| Doorway | 1.36 | 0.95 | 4.63 | 3.19 |
+| Arcade | 1.23 | 0.90 | 3.31 | 2.38 |
+| Wet paving | 3.46 | 3.02 | 6.22 | 4.69 |
+
+The table gives mean absolute RGB error on a 0–255 scale. The wet paving is still the hardest case with the lights on. The single-frame estimate and the accumulated reflection both spread bright highlights across the road.
