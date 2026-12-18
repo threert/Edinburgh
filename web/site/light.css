@@ -1,0 +1,126 @@
+/* The two captures share an optical centre. Reveal the left one without
+   rescaling it, even when a phone is rotated halfway through the drag. */
+.street { margin: 0; --split: 50%; --focus: 69% }
+.street .rail:not([hidden]), .street figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.street .rail { padding-block: 0 16px }
+.street [role="group"] { display: flex; gap: 5px }
+.street button {
+  font: 500 14px/1 var(--sans);
+  border-radius: 24px;
+  color: var(--stone-2);
+  background: none;
+  cursor: pointer;
+  padding: 0 16px;
+  min-height: 38px;
+  border: 1px solid transparent;
+}
+.street button:hover { background: var(--ink-3) }
+.street button:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px }
+.street button[aria-pressed=true] { color: var(--lamp); border-color: #eab97769; background: #eab9770c }
+.street figcaption, #gesture, .street [role="status"] { font: 400 12.5px/1.5 var(--mono); color: var(--stone-2) }
+.light-frame {
+  position: relative;
+  aspect-ratio: 2.1;
+  width: 100%;
+  background: var(--ink-2);
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.light-frame img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: var(--focus) 42% }
+.light-frame .before { clip-path: inset(0 calc(100% - var(--split)) 0 0) }
+.light-frame input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.light-frame input::-webkit-slider-thumb { -webkit-appearance: none; width: 1px }
+.light-frame input::-moz-range-thumb { width: 1px }
+.seam {
+  position: absolute;
+  inset: 0 auto 0 var(--split);
+  transform: translateX(-50%);
+  width: 2px;
+  background: #fff5ded9;
+  pointer-events: none;
+  box-shadow: 0 1px 4px #100d0840;
+}
+.light-frame input[hidden] + .seam { display: none }
+.seam svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: #35281c;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  background: var(--stone);
+  box-shadow: 0 2px 18px #0003;
+}
+.light-frame input:focus-visible + .seam svg { outline: 3px solid var(--lamp); outline-offset: 3px }
+.start {
+  position: absolute;
+  top: clamp(16px, 3vw, 48px);
+  padding: 13px 16px;
+  border: 1px solid #ffffff1f;
+  border-radius: 10px;
+  color: var(--stone);
+  font: 400 clamp(18px, 2vw, 28px)/1.1 var(--serif);
+  background: #0f1214bf;
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  text-decoration: none;
+}
+.start.left { left: clamp(16px, 3vw, 48px) }
+.start.right { right: clamp(16px, 3vw, 48px) }
+.start time { display: block; font: 500 14px/1.3 var(--mono); color: var(--lamp); margin-bottom: 4px; letter-spacing: .04em }
+.start span::after { content: ' ↗'; font: 400 .7em var(--sans); color: var(--lamp) }
+.start:hover { background: #0f1214ef; border-color: var(--lamp) }
+.street figcaption { padding-block: 18px 0 }
+.street figcaption b {
+  background: var(--ray);
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  font-weight: 500;
+}
+.street figcaption a { text-underline-offset: 4px; text-decoration-color: var(--line-2) }
+.street figcaption a:hover { text-decoration-color: var(--lamp) }
+.street .shower { font: 500 15px/1.3 var(--sans); color: var(--lamp) }
+@media (max-width: 870px) {
+  .street .rail:not([hidden]) { flex-direction: column; gap: 8px }
+  .light-frame { aspect-ratio: 1.5 }
+}
+@media (max-width: 640px) {
+  .street .rail { padding-inline: 10px }
+  .street button { padding: 0 11px; font-size: 13px }
+  .light-frame { aspect-ratio: 4 / 5 }
+  .seam svg { width: 40px; height: 40px }
+  .start { padding: 9px 11px; font-size: 17px }
+  .start time { font-size: 12px }
+  .street figcaption, #gesture { font-size: 11px }
+  .street figcaption { gap: 12px }
+}
+@media (max-width: 370px) {
+  .street button { padding-inline: 8px }
+  .start { padding: 8px; font-size: 15px }
+  #gesture { font: 400 12px/1.4 var(--sans) }
+}

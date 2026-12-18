@@ -19,7 +19,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@ThreeRT3D">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" as="image" href="/media/royal-mile.webp" imagesrcset="/media/royal-mile-1440.webp 1440w, /media/royal-mile.webp 2880w" imagesizes="100vw" fetchpriority="high">
+<link rel="stylesheet" href="/light.css">
+<script src="/light.js" defer></script>
 <style>
   :root {
     /* Wet slate and sandstone; one lamp colour. The ThreeRT ray gradient marks only what ThreeRT traces. */
@@ -80,13 +81,6 @@
   .note { display: none; margin-top: 16px; padding: 10px 14px; border-left: 2px solid var(--lamp); background: var(--ink-2); font-size: 14px; color: var(--stone-2); max-width: 46ch }
   .missed .note.miss, .no-webgpu .note.gpu { display: block }
   .note a { color: var(--lamp) }
-  @media (hover: none) and (pointer: coarse) { .note.phone { display: block } .no-webgpu .note.phone { display: none } }
-  .street { position: relative; margin: 0 }
-  .street img { width: 100%; aspect-ratio: 2.25; object-fit: cover; object-position: 30% 50% }
-  .street figcaption { position: absolute; right: 32px; bottom: 18px; padding: 6px 11px; background: rgba(15, 18, 20, .72); font: 400 12px/1.4 var(--mono); color: var(--stone-2);
-    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px) }
-  .street figcaption b { font-weight: 500; background: var(--ray); -webkit-background-clip: text; background-clip: text; color: transparent }
-
   section { padding: 112px 0 0 }
   .head { display: flex; align-items: end; justify-content: space-between; gap: 40px; margin-bottom: 34px }
   h2 { font: 400 clamp(38px, 4.2vw, 58px)/1 var(--serif); letter-spacing: -.035em }
@@ -146,11 +140,15 @@
   @media (max-width: 640px) {
     .wrap { padding: 0 20px }
     .top nav a:not(.gh) { display: none }
-    .hero { padding-top: 28px }
+    .hero { padding-top: 18px }
+    .hero h1 { margin-top: 12px; font-size: min(15vw, 60px) }
+    .hero .grid { gap: 18px; padding-bottom: 25px }
+    .hero .lede { font-size: 16px }
+    .hero .cta { margin-top: 16px; gap: 6px }
+    .hero .cta .btn { font-size: clamp(12px, 3.7vw, 15px); padding: 0 9px; gap: 6px }
+    .hero .fine { font-size: 11px; margin-top: 12px }
     .btn { height: 46px; padding: 0 19px; font-size: 15px }
     .cta .btn { flex: 1 1 auto; justify-content: center }
-    .street img { aspect-ratio: 4 / 3; object-position: 26% 50% }
-    .street figcaption { position: static; padding: 10px 20px 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none }
     section { padding-top: 80px }
     .views { grid-template-columns: minmax(0, 1fr) }
     .card { padding: 24px 22px }
@@ -173,6 +171,7 @@
   <div class="wrap">
     <a class="word" href="/">EdinburghRT</a>
     <nav aria-label="Sections">
+      <a href="#light">Light</a>
       <a href="#views">Views</a>
       <a href="#rendering">Rendering</a>
       <a href="#controls">Controls</a>
@@ -190,23 +189,38 @@
         <h1>EdinburghRT</h1>
       </div>
       <div>
-        <p class="lede">Walk the Royal Mile after the rain, from the Mercat Cross past St Giles’ Cathedral to the arcade across the street. <b>3.95 million triangles of Old Town stone</b> in a Three.js scene, ray traced on your GPU by ThreeRT.</p>
+        <p class="lede">Walk the Royal Mile in <b>changing light</b>. Watch the rain lift over St Giles’ Cathedral, then follow the lamps along the wet stone under the arches.</p>
         <div class="cta">
           <a class="btn solid" href="/play/">Play in your browser</a>
           <a class="btn rt" href="threert://github.com/threert/EdinburghRT"><svg class="mark" aria-hidden="true"><use href="#threert"/></svg>Open in ThreeRT</a>
         </div>
-        <p class="fine">Browser preview: WebGPU, no ray tracing, about 190 MB.<br>Don’t have it? <a href="https://threert.dev/download/">Get ThreeRT for macOS, Windows or iPhone</a></p>
-        <p class="note phone">The browser preview is made for a desktop browser with WebGPU. On an iPhone, ThreeRT for iPhone plays the full version.</p>
-        <p class="note gpu">This browser has no WebGPU, so the preview will not start here. Try Chrome or Edge on a desktop, or open it in ThreeRT.</p>
+        <p class="fine">WebGPU preview · about 190 MB · rasterised<br><a href="https://threert.dev/download/">Get ThreeRT for macOS, Windows or iPhone</a></p>
+        <p class="note gpu">You can compare the light below in this browser. For the walk, use a browser with WebGPU or open in ThreeRT.</p>
         <p class="note miss">ThreeRT didn’t open? <a href="https://threert.dev/download/">Download it for macOS, Windows or iPhone</a>, then try again.</p>
       </div>
     </div>
-    <figure class="street">
-      <picture>
-        <img src="/media/royal-mile.webp" srcset="/media/royal-mile-1440.webp 1440w, /media/royal-mile.webp 2880w" sizes="100vw" width="2880" height="1280" fetchpriority="high"
-          alt="St Giles’ Cathedral and the Mercat Cross seen from the wet cobbles of the Royal Mile">
-      </picture>
-      <figcaption><b>Ray traced in ThreeRT</b> · St Giles’ Cathedral and the Mercat Cross</figcaption>
+    <figure id="light" class="street" aria-label="Compare the light on the Royal Mile">
+      <div class="rail wrap" hidden>
+        <div role="group" aria-label="Viewpoint">
+          <button type="button" aria-pressed="true">St Giles’</button>
+          <button type="button" aria-pressed="false">Long street</button>
+          <button type="button" aria-pressed="false">The square</button>
+        </div>
+        <span id="gesture">Drag to compare · Choose a time to walk there</span>
+      </div>
+      <div class="light-frame">
+        <img class="after" src="/media/forecast-9-mist.webp" width="2304" height="1296" alt="Sunlight on wet paving in the morning mist" fetchpriority="high">
+        <img class="before" src="/media/forecast-9-rain.webp" width="2304" height="1296" alt="The illuminated cathedral in evening rain" fetchpriority="high">
+        <input type="range" min="0" max="100" value="50" aria-label="Reveal the left image" aria-describedby="gesture" hidden>
+        <span class="seam" aria-hidden="true"><svg viewBox="0 0 42 42"><path d="m16 16-5 5 5 5m10-10 5 5-5 5"/></svg></span>
+        <a class="start left" href="/play/?view=9&amp;scene=rain&amp;time=18:30"><time>18:30</time><span>Evening rain</span></a>
+        <a class="start right" href="/play/?view=9&amp;scene=mist&amp;time=06:30"><time>06:30</time><span>Morning mist</span></a>
+      </div>
+      <figcaption class="wrap">
+        <span><b>Ray traced in ThreeRT</b> · <a href="/media/royal-mile.webp">Original panorama</a></span>
+        <a class="shower" href="/play/?view=9&amp;scene=rain&amp;time=06:32&amp;clearing=play">Walk through a passing shower <span aria-hidden="true">→</span></a>
+      </figcaption>
+      <p class="wrap" role="status" hidden></p>
     </figure>
   </div>
 
@@ -235,7 +249,7 @@
         <div class="card">
           <h3>In your browser</h3>
           <p class="what">Preview · Three.js WebGPU</p>
-          <p>Three.js rasterises the street with WebGPU. A shadow map for the sun and an environment map for the sky stand in for traced light. No ray tracing.</p>
+          <p>Three.js rasterises the street with WebGPU. Shadow maps follow the lights. The wet paving reflects objects visible on screen, so a lamp’s reflection can disappear as you turn away.</p>
           <ul>
             <li>A desktop browser with WebGPU, such as Chrome or Edge</li>
             <li>About 190 MB to download, 580 MB once decoded</li>
@@ -245,7 +259,7 @@
         <div class="card rt">
           <h3><svg class="mark" aria-hidden="true"><use href="#threert"/></svg>In ThreeRT</h3>
           <p class="what">Full version · hardware ray tracing</p>
-          <p>ThreeRT runs the same Three.js scene natively and traces shadows, reflections and indirect light on the GPU’s ray-tracing hardware.</p>
+          <p>ThreeRT traces shadows, reflections and indirect light across the same 3.95 million triangles, including the lamps and buildings behind the camera.</p>
           <ul>
             <li>macOS 14 or later on Apple silicon; hardware ray tracing on M3 and later</li>
             <li>Windows 10 or 11, x64, with a DirectX 12 GPU that has ray queries</li>
@@ -266,10 +280,15 @@
       <table>
         <tr><th><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> · <kbd>Shift</kbd></th><td>Walk · hold to move faster</td></tr>
         <tr><th>Mouse drag · Arrow keys</th><td>Look around. Click to lock the pointer where supported.</td></tr>
-        <tr><th><kbd>1</kbd> – <kbd>7</kbd></th><td>Jump to seven street-level viewpoints</td></tr>
+        <tr><th><kbd>1</kbd> – <kbd>9</kbd></th><td>Jump to nine street-level viewpoints</td></tr>
         <tr><th><kbd>F</kbd> · <kbd>E</kbd> / <kbd>Q</kbd></th><td>Toggle flight · climb / descend</td></tr>
         <tr><th><kbd>C</kbd></th><td>Toggle obstacle collisions</td></tr>
         <tr><th><kbd>R</kbd> · <kbd>Home</kbd></th><td>Return to the start</td></tr>
+        <tr><th><kbd>G</kbd> · <kbd>V</kbd></th><td>Recall a scene · change only the weather</td></tr>
+        <tr><th><kbd>B</kbd> · <kbd>Shift+B</kbd></th><td>Start or reverse a shower · jump to the morning shower outside St Giles’</td></tr>
+        <tr><th><kbd>L</kbd> · <kbd>Shift+L</kbd></th><td>Switch the city lights · follow the time of day</td></tr>
+        <tr><th><kbd>H</kbd></th><td>Hide or show the controls</td></tr>
+        <tr><th>Touch</th><td>Tap the camera number to choose a view. Walk with the left thumb and look with the right.</td></tr>
         <tr><th><kbd>N</kbd> · <kbd>T</kbd></th><td>Switch between noon and midnight · next lighting preset</td></tr>
         <tr><th><kbd>P</kbd> · <kbd>[</kbd> <kbd>]</kbd></th><td>Play or pause the day · step back or forward one hour</td></tr>
         <tr><th><kbd>F6</kbd></th><td>Toggle ray tracing in the native viewer</td></tr>
