@@ -15,7 +15,7 @@ export interface Pose {
 
 type LookSurface = EventTarget & Partial<Pick<HTMLCanvasElement, 'requestPointerLock'>>
 
-export async function installNavigation(camera: PerspectiveCamera, canvas: LookSurface) {
+export async function installNavigation(camera: PerspectiveCamera, canvas: LookSurface, initialView = 0) {
   const grid = parseGrid(await read('ground.json'))
   const heightmap = new Float32Array(await read('ground.bin'))
 
@@ -218,7 +218,7 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     locate()
   }
 
-  reset()
+  reset(initialView)
   return {
     advanceWalker,
     pose(): Pose {

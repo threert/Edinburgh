@@ -3,7 +3,7 @@ import test from 'node:test'
 import * as T from 'three/webgpu'
 import { createClock } from '../viewer/clock.ts'
 import { createLighting } from '../viewer/lighting.ts'
-import { scenes } from '../viewer/weather.ts'
+import { startView, scenes } from '../viewer/weather.ts'
 
 test('a lighting scene recalls the hour and automatic lights, weather alone keeps playback', () => {
   const clock = createClock()
@@ -59,4 +59,37 @@ test('precipitation changes the key light and stone, restoring the original fini
     assert(material.color.equals(paving.base))
     assert.equal(scene.backgroundNode, background)
   }
+})
+
+test('the low sun and lantern positions stay fixed when only the weather changes', () => {
+  const scene = new T.Scene()
+  const city = new T.Group()
+  const lights = createLighting(scene, city, new T.Texture(), new T.Texture(), [])
+  for (const hour of [6.5, 12, 17.25, 0]) {
+    lights.setHour(hour)
+    const direction = lights.air.sunDirection.clone()
+    const lamps = lights.air.locations.map(location => location.clone())
+    for (const { weather } of scenes) {
+      lights.setHour(hour, 'off', weather)
+      assert(lights.air.sunDirection.equals(direction))
+      assert.deepEqual(lights.air.locations, lamps)
+      assert.equal(lights.air.lampRadiance, 0)
+    }
+  }
+  lights.setHour(17.25, 'auto', 'gold')
+  assert(lights.air.sunRadiance.r > 0)
+  lights.setHour(18.5, 'auto', 'rain')
+  assert(lights.air.lampRadiance > 0)
+  assert.equal(lights.air.sunRadiance.r, 0)
+  const clock = createClock(6.5, 'mist')
+  clock.key('KeyL')
+  assert.equal(clock.cityLights, 'off')
+})
+
+test('links recall a viewpoint, forecast and display language', () => {
+  const entry = startView('?scene=rain&view=7&lang=zh')
+  assert.equal(entry.viewpoint, 6)
+  assert.equal(entry.scene.weather, 'rain')
+  assert.equal(entry.language, 'zh')
+  assert.deepEqual(startView('?scene=invalid&view=12'), startView())
 })

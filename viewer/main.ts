@@ -1,7 +1,8 @@
 import './clock.css'
 import { installClock } from './clock.ts'
+import { atmosphere } from './atmosphere.ts'
 import { precipitation } from './precipitation.ts'
-import { scenes, type Weather } from './weather.ts'
+import { startView, type Weather } from './weather.ts'
 import { trackCuts } from './history.ts'
 import { streetShadowCount, type CityLights } from './lighting.ts'
 import { printColor } from './wardrobe.ts'
@@ -16,6 +17,7 @@ import {
   vec4,
   max,
   step,
+  smoothstep,
   Fn,
   attribute,
   mrt,
@@ -98,16 +100,18 @@ const beauty = view.getTextureNode()
 const depth = view.getTextureNode('depth')
 const color =
   scale < 1 ? taau(beauty, depth, mask, camera) : new MotionTRAA(beauty, depth, mask, camera)
-const glow = bloom(color, 0.085, 0.2, 2.25)
+const glow = bloom(color, 0.10, 0.34, 1.85)
 const xy = uv().sub(0.5).mul(2).mul(gate)
 const matte = step(max(xy.x.abs(), xy.y.abs()), 1)
 const vignette = xy.dot(xy).mul(0.065).oneMinus()
 const falling = precipitation(camera)
-const graded = falling.overlay(color.rgb, depth.r, glow.rgb)
-  .add(glow.rgb)
-  .max(0.0001)
-  .pow(1.13)
-  .mul(vec3(1.17, 1.11, 1.1))
+const air = atmosphere(depth)
+const lit = falling.overlay(air.shade(color.rgb), depth.r, glow.rgb).add(glow.rgb).max(0.0001)
+const shadow = smoothstep(0.002, 0.125, lit.dot(vec3(0.2126, 0.7152, 0.0722))).oneMinus()
+// Retain brick and stone detail outside the pools of warm light.
+const graded = lit.pow(1.1)
+  .mul(vec3(1.16, 1.10, 1.09).add(vec3(0.09, 0.22, 0.44).mul(shadow)))
+  .add(vec3(0.0012, 0.0019, 0.0032))
 const pipeline = new T.RenderPipeline(
   renderer,
   test?.reference ? color : printColor(vec4(graded.mul(vignette).mul(matte), 1), mask),
@@ -126,7 +130,8 @@ function size() {
 size()
 window.addEventListener('resize', size)
 
-const { advanceWalker, pose } = await installNavigation(camera, renderer.domElement)
+const entry = startView(test ? '' : globalThis.location?.search)
+const { advanceWalker, pose } = await installNavigation(camera, renderer.domElement, entry.viewpoint)
 // On a touchscreen the line of keys becomes the touch controls (navigation.ts).
 if (globalThis.matchMedia?.('(pointer: coarse)').matches) {
   const line = 'Left thumb: walk (push far to run) · Right thumb: look · Double-tap: next view'
@@ -136,8 +141,8 @@ if (globalThis.matchMedia?.('(pointer: coarse)').matches) {
   }
 }
 // The native smoke test and gallery captures use fixed time. Normal play uses the window clock.
-const first = test ? undefined : scenes[0]
-const zh = globalThis.location?.search?.includes('lang=zh') || globalThis.navigator?.language?.startsWith('zh')
+const first = test ? undefined : entry.scene
+const zh = (entry.language ?? globalThis.navigator?.language ?? 'en').startsWith('zh')
 if (zh) {
   const tips = globalThis.matchMedia?.('(pointer: coarse)').matches
     ? '左侧滑动步行 · 右侧环顾 · 双击切换机位'
@@ -173,7 +178,10 @@ await renderer.setAnimationLoop(() => {
   if (color instanceof MotionTRAA) color.beginFrame(cut.value)
   renderer.toneMappingExposure = lighting.exposure
   if (test?.reference) useReferenceSky(scene)
-  if (!test?.reference) falling.draw(renderer, lighting.weather, dt)
+  if (!test?.reference) {
+    air.update(camera, lighting.air)
+    falling.draw(renderer, lighting.weather, dt)
+  }
   pipeline.render()
   test?.after?.(tick, pose(), lighting.hour, renderer, cut.value, lighting.cityLights, lighting.weather)
   tick++

@@ -1,5 +1,4 @@
-import { cityLightModes, periods, wrapHour, type CityLights } from './lighting.ts'
-
+import { automaticLight, cityLightModes, periods, wrapHour, type CityLights } from './lighting.ts'
 import { nextScene, scenes, type Weather, type ScenePreset } from './weather.ts'
 
 // One complete circuit in two minutes at normal speed. The clock only runs
@@ -8,6 +7,7 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
   let hour = wrapHour(initial)
   let playing = false
   let weather = initialWeather
+  let cityLights: CityLights = 'auto'
   function setWeather(next: Weather) {
     weather = next
   }
@@ -16,7 +16,6 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
     setWeather(scene.weather)
     setCityLights('auto')
   }
-  let cityLights: CityLights = 'auto'
   function setCityLights(mode: CityLights) {
     cityLights = mode
   }
@@ -40,7 +39,7 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
         seek(day ? 0 : 12)
         break
       case 'KeyL': {
-        const lit = cityLights === 'on' || (cityLights === 'auto' && !day)
+        const lit = cityLights === 'on' || (cityLights === 'auto' && automaticLight(hour, weather) >= 0.5)
         setCityLights(shift ? 'auto' : lit ? 'off' : 'on')
         break
       }

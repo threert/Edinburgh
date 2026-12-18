@@ -28,7 +28,7 @@
 
 - **V** 只切换天气。也可使用时间滑杆下的天气按钮，保留当前时刻、播放状态和街灯设置。
 - **G** 同时切换天气和时间，暂停时钟并将街灯恢复为自动。按 **P** 可以让当前天气持续一整天。
-- 本地开发服务器的预览地址加上 `?lang=zh` 即可使用中文面板。下图来自 ThreeRT 的 Mac 原生光追版。浏览器版使用光栅渲染，湿地反射会有所不同。
+- 在本地开发服务器的预览地址加上 `?scene=gold&view=4&lang=zh`，可以直接看到夕阳从树枝间穿过。支持 `gold`、`rain`、`mist`、`snow`、`cloud` 五个场景，机位可选 1–7。下图来自 ThreeRT 的 Mac 原生光追版。浏览器版使用光栅渲染，湿地反射会有所不同。
 
 <table>
   <tr>
@@ -38,6 +38,10 @@
   <tr>
     <td width="50%"><a href="docs/forecast-mist.webp"><img src="docs/forecast-mist.webp" alt="晨雾初散 · 06:30"></a><br><strong>晨雾初散 · 06:30</strong></td>
     <td width="50%"><a href="docs/forecast-snow.webp"><img src="docs/forecast-snow.webp" alt="初雪夜灯 · 00:00"></a><br><strong>初雪夜灯 · 00:00</strong></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="docs/forecast-4-gold.webp"><img src="docs/forecast-4-gold.webp" alt="长街尽头的斜阳 · 4 号机位"></a><br><strong>长街尽头的斜阳 · 4 号机位</strong></td>
+    <td width="50%"><a href="docs/forecast-7-rain.webp"><img src="docs/forecast-7-rain.webp" alt="拱廊街灯 · 7 号机位"></a><br><strong>拱廊街灯 · 7 号机位</strong></td>
   </tr>
 </table>
 
