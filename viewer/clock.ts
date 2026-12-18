@@ -75,15 +75,17 @@ export function installClock(initial?: number) {
   panel.setAttribute('aria-label', 'Time of day')
   panel.innerHTML = `
     <div>
-      <output for="hour"></output>
+      <output for="hour" aria-live="off"></output>
       <input id="hour" aria-label="Time of day" type="range" min="0" max="1439" step="1">
       <button type="button" title="Play or pause the day (P)"></button>
+      <button type="button" class="fold" aria-expanded="true" aria-label="Lighting controls" title="Show or hide lighting controls"></button>
     </div>
     <nav aria-label="Lighting presets"></nav>
     <div class="lamps" role="group" aria-label="City lights"><span>City lights</span></div>`
   const output = panel.querySelector('output')!
   const slider = panel.querySelector('input')!
   const play = panel.querySelector('button')!
+  const fold = panel.querySelector<HTMLButtonElement>('.fold')!
   const presets = panel.querySelector('nav')!
   const lamps = panel.querySelector('.lamps')!
   const switches = cityLightModes.map((mode) => {
@@ -109,6 +111,12 @@ export function installClock(initial?: number) {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code)) {
       e.stopPropagation()
     }
+  })
+  // Keep the time and play button accessible while freeing space for the
+  // two touch gestures. Folding leaves the clock and lamp overrides alone.
+  fold.addEventListener('click', () => {
+    const compact = panel.classList.toggle('compact')
+    fold.setAttribute('aria-expanded', String(!compact))
   })
   play.addEventListener('click', clock.toggle)
   document.body.appendChild(panel)

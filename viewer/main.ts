@@ -119,6 +119,14 @@ size()
 window.addEventListener('resize', size)
 
 const { advanceWalker, pose } = await installNavigation(camera, renderer.domElement)
+// On a touchscreen the line of keys becomes the touch controls (navigation.ts).
+if (globalThis.matchMedia?.('(pointer: coarse)').matches) {
+  const line = 'Left thumb: walk (push far to run) · Right thumb: look · Double-tap: next view'
+  for (const id of ['keys', 'hint']) {
+    const element = document.getElementById(id)
+    if (element) element.textContent = line
+  }
+}
 // The native smoke test and gallery captures use fixed time. Normal play uses the window clock.
 const advanceClock = installClock(test?.hour)
 document.title = 'EdinburghRT  |  WASD   Shift   N day/night   T preset   P play   L lights   F fly   R reset'
