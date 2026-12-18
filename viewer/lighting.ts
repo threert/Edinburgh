@@ -1,6 +1,6 @@
 import type { Weather } from './weather.ts'
 import * as T from 'three/webgpu'
-import { equirectUV, mix, positionWorldDirection, smoothstep, texture, uniform } from 'three/tsl'
+import { equirectUV, hash, mix, positionWorldDirection, smoothstep, texture, uniform, vec3 } from 'three/tsl'
 
 export const periods = [
   ['Dawn', 6.5],
@@ -155,11 +155,31 @@ export function createLighting(
   const glow = uniform(new T.Color())
   const ray = positionWorldDirection
   const gradient = mix(horizon, zenith, smoothstep(0, 0.68, ray.y))
-  const radiance = texture(clouds, equirectUV()).rgb.mul(gradient)
+  const cloud = texture(clouds, equirectUV()).rgb
+  const radiance = cloud.mul(gradient)
   const aureole = uniform(new T.Color(0))
   const skyline = uniform(new T.Color(0))
   const alignment = ray.dot(direction).saturate()
+  // Follow the directional light, including its separate night orbit. Work
+  // in angular distance so the moon stays the same size as the camera pans.
+  const lunar = uniform(new T.Vector3())
+  const moonlight = uniform(0)
+  const radius = T.MathUtils.degToRad(key.userData.angularDiameter * 0.5)
+  const separation = ray.sub(lunar).length()
+  const disk = smoothstep(radius * 0.75, radius * 1.35, separation).oneMinus()
+  const corona = separation.mul(-81).exp().mul(14)
+    .add(separation.mul(-11).exp().mul(cloud.g.min(3)).mul(1.75))
+  // A sparse lattice on the unit sphere avoids a pole or a seam in the
+  // stars. Show only the brighter points through openings in the clouds.
+  const field = ray.mul(69).add(70)
+  const magnitude = hash(field.floor().dot(vec3(1, 140, 19600)))
+  const spot = field.fract().sub(0.5)
+  const stars = smoothstep(0.978, 1, magnitude).mul(smoothstep(0, 0.035, spot.dot(spot)).oneMinus())
+    .mul(smoothstep(0.02, 0.32, ray.y)).mul(smoothstep(0.8, 3, cloud.g).oneMinus())
+  const nightSky = vec3(0.48, 0.68, 1).mul(corona)
+    .add(vec3(0.79, 0.87, 1).mul(disk.mul(360).add(stars.mul(15))))
   scene.backgroundNode = radiance
+    .add(nightSky.mul(moonlight))
     .add(glow.mul(alignment.pow(12)))
     .add(skyline.mul(ray.y.abs().mul(-5.5).exp()))
     .add(aureole.mul(alignment.pow(150).add(alignment.pow(1900).mul(2))))
@@ -234,6 +254,8 @@ export function createLighting(
     )
     key.position.copy(direction.value).multiplyScalar(elevation < 0 ? -145 : 145)
     if (elevation < 0) key.position.applyAxisAngle(up, -0.95)
+    lunar.value.copy(key.position).normalize()
+    moonlight.value = gold ? ramp(-elevation, 0.08, 0.52) : 0
     key.color.copy(elevation < 0 ? moon : lowSun)
     if (elevation >= 0) key.color.lerp(day, sun)
     key.intensity =

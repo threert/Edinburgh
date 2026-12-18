@@ -22,13 +22,15 @@ The city is adapted from [Edinburgh Through the Lens](https://github.com/w1379/E
 
 ## From dawn to midnight
 
-### Try five lighting scenes
+### Try six lighting scenes
 
-Start in late afternoon outside St Giles’. Tap a scene along the bottom or press **G** to see rain at blue hour, morning mist, midnight snow and midday cloud from the same spot. Try **7** near the street lamps, then choose **Blue hour** to catch the reflections in the stone. **H** hides and restores the controls.
+Start in late afternoon outside St Giles’. Tap a scene along the bottom or press **G** to see rain at blue hour, morning mist, midnight snow, midday cloud and a clear moonlit sky from the same spot. Try **7** near the street lamps, then choose **Blue hour** to catch the reflections in the stone. **H** hides and restores the controls.
 
 - Press **V** or use the weather buttons below the clock to keep the current hour, playback and city lights.
 - **G** recalls the hour and weather together, pauses playback and resets the lights to Auto. Press **P** to watch a full day in one weather condition.
-- Append `?scene=gold&view=4` to the local preview URL for the sun through the branches or `?scene=rain&view=7` for the arcade. Choose from `gold`, `rain`, `mist`, `snow` and `cloud` at views 1–7. Add `&lang=zh` for Chinese controls. These captures use the Mac hardware renderer. The raster preview estimates reflections from objects visible on screen. Turn the camera past a lamp and its reflection can disappear. The native renderer traces offscreen sources too.
+- Append `?scene=gold&view=4` to the local preview URL for the sun through the branches or `?scene=rain&view=7` for the arcade. Try `?scene=moon&view=4` for the full moon above the wet paving. Choose from `gold`, `rain`, `mist`, `snow`, `cloud` and `moon` at views 1–7. Add `&time=23:45` to set the local time or `&lang=zh` for Chinese controls.
+
+These captures use the Mac hardware renderer. The raster preview estimates reflections from objects visible on screen. Turn the camera past a lamp and its reflection can disappear. The native renderer traces offscreen sources too.
 
 <table>
   <tr>
@@ -43,9 +45,11 @@ Start in late afternoon outside St Giles’. Tap a scene along the bottom or pre
     <td width="50%"><a href="docs/forecast-4-gold.webp"><img src="docs/forecast-4-gold.webp" alt="Sun through the branches · View 4"></a><br><strong>Sun through the branches · View 4</strong></td>
     <td width="50%"><a href="docs/forecast-7-rain.webp"><img src="docs/forecast-7-rain.webp" alt="Rain by the arcade · View 7"></a><br><strong>Rain by the arcade · View 7</strong></td>
   </tr>
+  <tr>
+    <td width="50%"><a href="docs/forecast-cloud.webp"><img src="docs/forecast-cloud.webp" alt="High noon · 12:00"></a><br><strong>High noon · 12:00</strong></td>
+    <td width="50%"><a href="docs/forecast-4-moon.webp"><img src="docs/forecast-4-moon.webp" alt="Moonlight · View 4"></a><br><strong>Moonlight · View 4</strong></td>
+  </tr>
 </table>
-
-[High noon · 12:00](docs/forecast-cloud.webp)
 
 Press **N** to jump between noon and midnight or drag the time slider. **T** advances to dusk, night, dawn and day. **P** plays or pauses a two-minute day. Choosing a time pauses playback and leaves the camera in place.
 
@@ -69,7 +73,7 @@ Use **L** to switch the floodlights, street lamps and window lights together. Th
 
 </details>
 
-The viewer starts at noon. The sun and moon, clouds, fog, exposure, floodlights, lanterns and windows follow the same clock. ThreeRT traces shadows, bounced light and reflections against the existing geometry as the lighting changes. The WebGPU preview uses shadow maps and the environment map. The cycle is designed for the scene and runs independently of the date and time zone.
+The viewer starts at 17:15. Choose **Moonlight** at view **4**, then slide the clock to 01:00. As the moon passes behind the roof, the light on the paving moves with it. The sun and moon, clouds, fog, exposure, floodlights, lanterns and windows follow the same clock. ThreeRT traces shadows, bounced light and reflections against the existing geometry as the lighting changes. The WebGPU preview uses shadow maps and the environment map. The cycle is designed for the scene and runs independently of the date and time zone.
 
 ## Play in the browser
 

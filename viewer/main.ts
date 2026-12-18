@@ -149,7 +149,7 @@ if (globalThis.matchMedia?.('(pointer: coarse)').matches) {
   }
 }
 // The native smoke test and gallery captures use fixed time. Normal play uses the window clock.
-const first = test ? undefined : entry.scene
+const first = test ? undefined : entry
 const zh = (entry.language ?? globalThis.navigator?.language ?? 'en').startsWith('zh')
 if (zh) {
   const tips = globalThis.matchMedia?.('(pointer: coarse)').matches
@@ -160,7 +160,7 @@ if (zh) {
     if (element) element.textContent = tips
   }
 }
-const advanceClock = installClock(test?.hour ?? first?.hour, test?.weather ?? first?.weather, zh)
+const advanceClock = installClock(test?.hour ?? first?.hour, test?.weather ?? first?.scene.weather, zh)
 document.title = 'EdinburghRT  |  G scene   V weather   N day/night   L lights   P play   H hide   1–7 view   WASD walk'
 let last = 0,
   tick = 0

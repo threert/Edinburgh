@@ -87,6 +87,24 @@ test('the walk rig supports free travel, optional collisions and flight without 
     assert(pose().eye > 80 && pose().eye < 95)
   }
   assert.equal(unique.size, 7)
+  for (const view of [4, 7]) {
+    press('Digit' + view)
+    const wide = pose()
+    camera.aspect = 390 / 844
+    window.dispatchEvent(new Event('resize'))
+    assert(Math.abs(pose().yaw - wide.yaw) > 0.25)
+    assert.equal(pose().x, wide.x)
+    assert.equal(pose().y, wide.y)
+    key('ArrowLeft')
+    advanceWalker(1 / 30)
+    key('ArrowLeft', false)
+    const manual = pose()
+    camera.aspect = 1
+    window.dispatchEvent(new Event('resize'))
+    assert.deepEqual(pose(), manual)
+    press('Digit' + view)
+    assert.deepEqual(pose(), wide)
+  }
   function walk() {
     press('Digit5')
     const start = pose()

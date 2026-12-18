@@ -50,19 +50,32 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
   let x: number, y: number, eye: number, yaw: number, pitch: number
   let flying = false
   let viewpoint = 0
+  let atView = true
   const keys = new Set<string>()
   const clamp = MathUtils.clamp
+  // A portrait crop would put the sun and moon behind the left edge of
+  // view 4 and lose the nearest pool of light in the arcade. Reframe only
+  // while standing at an untouched preset, including a phone rotation.
+  function frameView() {
+    if (!atView) return
+    const spawn = spawns[viewpoint]!
+    const narrow = 1 - MathUtils.smoothstep(camera.aspect, 0.55, 1.08)
+    yaw = spawn[2] + narrow * (viewpoint === 3 ? 0.31 : viewpoint === 6 ? -0.34 : 0)
+    pitch = spawn[3] - narrow * (viewpoint === 3 || viewpoint === 6 ? 0.07 : 0)
+    locate()
+  }
+  window.addEventListener('resize', frameView)
   function reset(index = 0) {
     viewpoint = spawns[index] ? index : 0
-    const spawn = spawns[index] ?? spawns[0]
-    ;[x, y, yaw, pitch] = spawn
+    ;[x, y] = spawns[viewpoint]!
+    atView = true
     flying = false
     keys.clear()
     const h = surfaceHeight(x, y)
     if (!h) throw Error('Bad starting position')
     groundZ = h
     eye = h + 1.68
-    locate()
+    frameView()
     console.log('WALK spawn', index + 1, x, y, eye)
   }
   function locate() {
@@ -70,6 +83,7 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     camera.rotation.set(pitch, yaw - Math.PI / 2, 0, 'YXZ')
   }
   function look(dx: number, dy: number) {
+    if (dx || dy) atView = false
     yaw -= dx * 0.0023
     pitch = clamp(pitch - dy * 0.0023, -1.54, 1.54)
   }
@@ -169,12 +183,15 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     return keys.has(k) ? 1 : 0
   }
   function advanceWalker(dt: number) {
-    yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 1.65
-    pitch = clamp(pitch + (down('ArrowUp') - down('ArrowDown')) * dt * 1.18, -1.54, 1.54)
+    const turn = down('ArrowLeft') - down('ArrowRight')
+    const tilt = down('ArrowUp') - down('ArrowDown')
+    yaw += turn * dt * 1.65
+    pitch = clamp(pitch + tilt * dt * 1.18, -1.54, 1.54)
     const sx = stick ? clamp(stick.dx / STICK, -1, 1) : 0,
       sy = stick ? clamp(stick.dy / STICK, -1, 1) : 0
     const f = down('KeyW') - down('KeyS') - sy,
       r = down('KeyD') - down('KeyA') + sx
+    if (f || r || turn || tilt || flying) atView = false
     const run = down('ShiftLeft') || down('ShiftRight') || Math.hypot(sx, sy) > 0.95
     const speed =
       ((flying ? (run ? 15 : 6) : run ? 6.2 : 2.65) * dt) / Math.max(1, Math.hypot(f, r))

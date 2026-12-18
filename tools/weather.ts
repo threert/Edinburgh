@@ -15,6 +15,8 @@ declare const __native: {
 
 function walkthrough(path: string, presets: readonly ScenePreset[], interval: number): WalkHooks {
   return {
+    hour: 0,
+    weather: 'gold',
     before(frame) {
       if (frame % interval !== 0) return
       __native.sys.key('KeyG', 'KeyG', 1, 0, 0)
@@ -25,7 +27,7 @@ function walkthrough(path: string, presets: readonly ScenePreset[], interval: nu
       if (!scene || hour !== scene.hour || weather !== scene.weather || lights !== 'auto' ||
           cut !== (frame % interval === 0) || pose.x !== -46.58)
         throw Error('Unexpected weather switch at frame ' + frame)
-      if (frame % interval === interval - 1) __native.sys.shot(path + '/' + weather + '.png')
+      if (frame % interval === interval - 1) __native.sys.shot(path + '/' + scene.id + '.png')
     },
   }
 }
@@ -39,7 +41,7 @@ capture({
   name: 'weather', directory, size: '1280x720', frames, renderScale: 1, sequence: true,
 }, walkthrough, directory, scenes, interval)
 for (const scene of scenes) {
-  const file = join(directory, scene.weather + '.png')
+  const file = join(directory, scene.id + '.png')
   const png = PNG.sync.read(readFileSync(file))
   assert.equal(png.width, 1280)
   assert.equal(png.height, 720)

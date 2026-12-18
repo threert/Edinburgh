@@ -94,7 +94,7 @@
   bottom: max(18px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  width: min(556px, calc(100vw - 24px));
+  width: min(658px, calc(100vw - 24px));
   padding: 5px;
   gap: 3px;
   box-sizing: border-box;
@@ -132,6 +132,7 @@
 #moments .rain i { background: linear-gradient(#4864ac, #749cd7, #f2b19e) }
 #moments .mist i { background: linear-gradient(#d49178, #ffe2c9, #acb9c3) }
 #moments .snow i { background: linear-gradient(#335381, #9ed0ed, #eff8fa) }
+#moments .moon i { background: radial-gradient(circle at 39% 34%, #edfbff 11%, #7492c5 25%, #142651 66%) }
 #moments .cloud i { background: linear-gradient(#479ecf, #f9ffff, #b5c8cc) }
 body.cinema #moments, body.cinema #daylight, body.cinema #keys, body.cinema #hint,
 body.cinema #preview, #moments[hidden], body:has(main:not(.ready)) #moments,
@@ -142,10 +143,14 @@ body #hint { bottom: 91px }
   body:has(#preview) #daylight.compact { bottom: max(14px, env(safe-area-inset-bottom)) }
   body #hint, body #keys { display: none }
 }
-@media (max-width: 510px) {
+@media (max-width: 598px) {
   #moments button { display: flex; flex-direction: column; flex-basis: 0; line-height: 1.6; font-size: 11px }
   #moments i { display: none }
   #moments { bottom: max(10px, env(safe-area-inset-bottom)); gap: 1px }
+}
+@media (max-width: 389px) {
+  #moments button { font-size: 10px; min-width: 0; overflow-wrap: anywhere; text-align: center; padding-inline: 1px }
+  #moments small { font-size: 9px }
 }
 @media (max-height: 510px) {
   #daylight { padding: 6px 8px }

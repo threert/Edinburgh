@@ -3,19 +3,23 @@ import test from 'node:test'
 import * as T from 'three/webgpu'
 import { createClock } from '../viewer/clock.ts'
 import { createLighting } from '../viewer/lighting.ts'
-import { startView, scenes } from '../viewer/weather.ts'
+import { forecasts, startView, scenes } from '../viewer/weather.ts'
 
 test('a lighting scene recalls the hour and automatic lights, weather alone keeps playback', () => {
   const clock = createClock()
   clock.setCityLights('off')
   clock.toggle()
-  for (const { weather } of scenes) {
+  for (const { weather } of forecasts) {
     assert(clock.key('KeyV'))
     assert.equal(clock.weather, weather)
     assert.equal(clock.hour, 12)
     assert.equal(clock.cityLights, 'off')
     assert(clock.playing)
   }
+  // Begin at the last scene. Its midnight and the sunset share clear weather.
+  clock.setWeather('gold')
+  clock.seek(0)
+  clock.toggle()
   for (const { weather, hour } of scenes) {
     assert(clock.key('KeyG'))
     assert.equal(clock.weather, weather)
@@ -23,6 +27,8 @@ test('a lighting scene recalls the hour and automatic lights, weather alone keep
     assert.equal(clock.cityLights, 'auto')
     assert(!clock.playing)
   }
+  assert(clock.key('KeyG'))
+  assert.equal(clock.hour, 17.25)
   clock.setWeather('rain')
   clock.key('KeyN')
   assert.equal(clock.weather, 'rain')
@@ -92,4 +98,18 @@ test('links recall a viewpoint, forecast and display language', () => {
   assert.equal(entry.scene.weather, 'rain')
   assert.equal(entry.language, 'zh')
   assert.deepEqual(startView('?scene=invalid&view=12'), startView())
+})
+
+test('a local time link keeps the forecast and its original scene button', () => {
+  const midnight = startView('?scene=gold&time=00:00&view=4')
+  assert.equal(startView('?scene=moon').scene.weather, 'gold')
+  assert.equal(startView('?scene=moon').hour, 0)
+  assert.equal(midnight.hour, 0)
+  assert.equal(midnight.scene.hour, 17.25)
+  assert.equal(midnight.scene.weather, 'gold')
+  assert.equal(midnight.viewpoint, 3)
+  assert.equal(startView('?time=23%3A59').hour, 23 + 59 / 60)
+  for (const bad of ['24:00', '12:60', '00:00am', '1', '12:', '']) {
+    assert.equal(startView('?scene=rain&time=' + bad).hour, 18.5)
+  }
 })

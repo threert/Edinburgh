@@ -1,5 +1,5 @@
 import { automaticLight, cityLightModes, periods, wrapHour, type CityLights } from './lighting.ts'
-import { nextScene, scenes, type Weather, type ScenePreset } from './weather.ts'
+import { forecasts, nextScene, nextWeather, scenes, type Weather, type ScenePreset } from './weather.ts'
 
 // One complete circuit in two minutes at normal speed. The clock only runs
 // when requested, so standing still leaves the renderer free to converge.
@@ -30,10 +30,10 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
     const day = hour >= 6 && hour < 18
     switch (code) {
       case 'KeyG':
-        recall(nextScene(weather))
+        recall(nextScene(weather, hour))
         break
       case 'KeyV':
-        setWeather(nextScene(weather).weather)
+        setWeather(nextWeather(weather))
         break
       case 'KeyN':
         seek(day ? 0 : 12)
@@ -116,23 +116,25 @@ export function installClock(initial?: number, weather?: Weather, zh = false) {
   strip.id = 'moments'
   strip.setAttribute('aria-label', label('Lighting scenes', '光影场景'))
   strip.addEventListener('pointerdown', (event) => event.stopPropagation())
-  const looks = scenes.map((scene) => {
+  const conditions = forecasts.map((scene) => {
     const condition = document.createElement('button')
     condition.type = 'button'
     condition.textContent = label(scene.name, scene.cn)
     condition.title = label('Change weather at the current time (V)', '保持时间，切换天气 (V)')
     condition.addEventListener('click', () => clock.setWeather(scene.weather))
     forecast.appendChild(condition)
-
+    return { weather: scene.weather, condition }
+  })
+  const looks = scenes.map((scene) => {
     const button = document.createElement('button')
     button.type = 'button'
-    button.className = scene.weather
+    button.className = scene.id
     const time = clockText(scene.hour * 60)
     button.innerHTML = `<i></i><span>${label(scene.label, scene.zh)}</span><small>${time}</small>`
     button.title = label('Recall scene (G)', '切换场景 (G)')
     button.addEventListener('click', () => clock.recall(scene))
     strip.appendChild(button)
-    return { scene, condition, button }
+    return { scene, button }
   })
   const switches = cityLightModes.map((mode) => {
     const button = document.createElement('button')
@@ -186,10 +188,13 @@ export function installClock(initial?: number, weather?: Weather, zh = false) {
     const minute = Math.floor(hour * 60 + 1e-8) % 1440
     const changed = clock.weather !== lastWeather
     if (changed || mode !== clock.cityLights || minute !== last) {
-      for (const { scene, condition, button } of looks) {
-        const same = scene.weather === clock.weather
-        if (changed) condition.setAttribute('aria-pressed', String(same))
-        const active = same && minute === scene.hour * 60 && clock.cityLights === 'auto'
+      if (changed) {
+        for (const { weather, condition } of conditions) {
+          condition.setAttribute('aria-pressed', String(weather === clock.weather))
+        }
+      }
+      for (const { scene, button } of looks) {
+        const active = scene.weather === clock.weather && minute === scene.hour * 60 && clock.cityLights === 'auto'
         if (button.getAttribute('aria-pressed') !== String(active))
           button.setAttribute('aria-pressed', String(active))
       }
