@@ -26,6 +26,7 @@ if (command === 'build') {
   const help = spawnSync(process.execPath, [cli, '--help'], { cwd: sdk, encoding: 'utf8' })
   if (help.error) throw help.error
   const tracedSky = help.stdout.includes('--diffuse-bounces')
+  const localShadows = help.stdout.includes('--shadow-lights')
   if (!tracedSky && !additive)
     console.warn(
       'This ThreeRT version lacks traced sky visibility. Using its default indirect light.',
@@ -57,6 +58,7 @@ if (command === 'build') {
       '--ray-sampling',
       preset.raySampling,
       ...(tracedSky && !additive ? ['--diffuse-bounces', String(preset.diffuseBounces)] : []),
+      ...(localShadows ? ['--shadow-lights', String(preset.maxShadowLights)] : []),
       '--denoiser',
       preset.denoiser,
     ],

@@ -1,7 +1,7 @@
 import './clock.css'
 import { installClock } from './clock.ts'
 import { trackCuts } from './history.ts'
-import type { CityLights } from './lighting.ts'
+import { streetShadowCount, type CityLights } from './lighting.ts'
 import { printColor } from './wardrobe.ts'
 import { buildScene, origin, useReferenceSky } from './scene.ts'
 import { installNavigation, type Pose } from './navigation.ts'
@@ -51,7 +51,10 @@ declare const __native: {
 }
 
 const test = globalThis.WALK_TEST
-const renderer: T.WebGPURenderer & { resetHybridHistory?(): void } = new T.WebGPURenderer()
+const renderer: T.WebGPURenderer & {
+  resetHybridHistory?(): void
+  getHybridShadowLimit?(): number
+} = new T.WebGPURenderer()
 document.body.appendChild(renderer.domElement)
 await renderer.init()
 renderer.toneMapping = T.AgXToneMapping
@@ -129,7 +132,11 @@ await renderer.setAnimationLoop(() => {
   const dt = test ? 1 / 30 : T.MathUtils.clamp(elapsed, 0, 1)
   advanceWalker(Math.min(dt, 0.085))
   const clock = advanceClock(dt)
-  const switched = clock.cityLights !== lighting.cityLights
+  // The native host can switch render modes without reloading this scene.
+  const limit = renderer.getHybridShadowLimit?.() ?? 0
+  const shadowsChanged = lighting.setShadowLimit(limit)
+  if (shadowsChanged) renderer.shadowMap.enabled = limit < streetShadowCount
+  const switched = clock.cityLights !== lighting.cityLights || shadowsChanged
   lighting.setHour(clock.hour, clock.cityLights)
   test?.frameCamera?.(camera, origin)
   cut.value = detectCut(camera, lighting.hour) || switched

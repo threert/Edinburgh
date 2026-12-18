@@ -1,5 +1,7 @@
 # Hybrid lighting against the path tracer
 
+These tables use the three-light build. See [Street lights](street-lights.md) for the eleven-light build and its matching path references. The native viewer follows the available shadow budget, including when recording a comparison.
+
 Across nine matched 512×288 views, the traced lighting preset reduced mean absolute RGB error by **64.2%**, from **9.16 to 3.28** levels per channel. Mean block SSIM rose from **0.7411 to 0.9039**. Both measures improved in all nine views. The reference uses offline path tracing at 2,048 samples per pixel. The wet street at noon has the largest remaining error. Fine edges are softer in Hybrid and the reflected sky spreads differently across the stones.
 
 | Additive sky | Traced sky, two segments | Offline path tracing, 8 bounces |
@@ -55,7 +57,7 @@ Add `--hd` to the [paired comparison](#reproduce) to write `out/offline/hd/light
 
 ## Tested SDK
 
-The [README build commands](../README.md#native-hybrid-ray-tracing) combine these four changes in a fresh, detached SDK checkout.
+For this baseline, use the [README build commands](../README.md#native-hybrid-ray-tracing) with `pull/424/head` in place of `pull/434/head` and the four revisions below.
 
 - [#424](https://github.com/meshy-dev/ThreeRT/pull/424) at [e2dff9b](https://github.com/meshy-dev/ThreeRT/commit/e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64) implements traced sky visibility, diffuse transport, glossy reflections and lighting cut detection.
 - [#427](https://github.com/meshy-dev/ThreeRT/pull/427) at [2dc8fa8](https://github.com/meshy-dev/ThreeRT/commit/2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a) loads the clock styles and updates the controls in the packaged viewer.

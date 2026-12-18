@@ -35,18 +35,21 @@ export interface Emission {
   intensity: number
 }
 
-// Positions are in the same Z-up metres as the city. Place the light just
-// outside each glass enclosure so a query does not immediately hit its shell.
+// Z-up metres. Each row holds the original fill position, the centre of
+// the modelled emitter, intensity and range. Keep the original positions
+// on the three-light path, where the glass still casts shadows.
 const lanterns = [
-  [47.98, 331.16, 91.33, 16, 9],
-  [48.48, 335.66, 91.33, 16, 9],
-  [-47.3, 303, 90.05, 21, 9],
-  [-40, 302.5, 90.05, 21, 9],
-  [-32.7, 302, 90.05, 21, 9],
-  [15.8, 302.65, 90.15, 14, 8],
-  [31.85, 303.1, 90.1, 14, 8],
-  [52.5, 305.8, 90.6, 14, 8],
+  [[47.98, 331.16, 91.33], [47.63, 331.214, 91.531], 16, 9],
+  [[48.48, 335.66, 91.33], [48.076, 335.688, 91.531], 16, 9],
+  [[-47.3, 303, 90.05], [-47.282, 302.987, 90.364], 21, 9],
+  [[-40, 302.5, 90.05], [-39.98, 302.505, 90.364], 21, 9],
+  [[-32.7, 302, 90.05], [-32.677, 302.023, 90.364], 21, 9],
+  [[15.8, 302.65, 90.15], [15.849, 302.256, 90.293], 14, 8],
+  [[31.85, 303.1, 90.1], [31.905, 302.584, 90.291], 14, 8],
+  [[52.5, 305.8, 90.6], [52.569, 305.397, 90.802], 14, 8],
 ] as const
+
+export const streetShadowCount = 3 + lanterns.length
 
 export function createLighting(
   scene: T.Scene,
@@ -54,6 +57,7 @@ export function createLighting(
   clouds: T.Texture,
   sky: T.Texture,
   emissions: readonly Emission[],
+  lampGlass: readonly T.Mesh[] = [],
 ) {
   scene.environment = sky
   scene.background = clouds
@@ -88,13 +92,32 @@ export function createLighting(
   }
   const west = uplight(-28.7, 329.1, 87.12, -18.9, 335, 96.8)
   const south = uplight(-15.7, 315.8, 87.7, -6.5, 325, 96.5)
-  const bulbs = lanterns.map(([x, y, z, power, range]) => {
+  const bulbs = lanterns.map(([fill, centre, power, range]) => {
     const light = new T.PointLight(0xffb66b, 0, range, 2)
     light.userData.radius = 0.02
-    light.position.set(x, y, z)
+    light.position.fromArray(fill)
     city.add(light)
-    return { light, power }
+    return { light, power, fill, centre }
   })
+
+  // Eight cube shadow maps can exhaust the raster sampler budget. Only
+  // enable the complete set when the hardware pass can trace all of it.
+  // The path reference uses the same positions and caster flags.
+  let shadowed = false
+  function setShadowLimit(limit: number) {
+    const enabled = limit >= streetShadowCount
+    if (enabled === shadowed) return false
+    shadowed = enabled
+    for (const { light, fill, centre } of bulbs) {
+      light.castShadow = enabled
+      light.position.fromArray(enabled ? centre : fill)
+    }
+    // A luminous pane enclosing a source must not block its own light.
+    // Brackets, frames and other opaque geometry keep casting shadows.
+    for (const mesh of lampGlass) mesh.castShadow = !enabled
+    for (const light of [key, west, south]) light.shadow.needsUpdate = true
+    return true
+  }
 
   // Sample the original HDR clouds directly. Only uniforms change during the
   // cycle, so there is no texture upload or PMREM rebuild on a clock tick.
@@ -166,6 +189,7 @@ export function createLighting(
   setHour(12)
   return {
     setHour,
+    setShadowLimit,
     get hour() {
       return current
     },

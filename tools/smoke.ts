@@ -65,6 +65,9 @@ function replay(): WalkHooks {
       const expected = t === 10 || t === 11 ? 'on' : [12, 13, 63, 64].includes(t) ? 'off' : 'auto'
       if (lights !== expected) throw Error('Wrong city lights at frame ' + t)
       const stats = Reflect.get(renderer, 'hybridStats')
+      const limit = Reflect.get(renderer, 'getHybridShadowLimit')?.call(renderer)
+      if (stats?.active && limit >= 11 && (stats.lights !== 11 || renderer.shadowMap.enabled))
+        throw Error('Street lights did not use the hardware shadow budget at frame ' + t)
       if (stats && [5, 8, 10, 12, 14, 62, 63, 65, 67, 68, 69].includes(t)) {
         if (!cut || stats.historyFrames !== 1) throw Error('Stale lighting history at frame ' + t)
         if (stats.tlasBuilt || stats.blasBuilds) throw Error('Rebuilt geometry on a lighting cut')

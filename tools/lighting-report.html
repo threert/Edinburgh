@@ -215,7 +215,8 @@ function show() {
   const reference = data.offline
     ? 'Offline path tracing, ' + data.spp + ' spp, denoiser off'
     : 'Live path tracing, ' + data.pathFrames + ' frames at ' + data.spp + ' spp, denoiser on'
-  get('settings').textContent = data.size.replace('x','×') + '   ·   ' + (additive ? 'Additive sky' : hybrid) + '   ·   ' + sequence + '   ·   ' + reference + ', up to ' + data.bounces + ' bounces   ·   AgX, shared HDR sky, no fog or post grading'
+  const shadows = data.quality.shadowLights ? '   ·   ' + data.quality.shadowLights + ' shadow lights' : ''
+  get('settings').textContent = data.size.replace('x','×') + '   ·   ' + (additive ? 'Additive sky' : hybrid) + shadows + '   ·   ' + sequence + '   ·   ' + reference + ', up to ' + data.bounces + ' bounces   ·   AgX, shared HDR sky, no fog or post grading'
 }
 range.oninput = () => figure.style.setProperty('--split',range.value+'%')
 view.onchange = mode.onchange = show

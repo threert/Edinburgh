@@ -33,7 +33,7 @@ export function writeReport(
     change?: number
     additive?: Score
     first?: Score
-    quality: { tracedSky: boolean; diffuseBounces: number }
+    quality: { tracedSky: boolean; diffuseBounces: number; shadowLights?: number }
     size: string
     hybridFrames: number
     playback?: boolean

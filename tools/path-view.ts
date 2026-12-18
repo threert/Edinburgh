@@ -14,10 +14,17 @@ interface PathRenderer {
   info: { render: { triangles: number } }
 }
 
-export async function renderPath(renderer: PathRenderer, view: View, hour: number, lights: CityLights = 'auto') {
+export async function renderPath(
+  renderer: PathRenderer,
+  view: View,
+  hour: number,
+  lights: CityLights = 'auto',
+  shadowLights = 3,
+) {
   renderer.setSize(innerWidth, innerHeight)
   const scene = new T.Scene()
   const lighting = await buildScene(scene)
+  lighting.setShadowLimit(shadowLights)
   lighting.setHour(hour, lights)
   useReferenceSky(scene)
   const camera = new T.PerspectiveCamera(view[5], innerWidth / innerHeight, 0.125, 790)

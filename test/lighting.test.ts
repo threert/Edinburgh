@@ -221,3 +221,46 @@ test('fixed-step playback captures the requested instants across midnight', () =
   )
   for (const hour of [-0.5, 24, NaN]) assert.throws(() => dayTick(hour), RangeError)
 })
+
+test('street shadows need room for every bulb and preserve the three temporal lights', () => {
+  const scene = new T.Scene()
+  const city = new T.Group()
+  const glass = new T.Mesh()
+  const frame = new T.Mesh()
+  glass.castShadow = frame.castShadow = true
+  city.add(glass, frame)
+  const lighting = createLighting(scene, city, new T.Texture(), new T.Texture(), [], [glass])
+  scene.add(city)
+  lighting.setHour(0)
+  const casters = () => {
+    const lights: T.Light[] = []
+    scene.traverseVisible((obj) => {
+      if (obj instanceof T.Light && obj.castShadow) lights.push(obj)
+    })
+    return lights
+  }
+  const primary = casters()
+  assert.deepEqual(primary.map((l) => l.type), ['DirectionalLight', 'SpotLight', 'SpotLight'])
+  const bulbs = city.children.filter((obj) => obj instanceof T.PointLight)
+  assert.equal(bulbs.length, 8)
+  const original = bulbs.map((b) => b.position.toArray())
+  const power = bulbs.map((b) => b.intensity)
+  for (const limit of [0, 3, 10]) assert.equal(lighting.setShadowLimit(limit), false)
+  assert.equal(lighting.setShadowLimit(11), true)
+  assert.deepEqual(casters(), [...primary, ...bulbs])
+  assert.equal(glass.castShadow, false)
+  assert.equal(frame.castShadow, true)
+  assert.deepEqual(bulbs[0]?.position.toArray(), [47.63, 331.214, 91.531])
+  assert(bulbs.every((b, i) => b.position.distanceTo(new T.Vector3(...original[i]!)) > 0))
+  assert.deepEqual(bulbs.map((b) => b.intensity), power)
+  lighting.setHour(12)
+  assert(bulbs.every((b) => !b.intensity && b.castShadow))
+  assert.equal(lighting.setShadowLimit(11), false)
+  lighting.setHour(0)
+  assert.equal(lighting.setShadowLimit(0), true)
+  assert.deepEqual(casters(), primary)
+  assert.equal(glass.castShadow, true)
+  assert.equal(frame.castShadow, true)
+  assert.deepEqual(bulbs.map((b) => b.position.toArray()), original)
+  assert.deepEqual(bulbs.map((b) => b.intensity), power)
+})

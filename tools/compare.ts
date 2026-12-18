@@ -36,7 +36,13 @@ const timeout = offline ? 2400 : 240
 if (!existsSync(pathHost) || !existsSync(runtime))
   throw new Error('Build the ThreeRT path renderer first. See README.md or set THREERT_PATH_DIR.')
 
-async function trace(name: string, view: View, hour: number, lights?: ManualLights) {
+async function trace(
+  name: string,
+  view: View,
+  hour: number,
+  shadowLights: number,
+  lights?: ManualLights,
+) {
   const script = join(out, `path-${process.pid}.js`)
   const file = join(out, name + '.png')
   // Resolve a single copy of Three. The path renderer inspects materials and
@@ -49,7 +55,8 @@ async function trace(name: string, view: View, hour: number, lights?: ManualLigh
       contents: `
       import { PathTracedRenderer } from '@threert/three/path'
       import { renderPath } from ${JSON.stringify(join(import.meta.dirname, 'path-view.ts'))}
-      renderPath(new PathTracedRenderer(), ${JSON.stringify(view)}, ${hour}, ${JSON.stringify(lights ?? 'auto')}).catch(error => {
+      renderPath(new PathTracedRenderer(), ${JSON.stringify(view)}, ${hour},
+        ${JSON.stringify(lights ?? 'auto')}, ${shadowLights}).catch(error => {
         console.error(error, error.stack)
         __native.sys.exit(1)
       })
@@ -163,6 +170,7 @@ function qualityOf(log: string) {
   const stats = JSON.parse(last)
   assert.equal(stats.triangles, 3950000, 'Incomplete hybrid geometry')
   return {
+    shadowLights: Number(stats.lights ?? 3),
     diffuseBounces: Number(stats.diffuseBounces ?? 1),
     tracedSky: stats.tracedSky === true,
     rayWidth: Number(stats.rayWidth),
@@ -224,12 +232,13 @@ for (const [name, hour, pose, lights] of entries) {
   if (baseline) {
     assert.equal(settings.tracedSky, true, 'The SDK must support --diffuse-bounces')
     assert.equal(settings.diffuseBounces, manifest.hybrid.diffuseBounces)
+    assert.equal(settings.shadowLights, baseline.shadowLights)
     assert.equal(settings.rayWidth, baseline.rayWidth)
     assert.equal(settings.rayHeight, baseline.rayHeight)
   }
   quality ??= settings
   assert.deepEqual(settings, quality, 'Mixed ray budgets within a single run')
-  await trace(base + '-path', view, hour, lights)
+  await trace(base + '-path', view, hour, settings.shadowLights, lights)
   const read = (suffix: string) =>
     PNG.sync.read(readFileSync(join(out, base + '-' + suffix + '.png')))
   const reference = read('path')

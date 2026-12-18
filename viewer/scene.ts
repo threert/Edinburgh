@@ -93,7 +93,7 @@ export async function buildScene(scene: T.Scene) {
   const city = new T.Group()
   city.rotation.x = -Math.PI / 2
   city.position.set(-origin[0], -origin[2], origin[1])
-  scene.add(city)
+  const lampGlass: T.Mesh[] = []
 
   // Each material group stores positions, normals, linear vertex colors and UVs, in that order.
   const parts = parseBlocks(await read('city.json'))
@@ -122,6 +122,7 @@ export async function buildScene(scene: T.Scene) {
       if (tag === 'walker-cloth') g.setAttribute('rainwear', g.getAttribute('uv'))
       const mesh = new T.Mesh(g, await surface(surfaces, tag, r, m, e, hue))
       mesh.castShadow = true
+      if (tag === 'lamp') lampGlass.push(mesh)
       mesh.receiveShadow = !mesh.material.transparent
       city.add(mesh)
     }
@@ -130,7 +131,11 @@ export async function buildScene(scene: T.Scene) {
   const emissions = [...surfaces.values()]
     .filter((mat) => mat.emissive.getHex() !== 0)
     .map((material) => ({ material, intensity: material.emissiveIntensity }))
-  return createLighting(scene, city, clouds, sky, emissions)
+  // Hybrid reserves its temporal visibility channels in traversal order.
+  // Put the key before the two floodlights and the eight point lights.
+  const lighting = createLighting(scene, city, clouds, sky, emissions, lampGlass)
+  scene.add(city)
+  return lighting
 }
 
 // The two native renderers can share the same raw HDR sky, whereas the TSL
