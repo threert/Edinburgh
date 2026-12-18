@@ -117,16 +117,16 @@ The daylight, lamp and walk replays use the same offline path settings as the st
 
 Run `npm run compare:lighting -- --offline --cycle` with the default traced build. One hybrid process plays the full day on the Royal Mile. At each observation the camera stays fixed and the clock keeps running. The path renderer then traces the same 12 instants individually. Open `out/offline/playback/lighting.html` to compare them, or append a camera name such as `rain` to the command to repeat the experiment there.
 
-With [the grid before interleaving](https://github.com/meshy-dev/ThreeRT/commit/e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64), the Royal Mile averaged **3.06 MAE** and **0.9185 SSIM** over 12 instants in 3,622 uninterrupted frames. The earlier reflection and depth settings averaged 3.89 MAE against these same path images. These isolated instants do not measure flicker. See [frame-to-frame changes](#frame-to-frame-changes) for consecutive samples.
+The Royal Mile averaged **3.04 MAE** and **0.9200 SSIM** over 12 instants in 3,622 uninterrupted frames. The earlier reflection and depth settings averaged 3.89 MAE against these same path images. These isolated instants do not measure flicker. See [frame-to-frame changes](#frame-to-frame-changes) for consecutive samples.
 
 | Time | MAE | SSIM | Time | MAE | SSIM |
 | --- | ---: | ---: | --- | ---: | ---: |
-| 05:30 | 2.85 | 0.9168 | 17:30 | 3.66 | 0.9177 |
-| 06:00 | 2.74 | 0.9210 | 18:00 | 2.81 | 0.9229 |
-| 06:30 | 2.77 | 0.9210 | 18:30 | 2.71 | 0.9258 |
-| 08:00 | 3.12 | 0.9082 | 20:00 | 2.92 | 0.9225 |
-| 12:00 | 3.29 | 0.9161 | 00:00 | 3.25 | 0.9219 |
-| 16:00 | 3.70 | 0.9089 | 05:00 | 2.94 | 0.9187 |
+| 05:30 | 2.86 | 0.9172 | 17:30 | 3.63 | 0.9197 |
+| 06:00 | 2.73 | 0.9229 | 18:00 | 2.80 | 0.9247 |
+| 06:30 | 2.73 | 0.9239 | 18:30 | 2.71 | 0.9259 |
+| 08:00 | 3.07 | 0.9120 | 20:00 | 2.87 | 0.9241 |
+| 12:00 | 3.25 | 0.9179 | 00:00 | 3.23 | 0.9227 |
+| 16:00 | 3.67 | 0.9104 | 05:00 | 2.93 | 0.9190 |
 
 ## Switching city lights
 
@@ -182,6 +182,21 @@ Both replays advance the clock by 24 scene seconds per frame at 30 steps per sec
 **Change MAE** measures how closely Hybrid follows the path tracer from one frame to the next. For each RGB channel, compute `abs((hybridNow - hybridBefore) - (pathNow - pathBefore))`. Average over the image, then over the 30 adjacent pairs. The first frame of each group has no predecessor. The report also shows the regular image scores for all 35 frames.
 
 Select **Change error ×4** for a magnified error map. The pixel probe shows both signed RGB changes and their absolute difference. A constant color offset cancels. A moving edge, lagging shadow or sudden change in a reflection can all raise this score. Reference noise also affects it. Check the image error alongside the change error when judging flicker.
+
+### Measured motion
+
+Each row covers seven consecutive 512×288 frames on Apple M5. The first two scores compare the images. The other columns measure the six transitions within the row. Hybrid Δ and Path Δ are the average magnitudes of the RGB changes in each renderer. Change MAE compares their signed changes at the same pixels. Independent path samples contribute noise even on a static wall.
+
+| Moving view | MAE | SSIM | Hybrid Δ | Path Δ | Change MAE |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Doorway | 2.65 | 0.9292 | 1.62 | 2.06 | 1.68 |
+| Crown | 2.70 | 0.9461 | 2.67 | 3.45 | 2.63 |
+| Royal Mile | 2.96 | 0.9162 | 1.89 | 2.31 | 2.08 |
+| Arcade | 2.70 | 0.9369 | 2.22 | 2.72 | 1.97 |
+| Wet paving | 4.97 | 0.8370 | 3.13 | 3.83 | 3.48 |
+| Mean | 3.19 | 0.9131 | 2.31 | 2.87 | 2.37 |
+
+The wet paving has the largest mismatch during movement. Thin reflections look softer in Hybrid. The five center frames also occur in the 15-view replay. Their Hybrid images agree to within 0.01 RGB MAE per frame.
 
 ## Playback and frame time
 
