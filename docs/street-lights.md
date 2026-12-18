@@ -24,3 +24,29 @@ npm run compare:lighting -- --offline --cycle
 ```
 
 Use `--hd` for native 1280×720 output. Add `--adjacent` to a moving or clock replay to measure changes between consecutive frames. The [three-light tables](lighting.md) used a different light layout and their own references.
+
+## What the extra shadows change
+
+In the arcade, the barrier beneath the lantern now casts a shadow on the stone. At the doorway, the pillars and railings block the light. The distant Royal Mile view changes little. Reflected lights on the wet paving still look softer than the path reference.
+
+| Lamps without shadows | Lamps with shadows | Offline path tracing |
+| --- | --- | --- |
+| ![Arcade at midnight, lamps without shadows](street-lights/arcade-unshadowed.webp) | ![Arcade at midnight, lamps with shadows](street-lights/arcade-hybrid.webp) | ![Arcade at midnight, path reference](street-lights/arcade-path.webp) |
+| ![Doorway at midnight, lamps without shadows](street-lights/entrance-unshadowed.webp) | ![Doorway at midnight, lamps with shadows](street-lights/entrance-hybrid.webp) | ![Doorway at midnight, path reference](street-lights/entrance-path.webp) |
+| ![Wet paving at midnight, lamps without shadows](street-lights/rain-unshadowed.webp) | ![Wet paving at midnight, lamps with shadows](street-lights/rain-hybrid.webp) | ![Wet paving at midnight, path reference](street-lights/rain-path.webp) |
+
+These are lossless captures at 512×288 on Apple M5. Both Hybrid columns use the same lamp positions, light intensities, glass caster flags, camera, 256×144 ray grid and two diffuse segments. The left column sets only the eight lanterns' `light.castShadow` to `false` inside `setShadowLimit` in [lighting.ts](../viewer/lighting.ts) for a separate Hybrid build. Capture the reference with the unmodified viewer. Switching the runtime budget to three also moves the lamps and cannot isolate this effect.
+
+Across four midnight views, MAE fell from **5.84 to 3.39** (41.9%) and SSIM rose from **0.8301 to 0.9048**. The reference uses 2,048 samples per pixel and up to eight bounces with no denoising. Compare frame 13 in both Hybrid runs. [Image metrics](lighting.md) cover the entire frame on a 0–255 RGB scale.
+
+| View | MAE without | MAE with | SSIM without | SSIM with |
+| --- | ---: | ---: | ---: | ---: |
+| Doorway | 8.67 | 3.18 | 0.8334 | 0.9233 |
+| Arcade | 6.35 | 2.41 | 0.7350 | 0.9391 |
+| Wet paving | 5.01 | 4.69 | 0.8291 | 0.8340 |
+| Royal Mile | 3.32 | 3.29 | 0.9228 | 0.9229 |
+| Mean | 5.84 | 3.39 | 0.8301 | 0.9048 |
+
+## Indirect light with eleven shadow lights
+
+Across nine views at noon, dusk and midnight, MAE fell from **9.17 to 3.27** (64.4%) and SSIM rose from **0.7286 to 0.9044** when switching from additive sky to traced sky with two diffuse segments. All nine views improved on both measures. Both modes keep the same eleven shadow lights. The [comparison command](#matched-reference) saves original PNGs, metrics and an interactive split view.
