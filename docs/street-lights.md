@@ -79,6 +79,7 @@ The table uses traced sky with two diffuse segments. The ray grid is half the im
 | 512×288 | Walking tour | 15 | 3.26 | 7.02 | 0.9066 |
 | 512×288 | Continuous day | 12 | 3.04 | 6.16 | 0.9191 |
 | 1280×720 | Fixed views | 9 | 2.74 | 5.59 | 0.9184 |
+| 1280×720 | Light switches | 8 | 2.29 | 4.91 | 0.9320 |
 
 ## Street lights at 720p
 
@@ -98,3 +99,36 @@ With eleven lights and a 640×360 ray grid, tracing the sky lowered RGB MAE by *
 | **Mean** | | **8.69** | **2.74** | **0.7403** | **0.9184** |
 
 Use `npm run build -- --additive`, then `npm run compare:lighting -- --offline --paired --hd`. Open `out/offline/hd/lighting.html` and switch between the two Hybrid estimates. Run `npm run build` to restore the traced preset.
+
+### Light switches at 720p
+
+At 1280×720, all eight light switches were closer to their path reference after 13 frames. The first frame averaged **2.98 MAE and 0.9020 SSIM**. Frame 13 averaged **2.29 MAE and 0.9320 SSIM**. Automatic lights run for 13 frames before the first switch. Each off and on state then gets the same 13 frames. The camera and clock stay fixed during each test.
+
+| View | Off, frame 1 | Off, frame 13 | On, frame 1 | On, frame 13 |
+| --- | ---: | ---: | ---: | ---: |
+| Royal Mile | 3.44 | 2.61 | 4.07 | 3.16 |
+| Doorway | 1.02 | 0.79 | 3.81 | 2.70 |
+| Arcade | 0.90 | 0.69 | 2.46 | 1.77 |
+| Wet paving | 2.94 | 2.63 | 5.24 | 3.99 |
+
+Run `npm run compare:lighting -- --offline --lights --hd` and open `out/offline/hd/lights/lighting.html` to inspect the first and settled frames.
+
+## Consecutive frames
+
+Each replay includes five short windows with seven consecutive frames. The change error compares signed RGB differences between successive frames in Hybrid and path tracing on a 0–255 scale. It averages 30 pairs, excluding transitions between windows. Each midpoint also occurs in the sparse captures above. In both renderers those five PNGs matched byte for byte across the two runs.
+
+| Sequence | Frames | MAE | RMSE | SSIM | Change error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Walking tour | 985 | 3.149 | 6.709 | 0.9111 | 2.2769 |
+
+Add `--adjacent` to the 512×288 offline tour or cycle command to reproduce these windows. Open `out/offline/tour/adjacent/lighting.html` or `out/offline/playback/adjacent/lighting.html`.
+
+## Live path reference
+
+Omit `--offline` to compare against the denoised path renderer at 512×288. It accumulates 16 frames of eight samples each with up to five bounces. This gives a faster estimate with a different noise and filtering profile. All 49 Hybrid PNGs in the completed comparisons below, including first frames and the additive baseline where applicable, matched the offline runs byte for byte.
+
+| Sequence | Observations | MAE | RMSE | SSIM |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed views | 9 | 3.76 | 6.68 | 0.9029 |
+| Light switches | 8 | 3.09 | 5.71 | 0.9171 |
+| Walking tour | 15 | 3.33 | 6.36 | 0.9104 |

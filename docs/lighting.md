@@ -59,6 +59,14 @@ At 1280×720, across the same nine views, mean RGB error fell **68.8%** from **8
 
 Add `--hd` to the [paired comparison](#reproduce) to write `out/offline/hd/lighting.html`. The report embeds all 27 PNGs. The two resolutions have different pixel footprints, so compare presets within a resolution.
 
+### Continuous replays at 720p
+
+Hybrid runs at 1280×720 with a 640×360 ray grid. The tour moves the camera and advances the clock. The day replay keeps the camera on the Royal Mile for a full cycle. The path tracer renders each observed pose and time independently at 2,048 samples per pixel with eight bounces. For a matched replay, run `npm run compare:lighting -- --offline --hd --tour` or replace `--tour` with `--cycle`.
+
+| Sequence | Frames | Observations | MAE | RMSE | SSIM |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Moving camera | 985 | 15 | 2.67 | 5.70 | 0.9271 |
+
 ## Tested SDK
 
 For these historical numbers, use the [three-light viewer and build steps](https://github.com/threert/EdinburghRT/blob/11be080/README.md#native-hybrid-ray-tracing) with the four revisions below. The [current viewer](temporal-lighting.md) also traces shadows from the street lights.
