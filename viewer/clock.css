@@ -52,6 +52,11 @@
 #daylight button:hover { background: #ffffff29 }
 #daylight button[aria-pressed="true"] { background: #eab977; color: #191b1d }
 #daylight :focus-visible { outline: 2px solid #ffce8b; outline-offset: 1px }
+/* Let the preview links wrap before they reach the clock, even when
+   touch controls take the full 326px at the right of the window. */
+@media (width > 940px) {
+  body #preview { max-width: calc(100vw - 326px - 28px - max(14px, env(safe-area-inset-right))) }
+}
 @media (max-width: 940px) {
   body:has(#preview) #daylight { top: auto; bottom: max(14px, env(safe-area-inset-bottom)) }
   body #hint { bottom: 156px }
