@@ -6,6 +6,7 @@ import {
 } from 'three/tsl'
 import { read, shelterGrid } from './assets.ts'
 import { origin } from './scene.ts'
+import { ripples } from './ripples.ts'
 import type { Weather } from './weather.ts'
 import { lanternCount, type createLighting } from './lighting.ts'
 
@@ -58,12 +59,14 @@ export async function precipitation(camera: T.PerspectiveCamera) {
   const world = seed.xyz.add(offset.div(box)).fract().sub(0.5).mul(box).add(cameraPosition)
   // Undo the city's Z-up to Y-up transform. Unlike screen depth this also
   // tests the unseen roof while the camera itself is under an arch.
-  const grid = vec2(world.x.add(origin[0] - ox), world.z.negate().add(origin[1] - oy))
-    .mul(vec2(scale / columns, scale / rows))
-  const ceiling = texture(roof, grid).level(float(0)).r
-  const edge = grid.min(grid.oneMinus())
-  const sheltered = edge.x.min(edge.y).greaterThanEqual(0)
-    .and(world.y.add(origin[2]).lessThan(ceiling))
+  function ceilingAt(world: T.Node<'vec3'>) {
+    const grid = vec2(world.x.add(origin[0] - ox), world.z.negate().add(origin[1] - oy))
+      .mul(vec2(scale / columns, scale / rows))
+    const edge = grid.min(grid.oneMinus())
+    return edge.x.min(edge.y).greaterThanEqual(0).select(texture(roof, grid).level(float(0)).r, float(0))
+  }
+  const water = ripples(ceilingAt)
+  const sheltered = world.y.add(origin[2]).lessThan(ceilingAt(world))
   const center = cameraViewMatrix.mul(vec4(world, 1))
   const depth = center.z.negate()
   const d = varying(depth)
@@ -112,8 +115,10 @@ export async function precipitation(camera: T.PerspectiveCamera) {
 
   function draw(renderer: T.WebGPURenderer, weather: Weather, dt: number, air: Air) {
     active.value = (weather === 'rain' && air.clearing < 1) || weather === 'snow' ? 1 : 0
-    if (!active.value) return
     clearing.value = T.MathUtils.smoothstep(air.clearing, 0.12, 1)
+    time.value += dt * active.value
+    water.update(time.value, weather === 'rain' ? 1 - clearing.value : 0)
+    if (!active.value) return
     sunlight.value.copy(air.sunRadiance)
     sun.value.copy(air.sunDirection)
     snow.value = weather === 'snow' ? 1 : 0
@@ -121,7 +126,6 @@ export async function precipitation(camera: T.PerspectiveCamera) {
     if (gain.value) {
       for (const [i, location] of air.locations.entries()) lamps[i]!.value.copy(location)
     }
-    time.value += dt
     clip.value.set(camera.near, camera.far)
     geometry.instanceCount = snow.value ? 8500 : 16500
     target.setSize(innerWidth, innerHeight)
@@ -139,5 +143,5 @@ export async function precipitation(camera: T.PerspectiveCamera) {
     const amber = vec3(1, 0.46, 0.13).mul(drops.b).mul(mix(float(0.87), float(2.8), snow))
     return beauty.add(light.add(amber).add(sunlight.mul(drops.a).mul(0.88)).mul(amount))
   }
-  return { draw, overlay }
+  return { draw, overlay, normal: water.normal, response: water.response }
 }

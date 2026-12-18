@@ -15,7 +15,7 @@ export interface Pose {
 
 type LookSurface = EventTarget & Partial<Pick<HTMLCanvasElement, 'requestPointerLock'>>
 
-export async function installNavigation(camera: PerspectiveCamera, canvas: LookSurface, initialView = 0) {
+export async function installNavigation(camera: PerspectiveCamera, canvas: LookSurface, initialView = 0, initialLow = false) {
   const grid = parseGrid(await read('ground.json'))
   const heightmap = new Float32Array(await read('ground.bin'))
 
@@ -53,6 +53,13 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
   let flying = false
   let viewpoint = 0
   let atView = true
+  let low = initialLow
+  let descent = Number(low)
+  const lowered = () => MathUtils.smoothstep(descent, 0, 1)
+  const eyeHeight = () => MathUtils.lerp(1.68, 0.64, lowered())
+  function toggleLow() {
+    if (!flying) low = !low
+  }
   const keys = new Set<string>()
   const clamp = MathUtils.clamp
   // Keep the sun, moon and pool of light in the arcade in portrait too.
@@ -69,6 +76,10 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     const narrow = 1 - MathUtils.smoothstep(camera.aspect, 0.55, 1.08)
     yaw = MathUtils.lerp(spawn[2], framing?.[0] ?? spawn[2], narrow)
     pitch = MathUtils.lerp(spawn[3], framing?.[1] ?? spawn[3], narrow)
+    // Tilt towards the near reflections only while at a preset. Preserve
+    // the player's aim once they have turned or taken a step.
+    if (viewpoint === 8) yaw = MathUtils.lerp(yaw, MathUtils.lerp(0.3, 0.08, narrow), lowered())
+    pitch = MathUtils.lerp(pitch, -0.17, lowered())
     locate()
   }
   window.addEventListener('resize', frameView)
@@ -81,7 +92,8 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     const h = surfaceHeight(x, y)
     if (!h) throw Error('Bad starting position')
     groundZ = h
-    eye = h + 1.68
+    descent = Number(low)
+    eye = h + eyeHeight()
     frameView()
     console.log('WALK spawn', index + 1, x, y, eye)
   }
@@ -172,7 +184,11 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
   window.addEventListener('keydown', (ev) => {
     keys.add(ev.code)
     if (ev.repeat) return
-    if (ev.code === 'KeyR' || ev.code === 'Home') reset()
+    if (ev.code === 'KeyR' || ev.code === 'Home') {
+      low = false
+      reset()
+    }
+    if (ev.code === 'KeyZ' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) toggleLow()
     if (/^Digit[1-9]$/.test(ev.code)) reset(Number(ev.code.slice(-1)) - 1)
     if (ev.code === 'KeyC') {
       collision = !collision
@@ -180,8 +196,11 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
       console.log('WALK collision', collision)
     }
     if (ev.code === 'KeyF') {
-      if (!flying && !ev.ctrlKey) flying = true
-      else if (!collision || surfaceHeight(x, y)) flying = false
+      if (!flying && !ev.ctrlKey) {
+        low = false
+        descent = 0
+        flying = true
+      } else if (!collision || surfaceHeight(x, y)) flying = false
       else reset()
     }
   })
@@ -190,6 +209,10 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     return keys.has(k) ? 1 : 0
   }
   function advanceWalker(dt: number) {
+    if (descent !== Number(low)) {
+      descent = clamp(descent + dt * (low ? 1.6 : -1.6), 0, 1)
+      frameView()
+    }
     const turn = down('ArrowLeft') - down('ArrowRight')
     const tilt = down('ArrowUp') - down('ArrowDown')
     yaw += turn * dt * 1.65
@@ -215,7 +238,7 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
           eye + speed * ((down('KeyE') || down('Space')) - (down('KeyQ') || down('ControlLeft'))),
         )
       } else {
-        eye += (groundZ + 1.68 - eye) * (1 - Math.exp(-dt * 19))
+        eye += (groundZ + eyeHeight() - eye) * (1 - Math.exp(-dt * 19))
       }
     } else if (flying) {
       x += dx
@@ -237,7 +260,7 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
         next = surfaceHeight(x, y + dy / n)
         if (next && Math.abs(h - next) < 0.36) y += dy / n
       }
-      eye += (surfaceHeight(x, y) + 1.68 - eye) * (1 - Math.exp(-dt * 19))
+      eye += (surfaceHeight(x, y) + eyeHeight() - eye) * (1 - Math.exp(-dt * 19))
     }
     locate()
   }
@@ -247,6 +270,13 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     advanceWalker,
     views: {
       select: reset,
+      toggleLow,
+      get low() {
+        return low
+      },
+      get flying() {
+        return flying
+      },
       get index() {
         return viewpoint
       },

@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import spheres from '../geometry/spheres.json' with { type: 'json' }
 import { fabric, isFabric } from './wardrobe.ts'
-import { createLighting, type Paving } from './lighting.ts'
+import { createLighting, type Paving, type Surface } from './lighting.ts'
 import { mapWindows, windowMap } from './windows.ts'
 import { parseBlocks, read, type RGB } from './assets.ts'
 
@@ -32,8 +32,11 @@ function map(name: string): Promise<T.Texture> {
   return texture
 }
 
+type WaterNormal = (puddle: boolean) => T.Node<'vec3'>
+
 async function surface(
-  surfaces: Map<string, T.MeshStandardMaterial>,
+  surfaces: Map<string, Surface>,
+  normal: WaterNormal | undefined,
   tag: string,
   r: number,
   m: number,
@@ -43,7 +46,9 @@ async function surface(
   const id = [tag, r, m, e, hue].join('/')
   const cached = surfaces.get(id)
   if (cached) return cached
-  const mat = new T.MeshStandardMaterial({
+  const wettable = ['water', 'road', 'flags', 'paving'].includes(tag)
+  const Standard = normal && wettable ? T.MeshStandardNodeMaterial : T.MeshStandardMaterial
+  const mat = new Standard({
     vertexColors: true,
     roughness: Math.max(0.07, r),
     metalness: m,
@@ -79,16 +84,20 @@ async function surface(
       mat.normalScale.setScalar(0.21)
     }
   }
+  if (normal && mat instanceof T.MeshStandardNodeMaterial) {
+    mat.normalNode = normal(tag === 'water')
+    mat.userData.threeRTReflectionNormal = true
+  }
   surfaces.set(id, mat)
   return mat
 }
 
 // The original file is Z-up, in metres. Rebase the square before tracing rays.
 export const origin = [-14, 320, 87] as const
-export async function buildScene(scene: T.Scene) {
+export async function buildScene(scene: T.Scene, normal?: WaterNormal) {
   const clouds = await environment('clouds')
   const sky = await environment('sky')
-  const surfaces = new Map<string, T.MeshStandardMaterial>()
+  const surfaces = new Map<string, Surface>()
 
   const city = new T.Group()
   city.rotation.x = -Math.PI / 2
@@ -123,7 +132,7 @@ export async function buildScene(scene: T.Scene) {
       if (tag === 'road' || tag === 'paving' || tag === 'flags')
         g.setAttribute('cobbles', g.getAttribute('uv'))
       if (tag === 'walker-cloth') g.setAttribute('rainwear', g.getAttribute('uv'))
-      const mesh = new T.Mesh(g, await surface(surfaces, tag, r, m, e, hue))
+      const mesh = new T.Mesh(g, await surface(surfaces, normal, tag, r, m, e, hue))
       mesh.castShadow = true
       if (tag === 'lamp') lampGlass.push(mesh)
       mesh.receiveShadow = !mesh.material.transparent

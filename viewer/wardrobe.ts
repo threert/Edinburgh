@@ -5,7 +5,7 @@ import { vec3, vec4, max, renderOutput, smoothstep } from 'three/tsl'
 // No film pixels, screen rectangles or frame indices are used.
 export function printColor(source: Node<'vec4'>, swatch: Node<'vec4'>): Node<'vec4'> {
   const image = renderOutput(source)
-  const dye = swatch.z
+  const dye = swatch.w.lessThan(0.5).select(swatch.z, 0)
   const chroma = max(image.r.sub(image.g), 0)
   const strength = smoothstep(0.06, 0.32, chroma)
   const red = dye.max(0)
@@ -30,7 +30,7 @@ export function isFabric(tag: string): tag is keyof typeof reflectance {
   return Object.hasOwn(reflectance, tag)
 }
 
-export function fabric(mat: MeshStandardMaterial, tag: keyof typeof reflectance) {
+export function fabric(mat: Pick<MeshStandardMaterial, 'envMapIntensity' | 'roughness'>, tag: keyof typeof reflectance) {
   mat.envMapIntensity = reflectance[tag]
   if (tag === 'walker-silk') mat.roughness = 0.36
   if (tag === 'walker-cloth') mat.roughness = 0.64

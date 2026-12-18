@@ -95,6 +95,9 @@ test('the low sun and lantern positions stay fixed when only the weather changes
 test('links recall a viewpoint, forecast and display language', () => {
   const entry = startView('?scene=rain&view=7&lang=zh')
   assert.equal(entry.viewpoint, 6)
+  assert.equal(entry.low, false)
+  assert.equal(startView('?scene=rain&view=9&low=1').low, true)
+  assert.equal(startView('?low=0').low, false)
   assert.equal(entry.scene.weather, 'rain')
   assert.equal(entry.language, 'zh')
   assert.equal(startView('?scene=rain&view=8').viewpoint, 7)

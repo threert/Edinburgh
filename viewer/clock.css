@@ -45,7 +45,9 @@
 #daylight.compact .fold::after { transform: translate(-50%, -50%) rotate(90deg) }
 #daylight.compact { width: max-content; padding: 6px 8px 6px 12px }
 #daylight.compact input, #daylight.compact nav, #daylight.compact .lamps { display: none }
-#daylight nav button { flex: 1 }
+#daylight nav button { flex: 1; padding-inline: 2px }
+#daylight #low-view { margin-left: 4px; border: 1px solid #fbd99e54 }
+#daylight #low-view:disabled { opacity: 0.45; cursor: default }
 #daylight .shower { margin: 6px 0 0 4px; color: #d4ccbf }
 #daylight .shower button { min-width: 62px; color: #ffdfac; background: #fcd09419 }
 #daylight .shower[hidden], #daylight.compact .shower { display: none }

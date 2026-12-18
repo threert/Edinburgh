@@ -26,6 +26,7 @@ The city is adapted from [Edinburgh Through the Lens](https://github.com/w1379/E
 
 Start in late afternoon outside St Giles’. Tap a scene along the bottom or press **G** to see rain at blue hour, morning mist, midnight snow, midday cloud and a clear moonlit sky from the same spot. Try **7** near the street lamps, then choose **Blue hour** to catch the reflections in the stone. **H** hides and restores the controls.
 
+- Choose **Blue hour**, press **9**, then **Z** to get close to the paving. Watch raindrops break up the lantern reflection on the right. Press **B** and watch it settle. On touch screens, expand the light controls and tap **Low**. Open this view directly with `?view=9&scene=rain&low=1`.
 - Press **Shift+B** for the morning shower on the pavement at **06:32**. Watch the sun catch the rain over the umbrellas and spread across the wet slabs. Press **B** to reverse at any point. In clear or rainy weather, drag the Rain–Clear slider to hold the light between the two. The slabs stay wet until you change the weather or recall another scene.
 - To open the shower directly in the local preview, append `?view=9&scene=rain&time=06:32&clearing=play`. Try `?view=4&scene=rain&time=17:14&clearing=45` to hold a break in the clouds at sunset. Set `clearing` from 0 to 100, or use `play` for the seven-second transition.
 - Press **V** or use the weather buttons below the clock to keep the current hour, playback and city lights.
@@ -38,6 +39,13 @@ These captures use the Mac hardware renderer. The raster preview estimates refle
 <summary>Watch the morning shower clear at a fixed time and camera (native Hybrid)</summary>
 
 ![A break in the clouds reveals a golden reflection under the pedestrians on the Royal Mile](docs/clearing.webp)
+
+</details>
+
+<details>
+<summary>Raindrops in the lantern reflection (native Hybrid, three-second loop)</summary>
+
+![Ripples pass through a golden reflection on the wet paving beside St Giles’](docs/ripples.webp)
 
 </details>
 
@@ -159,6 +167,8 @@ The native viewer uses [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/
 
 [ThreeRT #434](https://github.com/meshy-dev/ThreeRT/pull/434) adds shadows for the eight street lanterns. Press **7**, then **N** for midnight and **L** to compare the lit and unlit arcade. The native build requests 11 shadow lights. Use `npm start -- --shadow-lights 3` to return to the original light budget. The web viewer and older SDKs keep the three primary shadow lights. See the [street lighting comparison](docs/street-lights.md).
 
+With [ThreeRT #447](https://github.com/meshy-dev/ThreeRT/pull/447), reflections follow the changing surface normals on puddles and paving. The ripples stay anchored to the street, share the precipitation shelter map and fade with distance. They are procedural and leave the mesh intact. The browser uses the same normals for screen-space reflections. Use native Hybrid for lights outside the frame.
+
 At full resolution, the temporal filter preserves more paving highlights and window detail as the camera settles. Day and night switches start with a fresh image. [ThreeRT #440](https://github.com/meshy-dev/ThreeRT/pull/440) keeps small details such as the studs on the cathedral door in shadow. See the [per-view path tracing comparison](docs/temporal-lighting.md).
 
 The remaining patches include [native time controls](https://github.com/meshy-dev/ThreeRT/pull/427), [faster first-frame mesh preparation](https://github.com/meshy-dev/ThreeRT/pull/428) and [more precise ray origins](https://github.com/meshy-dev/ThreeRT/pull/432). [ThreeRT #436](https://github.com/meshy-dev/ThreeRT/pull/436) lets the second segment pick up sky light reflected by metal. Use `npm start -- --bounces 2` to also trace indirect light inside reflections. The [Metal fix](https://github.com/meshy-dev/ThreeRT/pull/437) keeps ray tracing data resident during animation. The [comparison guide](docs/lighting.md#tested-sdk) lists the three-light baseline.
@@ -172,6 +182,7 @@ The remaining patches include [native time controls](https://github.com/meshy-de
 | **W A S D** · **Shift** | Walk · hold to move faster |
 | **Mouse drag** · **Arrow keys** | Look around. Click to lock the pointer where supported. |
 | **1 – 9** | Jump to nine street-level viewpoints |
+| **Z** | Lower the camera to the paving or stand up while on foot |
 | **F** · **E / Q** | Toggle flight · climb / descend |
 | **C** | Toggle obstacle collisions |
 | **R** · **Home** | Return to the start |

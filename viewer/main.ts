@@ -24,7 +24,8 @@ import {
   mrt,
   output,
   velocity,
-  normalView,
+  normalWorld,
+  mix,
   vec2,
 } from 'three/tsl'
 import { MotionTRAA } from './motion.ts'
@@ -72,9 +73,8 @@ renderer.shadowMap.enabled = true
 const camera = new T.PerspectiveCamera(50, 1, 0.16, 2200)
 const scene = new T.Scene()
 
-// Share the second attachment between velocity (xy), dye (z) and a raster
-// paving tag (w). Encode a little normal variation around 1 for the stones
-// and reserve 2 for the puddles. Native reflections use their own normals.
+// Velocity owns xy. Raincoats use z for dye. Paving uses w for the
+// native temporal response or zw for a tagged raster reflection normal.
 // On cuts, put the reprojected UV outside the frame for one draw so TRAA
 // does not carry the previous lighting into the new image.
 const gate = uniform(new T.Vector2(1, 1))
@@ -92,15 +92,17 @@ if (scale < 1) view.setResolutionScale(scale)
 // batches can keep the rejection vector after a day/night switch.
 const cut = uniform(false).setGroup(frameGroup)
 const detectCut = trackCuts()
-const swatch = Fn((builder) =>
-  vec4(
-    cut.select(vec2(4), velocity) as T.Node<'vec2'>,
-    builder.geometry.hasAttribute('rainwear') ? attribute('rainwear', 'vec2').x : 0,
-    typeof __native !== 'undefined' ? 1
-      : builder.geometry.hasAttribute('puddle') ? 2
-      : builder.geometry.hasAttribute('cobbles') ? normalView.x.clamp(-0.2, 0.2).add(1) : 0,
-  ),
-)()
+const falling = await precipitation(camera)
+const swatch = Fn((builder) => {
+  const mesh = builder.geometry
+  const puddle = mesh.hasAttribute('puddle')
+  const paving = puddle || mesh.hasAttribute('cobbles')
+  const dye = mesh.hasAttribute('rainwear') ? attribute('rainwear', 'vec2').x : 0
+  const detail = !paving ? vec2(dye, 0)
+    : typeof __native !== 'undefined' ? vec2(0, falling.response)
+    : normalWorld.xz.clamp(-0.22, 0.22).add(vec2(0, puddle ? 2 : 1))
+  return vec4(cut.select(vec2(4), velocity) as T.Node<'vec2'>, detail)
+})()
 view.setMRT(mrt({ output, swatch }))
 const mask = view.getTextureNode('swatch')
 const beauty = view.getTextureNode()
@@ -111,11 +113,14 @@ const glow = bloom(color, 0.10, 0.34, 1.85)
 const xy = uv().sub(0.5).mul(2).mul(gate)
 const matte = step(max(xy.x.abs(), xy.y.abs()), 1)
 const vignette = xy.dot(xy).mul(0.065).oneMinus()
-const falling = await precipitation(camera)
 const air = atmosphere(depth)
 const reflections = typeof __native === 'undefined'
   ? wetStone(color.getTextureNode(), depth, mask) : undefined
-const lit = falling.overlay(air.shade(reflections?.image ?? color.rgb), depth.r, glow.rgb).add(glow.rgb).max(0.0001)
+// A wave travels several pixels during the lifetime of a history sample.
+// Use the current traced reflection along its crest, leaving the rest of
+// the street on the same antialiased image (also at a reduced render scale).
+const street = reflections?.image ?? mix(color.rgb, beauty.rgb, mask.w.mul(0.78))
+const lit = falling.overlay(air.shade(street), depth.r, glow.rgb).add(glow.rgb).max(0.0001)
 const shadow = smoothstep(0.002, 0.125, lit.dot(vec3(0.2126, 0.7152, 0.0722))).oneMinus()
 // Retain brick and stone detail outside the pools of warm light.
 const graded = lit.pow(1.1)
@@ -127,7 +132,7 @@ const pipeline = new T.RenderPipeline(
 )
 pipeline.outputColorTransform = !!test?.reference
 
-const lighting = await buildScene(scene)
+const lighting = await buildScene(scene, test?.reference ? undefined : falling.normal)
 function size() {
   renderer.setSize(innerWidth, innerHeight)
   camera.aspect = innerWidth / innerHeight
@@ -140,7 +145,7 @@ size()
 window.addEventListener('resize', size)
 
 const entry = startView(test ? '' : globalThis.location?.search)
-const { advanceWalker, pose, views } = await installNavigation(camera, renderer.domElement, entry.viewpoint)
+const { advanceWalker, pose, views } = await installNavigation(camera, renderer.domElement, entry.viewpoint, entry.low)
 // On a touchscreen the line of keys becomes the touch controls (navigation.ts).
 if (globalThis.matchMedia?.('(pointer: coarse)').matches) {
   const line = 'Left thumb: walk (push far to run) · Right thumb: look · Double-tap: next view'
@@ -155,14 +160,14 @@ const zh = (entry.language ?? globalThis.navigator?.language ?? 'en').startsWith
 if (zh) {
   const tips = globalThis.matchMedia?.('(pointer: coarse)').matches
     ? '左侧滑动步行 · 右侧环顾 · 双击切换机位'
-    : 'G 换场景 · V 换天气 · B 晴雨 · N 昼夜 · L 街灯 · H 隐藏界面 · 1–9 机位 · WASD 行走'
+    : 'G 换场景 · V 换天气 · B 晴雨 · N 昼夜 · L 街灯 · Z 贴地 · H 隐藏 · 1–9 机位 · WASD 行走'
   for (const id of ['keys', 'hint']) {
     const element = document.getElementById(id)
     if (element) element.textContent = tips
   }
 }
 const advanceClock = installClock(test?.hour ?? first?.hour, test?.weather ?? first?.scene.weather, zh, views, first?.clearing)
-document.title = 'EdinburghRT  |  G scene   V weather   B rain / shine   N day/night   L lights   P play   H hide   1–9 view   WASD walk'
+document.title = 'EdinburghRT  |  G scene   V weather   B rain / shine   N day/night   L lights   P play   Z low   H hide   1–9 view   WASD walk'
 let last = 0,
   tick = 0
 await renderer.setAnimationLoop(() => {

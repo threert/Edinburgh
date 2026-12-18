@@ -40,8 +40,10 @@ const morningMist = new T.Color(0xe3e8e7)
 const snowSky = new T.Color(0xbbd3f4)
 const rainSky = new T.Color(0x7289aa)
 
+export type Surface = T.MeshStandardMaterial | T.MeshStandardNodeMaterial
+
 export interface Paving {
-  material: T.MeshStandardMaterial
+  material: Surface
   base: T.Color
   roughness: number
   metalness: number
@@ -50,7 +52,7 @@ export interface Paving {
 }
 
 export interface Emission {
-  material: T.MeshStandardMaterial
+  material: Surface
   intensity: number
 }
 

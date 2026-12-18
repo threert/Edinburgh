@@ -243,6 +243,16 @@ export function installClock(initial?: number, weather?: Weather, zh = false, vi
     presets.appendChild(button)
     return { button, hour }
   })
+  const low = document.createElement('button')
+  if (views) {
+    low.type = 'button'
+    low.id = 'low-view'
+    low.title = label('Lower the camera to the paving (Z)', '贴近石板看倒影 (Z)')
+    low.textContent = label('Low', '贴地')
+    low.setAttribute('aria-label', label('Low camera', '贴地机位'))
+    low.addEventListener('click', views.toggleLow)
+    presets.appendChild(low)
+  }
   panel.addEventListener('pointerdown', (e) => e.stopPropagation())
   slider.addEventListener('input', () => clock.seek(slider.valueAsNumber / 60))
   for (const input of [slider, clearing]) {
@@ -304,6 +314,10 @@ export function installClock(initial?: number, weather?: Weather, zh = false, vi
   let previousDirection = 0
   function advance(dt: number) {
     touch?.()
+    if (views) {
+      if (low.disabled !== views.flying) low.disabled = views.flying
+      if (low.getAttribute('aria-pressed') !== String(views.low)) low.setAttribute('aria-pressed', String(views.low))
+    }
     const hour = clock.advance(dt)
     const minute = Math.floor(hour * 60 + 1e-8) % 1440
     const changed = clock.weather !== lastWeather

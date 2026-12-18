@@ -7,7 +7,7 @@ const source = 'https://github.com/meshy-dev/ThreeRT.git'
 // merge IDs depend on the author and date. The resulting Git tree is fixed.
 const revisions = {
   hybrid: {
-    tree: '3767b0e1bd557fcd0e7c37e5679f5ec156ba260f',
+    tree: 'db787698908d0cd9936c33ec5ea00a4015972fd9',
     commits: [
       'ec02014fbab747b3a969fb857cdef7468797b9c9', // #440 includes #424 and #434
       '2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a', // #427
@@ -15,6 +15,7 @@ const revisions = {
       '763d9e784ff0c984a6ed38f5f621a41521278460', // #432
       'd9604378e9be6dab2b92ddbe2022d64234aaaad2', // #436
       '3fafd074c893b7ba1956e24ebf89f29b27b68d21', // #437
+      'd23bbbc32dbe924e9d945ac1aeca0939d8221e61', // #447
     ],
   },
   path: {

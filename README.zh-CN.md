@@ -26,6 +26,7 @@
 
 从教堂前的落日开始，点底部场景或按 **G** 就能在同一机位切换暮雨、晨雾、雪夜、正午和晴朗月夜。按 **7** 走近街灯，再切到「暮雨蓝调」，看灯影在湿石板上拉长。按 **H** 隐藏或恢复界面。
 
+- 选「暮雨蓝调」，按 **9**，再按 **Z** 贴近石板路。看右边的灯影被雨点打散，再按 **B** 让雨停下来。手机上展开「调光」，点「贴地」。也可以在预览地址加上 `?view=9&scene=rain&low=1&lang=zh` 直接打开这个角度。
 - 按 **Shift+B** 跳到 **06:32** 的石街，看阳光穿过雨幕，在撑伞的行人脚下铺开。按 **B** 可以随时反向。晴天和细雨时，拖动「雨—晴」滑杆可以停在云层刚散开的瞬间。雨停后路面依然湿润，直到切换天气或场景。
 - 在本地预览地址加上 `?view=9&scene=rain&time=06:32&clearing=play` 可直接观看晨雨放晴。试试 `?view=4&scene=rain&time=17:14&clearing=45`，让落日停在雨幕里。参数 `clearing` 可选 0 到 100，填 `play` 则自动播放七秒的过渡。
 - **V** 只切换天气。也可使用时间滑杆下的天气按钮，保留当前时刻、播放状态和街灯设置。
@@ -38,6 +39,13 @@
 <summary>观看同一时刻、同一机位的晨雨放晴过程（原生光追）</summary>
 
 ![晨雨渐停，金色的阳光落在皇家一英里街道上，照亮行人脚下的石板](docs/clearing.webp)
+
+</details>
+
+<details>
+<summary>贴近路面看雨点打散灯影（原生光追，3 秒循环）</summary>
+
+![雨点落在教堂前的湿石路上，圆形涟漪穿过一条金色的街灯倒影](docs/ripples.webp)
 
 </details>
 
@@ -161,6 +169,8 @@ npm start
 
 [ThreeRT #434](https://github.com/meshy-dev/ThreeRT/pull/434) 让 8 盏街灯也能投下光追阴影。按 **7** 走到拱廊，按 **N** 切到午夜，再按 **L** 比较开关灯的效果。原生版默认分配 11 个光追阴影名额，`npm start -- --shadow-lights 3` 可恢复原来的配置。网页版和旧 SDK 保留主光源和两盏泛光灯的阴影。详见[街灯对照](docs/street-lights.md)。
 
+[ThreeRT #447](https://github.com/meshy-dev/ThreeRT/pull/447) 让石板和积水上的反射方向随水纹变化。雨点和涟漪共用遮雨高度图，涟漪固定在街面上，随距离淡出。网页版用同一套法线估算屏幕内的倒影，画面外的灯光反射要用原生光追查看。水纹为程序化效果，不改变石板几何形状。
+
 全分辨率下，镜头停稳后，时域抗锯齿会保留更多石铺路面的高光和窗框细节。切换昼夜时，首帧只使用新光照。[ThreeRT #440](https://github.com/meshy-dev/ThreeRT/pull/440) 修复了教堂门钉等细节上的漏光。见[与离线路径追踪的逐机位对比](docs/temporal-lighting.md)。
 
 上面的合并命令引入[原生时间控件修复](https://github.com/meshy-dev/ThreeRT/pull/427)、[首帧网格加速](https://github.com/meshy-dev/ThreeRT/pull/428)和[射线起点精度修复](https://github.com/meshy-dev/ThreeRT/pull/432)。[ThreeRT #436](https://github.com/meshy-dev/ThreeRT/pull/436) 让漫反射路径的第二段能采集金属反射的天光。使用 `npm start -- --bounces 2` 还可以追踪倒影里的间接光。[Metal 修复](https://github.com/meshy-dev/ThreeRT/pull/437)让动画过程中用到的光追数据保持驻留。三灯版的实测结果见[对照说明](docs/lighting.md#tested-sdk)。
@@ -174,6 +184,7 @@ npm start
 | **W A S D** · **Shift** | 行走，按住 Shift 加速 |
 | **鼠标拖动** · **方向键** | 转动视角。支持指针锁定的环境下可单击锁定鼠标 |
 | **1 – 9** | 跳到九个街景机位 |
+| **Z** | 在原地贴近路面或站起，飞行时不可用 |
 | **F** · **E / Q** | 切换飞行，升高或降低 |
 | **C** | 开关障碍物碰撞 |
 | **R** · **Home** | 回到起点 |
