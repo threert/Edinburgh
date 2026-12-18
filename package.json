@@ -17,6 +17,7 @@
     "start": "node tools/native.ts start",
     "test": "npm run typecheck && npm run scene && node --test test/*.test.ts",
     "test:native": "node tools/smoke.ts",
+    "test:weather": "node tools/weather.ts",
     "test:stability": "node tools/stability.ts",
     "test:tour": "node tools/tour.ts",
     "test:cycle": "node tools/cycle.ts",

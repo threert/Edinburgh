@@ -1,5 +1,7 @@
 import './clock.css'
 import { installClock } from './clock.ts'
+import { precipitation } from './precipitation.ts'
+import { scenes, type Weather } from './weather.ts'
 import { trackCuts } from './history.ts'
 import { streetShadowCount, type CityLights } from './lighting.ts'
 import { printColor } from './wardrobe.ts'
@@ -31,6 +33,7 @@ export interface WalkHooks {
   /** Use a common HDR background and AgX output for both native renderers. */
   reference?: boolean
   hour?: number
+  weather?: Weather
   before?(frame: number): void
   frameCamera?(camera: T.PerspectiveCamera, offset: typeof origin): void
   after?(
@@ -40,6 +43,7 @@ export interface WalkHooks {
     renderer: T.WebGPURenderer,
     cut: boolean,
     lights: CityLights,
+    weather: Weather,
   ): void
 }
 
@@ -98,7 +102,8 @@ const glow = bloom(color, 0.085, 0.2, 2.25)
 const xy = uv().sub(0.5).mul(2).mul(gate)
 const matte = step(max(xy.x.abs(), xy.y.abs()), 1)
 const vignette = xy.dot(xy).mul(0.065).oneMinus()
-const graded = color.rgb
+const falling = precipitation(camera)
+const graded = falling.overlay(color.rgb, depth.r, glow.rgb)
   .add(glow.rgb)
   .max(0.0001)
   .pow(1.13)
@@ -131,8 +136,19 @@ if (globalThis.matchMedia?.('(pointer: coarse)').matches) {
   }
 }
 // The native smoke test and gallery captures use fixed time. Normal play uses the window clock.
-const advanceClock = installClock(test?.hour)
-document.title = 'EdinburghRT  |  WASD   Shift   N day/night   T preset   P play   L lights   F fly   R reset'
+const first = test ? undefined : scenes[0]
+const zh = globalThis.location?.search?.includes('lang=zh') || globalThis.navigator?.language?.startsWith('zh')
+if (zh) {
+  const tips = globalThis.matchMedia?.('(pointer: coarse)').matches
+    ? '左侧滑动步行 · 右侧环顾 · 双击切换机位'
+    : 'G 换场景 · V 换天气 · N 昼夜 · L 街灯 · H 隐藏界面 · 1–7 机位 · WASD 行走'
+  for (const id of ['keys', 'hint']) {
+    const element = document.getElementById(id)
+    if (element) element.textContent = tips
+  }
+}
+const advanceClock = installClock(test?.hour ?? first?.hour, test?.weather ?? first?.weather, zh)
+document.title = 'EdinburghRT  |  G scene   V weather   N day/night   L lights   P play   H hide   1–7 view   WASD walk'
 let last = 0,
   tick = 0
 await renderer.setAnimationLoop(() => {
@@ -147,8 +163,8 @@ await renderer.setAnimationLoop(() => {
   const limit = renderer.getHybridShadowLimit?.() ?? 0
   const shadowsChanged = lighting.setShadowLimit(limit)
   if (shadowsChanged) renderer.shadowMap.enabled = limit < streetShadowCount
-  const switched = clock.cityLights !== lighting.cityLights || shadowsChanged
-  lighting.setHour(clock.hour, clock.cityLights)
+  const switched = clock.cityLights !== lighting.cityLights || clock.weather !== lighting.weather || shadowsChanged
+  lighting.setHour(clock.hour, clock.cityLights, clock.weather)
   test?.frameCamera?.(camera, origin)
   cut.value = detectCut(camera, lighting.hour) || switched
   // A manual hour step can move a shadow across the street even when the
@@ -157,7 +173,8 @@ await renderer.setAnimationLoop(() => {
   if (color instanceof MotionTRAA) color.beginFrame(cut.value)
   renderer.toneMappingExposure = lighting.exposure
   if (test?.reference) useReferenceSky(scene)
+  if (!test?.reference) falling.draw(renderer, lighting.weather, dt)
   pipeline.render()
-  test?.after?.(tick, pose(), lighting.hour, renderer, cut.value, lighting.cityLights)
+  test?.after?.(tick, pose(), lighting.hour, renderer, cut.value, lighting.cityLights, lighting.weather)
   tick++
 })

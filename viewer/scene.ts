@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import spheres from '../geometry/spheres.json' with { type: 'json' }
 import { fabric, isFabric } from './wardrobe.ts'
-import { createLighting } from './lighting.ts'
+import { createLighting, type Paving } from './lighting.ts'
 import { mapWindows, windowMap } from './windows.ts'
 import { parseBlocks, read, type RGB } from './assets.ts'
 
@@ -128,12 +128,28 @@ export async function buildScene(scene: T.Scene) {
     }
     if (offset !== data.byteLength) throw Error('bad ' + part.name)
   }
+  // Retain the dry values. Returning to the same forecast must give the
+  // same materials regardless of how many times the weather changed.
+  const paving: Paving[] = []
+  for (const [id, material] of surfaces) {
+    const tag = id.split('/')[0]
+    if (tag === 'paving' || tag === 'road' || tag === 'flags' || tag === 'water') {
+      paving.push({
+        material,
+        puddle: tag === 'water',
+        base: material.color.clone(),
+        roughness: material.roughness,
+        normal: material.normalScale.x,
+        metalness: material.metalness,
+      })
+    }
+  }
   const emissions = [...surfaces.values()]
     .filter((mat) => mat.emissive.getHex() !== 0)
     .map((material) => ({ material, intensity: material.emissiveIntensity }))
   // Hybrid reserves its temporal visibility channels in traversal order.
   // Put the key before the two floodlights and the eight point lights.
-  const lighting = createLighting(scene, city, clouds, sky, emissions, lampGlass)
+  const lighting = createLighting(scene, city, clouds, sky, emissions, lampGlass, paving)
   scene.add(city)
   return lighting
 }

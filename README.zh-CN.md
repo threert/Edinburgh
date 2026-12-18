@@ -22,6 +22,27 @@
 
 ## 从清晨走到深夜
 
+### 试试五种天气和光照
+
+从教堂前的落日开始，点底部场景或按 **G** 就能在同一机位切换暮雨、晨雾、雪夜和正午。按 **7** 走近街灯，再切到「暮雨蓝调」，看灯影在湿石板上拉长。按 **H** 隐藏或恢复界面。
+
+- **V** 只切换天气。也可使用时间滑杆下的天气按钮，保留当前时刻、播放状态和街灯设置。
+- **G** 同时切换天气和时间，暂停时钟并将街灯恢复为自动。按 **P** 可以让当前天气持续一整天。
+- 本地开发服务器的预览地址加上 `?lang=zh` 即可使用中文面板。下图来自 ThreeRT 的 Mac 原生光追版。浏览器版使用光栅渲染，湿地反射会有所不同。
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/forecast-gold.webp"><img src="docs/forecast-gold.webp" alt="落日熔金 · 17:15"></a><br><strong>落日熔金 · 17:15</strong></td>
+    <td width="50%"><a href="docs/forecast-rain.webp"><img src="docs/forecast-rain.webp" alt="暮雨蓝调 · 18:30"></a><br><strong>暮雨蓝调 · 18:30</strong></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="docs/forecast-mist.webp"><img src="docs/forecast-mist.webp" alt="晨雾初散 · 06:30"></a><br><strong>晨雾初散 · 06:30</strong></td>
+    <td width="50%"><a href="docs/forecast-snow.webp"><img src="docs/forecast-snow.webp" alt="初雪夜灯 · 00:00"></a><br><strong>初雪夜灯 · 00:00</strong></td>
+  </tr>
+</table>
+
+[正午云影 · 12:00](docs/forecast-cloud.webp)
+
 按 **N** 在正午与午夜之间切换，或拖动时间滑杆。按 **T** 依次切到黄昏、午夜、清晨和正午。按 **P** 播放或暂停，两分钟走完一天。手动选时间会暂停播放，机位保持不变。
 
 按 **L** 单独开关教堂投光灯、街灯和窗灯。切换灯光不会打断时间播放，换时间后也会保留灯光设置。按 **Shift+L** 恢复自动亮灭。也可以直接点击 **City lights** 一行的 **Auto / On / Off** 按钮。
@@ -127,6 +148,7 @@ npm start
 | **F** · **E / Q** | 切换飞行，升高或降低 |
 | **C** | 开关障碍物碰撞 |
 | **R** · **Home** | 回到起点 |
+| **G** · **V** · **H** | 切换场景 · 只换天气 · 隐藏或恢复界面 |
 | **N** · **T** | 在正午与午夜之间切换 · 下一个光照预设 |
 | **L** · **Shift+L** | 开关城市照明 · 恢复自动亮灭 |
 | **P** · **[ / ]** | 播放或暂停昼夜循环 · 前后调一小时 |
@@ -152,6 +174,7 @@ npm start
 | `npm run typecheck` | 检查查看器、工具和测试的类型，不生成文件 |
 | `npm test` | 运行类型检查，验证资源、几何布局、高度图与移动逻辑，无需 GPU |
 | `npm run test:native` | 运行 72 帧硬件光追测试，检查漫游、切换预设和播放暂停。加 `-- --scaled` 检查时域升频 |
+| `npm run test:weather` | 在同一机位切换五个场景，在 `out/weather-*/` 保存五张 720p 光追截图 |
 | `npm run test:stability` | 反复切换昼夜，检查显示画面，测量静止时的逐帧变化 |
 | `npm run test:cycle` | 回放完整昼夜，检查时钟、光照历史和几何结构。加 `-- --capture` 可保存 720 张 1280×720 的连续画面 |
 | `npm run compare:lighting` | 输出同机位图像、误差表与离线滑动对照页 `out/lighting.html`，需先构建[路径追踪器](docs/lighting.md) |

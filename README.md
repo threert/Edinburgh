@@ -22,6 +22,27 @@ The city is adapted from [Edinburgh Through the Lens](https://github.com/w1379/E
 
 ## From dawn to midnight
 
+### Try five lighting scenes
+
+Start in late afternoon outside St Giles’. Tap a scene along the bottom or press **G** to see rain at blue hour, morning mist, midnight snow and midday cloud from the same spot. Try **7** near the street lamps, then choose **Blue hour** to catch the reflections in the stone. **H** hides and restores the controls.
+
+- Press **V** or use the weather buttons below the clock to keep the current hour, playback and city lights.
+- **G** recalls the hour and weather together, pauses playback and resets the lights to Auto. Press **P** to watch a full day in one weather condition.
+- Append `?lang=zh` to the local preview URL for Chinese controls. These captures use the Mac hardware renderer. Reflections on the wet street differ in the raster browser preview.
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/forecast-gold.webp"><img src="docs/forecast-gold.webp" alt="Last light · 17:15"></a><br><strong>Last light · 17:15</strong></td>
+    <td width="50%"><a href="docs/forecast-rain.webp"><img src="docs/forecast-rain.webp" alt="Blue hour · 18:30"></a><br><strong>Blue hour · 18:30</strong></td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="docs/forecast-mist.webp"><img src="docs/forecast-mist.webp" alt="Sea haar · 06:30"></a><br><strong>Sea haar · 06:30</strong></td>
+    <td width="50%"><a href="docs/forecast-snow.webp"><img src="docs/forecast-snow.webp" alt="First snow · 00:00"></a><br><strong>First snow · 00:00</strong></td>
+  </tr>
+</table>
+
+[High noon · 12:00](docs/forecast-cloud.webp)
+
 Press **N** to jump between noon and midnight or drag the time slider. **T** advances to dusk, night, dawn and day. **P** plays or pauses a two-minute day. Choosing a time pauses playback and leaves the camera in place.
 
 Use **L** to switch the floodlights, street lamps and window lights together. The setting stays in effect when the clock advances or you choose another time. Press **Shift+L** to return to **Auto**. The three buttons under **City lights** also work with a pointer.
@@ -127,6 +148,7 @@ The remaining patches include [native time controls](https://github.com/meshy-de
 | **F** · **E / Q** | Toggle flight · climb / descend |
 | **C** | Toggle obstacle collisions |
 | **R** · **Home** | Return to the start |
+| **G** · **V** · **H** | Recall a scene · change weather only · hide or show the controls |
 | **N** · **T** | Switch between noon and midnight · next lighting preset |
 | **L** · **Shift+L** | Toggle city lights · restore automatic lighting |
 | **P** · **[ / ]** | Play or pause the cycle · step back or forward one hour |
@@ -152,6 +174,7 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run typecheck` | Check the viewer, tools and tests without emitting JavaScript |
 | `npm test` | Run type checking and validate assets, mesh layout, height grids and navigation without a GPU |
 | `npm run test:native` | A 72-frame hardware RT walk checking navigation, light changes, playback and pause. Add `-- --scaled` to check TAAU |
+| `npm run test:weather` | Cycle through five lighting scenes and write five 720p hardware captures to `out/weather-*/` |
 | `npm run test:stability` | Check repeated day and night switches and measure changes between still frames |
 | `npm run test:cycle` | Replay a full day and check the clock, lighting history and geometry. Add `-- --capture` to save 720 frames at 1280×720 |
 | `npm run compare:lighting` | Save matched native frames, error metrics and an offline comparison slider in `out/lighting.html`. Build the [path renderer](docs/lighting.md) first |

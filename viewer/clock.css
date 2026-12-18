@@ -83,3 +83,73 @@
     bottom: max(14px, env(safe-area-inset-bottom));
   }
 }
+
+#daylight .weather { margin-top: 6px; gap: 2px }
+#daylight .weather button { flex: 1; padding: 0 3px; color: #d4dce2 }
+#daylight .weather button[aria-pressed="true"] { color: #17191b }
+#daylight.compact .weather { display: none }
+#moments {
+  position: fixed;
+  display: flex;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(556px, calc(100vw - 24px));
+  padding: 5px;
+  gap: 3px;
+  box-sizing: border-box;
+  font: 500 12px/1.35 system-ui, sans-serif;
+  background: #0c1017bc;
+  border: 1px solid #ffffff29;
+  border-radius: 15px;
+  box-shadow: 0 6px 38px #08050840;
+  backdrop-filter: blur(20px) saturate(125%);
+  -webkit-backdrop-filter: blur(20px) saturate(125%);
+  z-index: 2;
+  touch-action: manipulation;
+  user-select: none;
+}
+#moments button {
+  display: grid;
+  grid-template-columns: 18px max-content;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  text-align: left;
+  font: inherit;
+  padding: 7px 2px;
+  border: 0;
+  border-radius: 10px;
+  color: #fffcf1;
+  background: transparent;
+  cursor: pointer;
+}
+#moments button:hover { background: #ffffff1a }
+#moments button:focus-visible { outline: 2px solid #ffda98 }
+#moments button[aria-pressed="true"] { background: #faf4e8; color: #181818 }
+#moments small { font: 500 10px/1.5 ui-monospace, Menlo, monospace; opacity: .72; color: inherit; letter-spacing: .035em }
+#moments i { grid-row: span 2; border-radius: 50%; width: 12px; height: 12px; background: linear-gradient(#d06447, #ffb84e 56%, #fcdf96) }
+#moments .rain i { background: linear-gradient(#4864ac, #749cd7, #f2b19e) }
+#moments .mist i { background: linear-gradient(#d49178, #ffe2c9, #acb9c3) }
+#moments .snow i { background: linear-gradient(#335381, #9ed0ed, #eff8fa) }
+#moments .cloud i { background: linear-gradient(#479ecf, #f9ffff, #b5c8cc) }
+body.cinema #moments, body.cinema #daylight, body.cinema #keys, body.cinema #hint,
+body.cinema #preview, #moments[hidden], body:has(main:not(.ready)) #moments,
+body:has(main:not(.ready)) #daylight { display: none }
+body #hint { bottom: 91px }
+@media (max-width: 940px) {
+  body:has(#preview) #daylight { bottom: max(88px, calc(80px + env(safe-area-inset-bottom))) }
+  body:has(#preview) #daylight.compact { bottom: max(14px, env(safe-area-inset-bottom)) }
+  body #hint, body #keys { display: none }
+}
+@media (max-width: 510px) {
+  #moments button { display: flex; flex-direction: column; flex-basis: 0; line-height: 1.6; font-size: 11px }
+  #moments i { display: none }
+  #moments { bottom: max(10px, env(safe-area-inset-bottom)); gap: 1px }
+}
+@media (max-height: 510px) {
+  #daylight { padding: 6px 8px }
+  #daylight button, #daylight input { height: 28px }
+  body #preview { max-height: 60px }
+  body #hint, body #keys { display: none }
+}

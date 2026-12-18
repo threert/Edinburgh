@@ -1,0 +1,98 @@
+import * as T from 'three/webgpu'
+import {
+  Fn, If, Discard, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix,
+  float, mix, perspectiveDepthToViewZ, positionLocal, smoothstep, texture, uniform,
+  uv, varying, vec3, vec4,
+} from 'three/tsl'
+import type { Weather } from './weather.ts'
+
+// Stable positions in a repeating box in world space. Translating or turning
+// the camera never drags the weather along with the lens.
+function seeds(count: number) {
+  let state = 317
+  const data = new Float32Array(count * 4)
+  for (let i = 0; i < data.length; i++) {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0
+    data[i] = state / 4294967296
+  }
+  return new T.InstancedBufferAttribute(data, 4)
+}
+
+export function precipitation(camera: T.PerspectiveCamera) {
+  const time = uniform(0)
+  const snow = uniform(0)
+  const active = uniform(0)
+  const clip = uniform(new T.Vector2(0.125, 790))
+  const plane = new T.PlaneGeometry(2, 2)
+  const geometry = new T.InstancedBufferGeometry()
+  geometry.setIndex(plane.index)
+  geometry.setAttribute('position', plane.getAttribute('position'))
+  geometry.setAttribute('uv', plane.getAttribute('uv'))
+  geometry.setAttribute('seed', seeds(16500))
+  const material = new T.MeshBasicNodeMaterial()
+  const seed = attribute('seed', 'vec4')
+  const radius = seed.w
+  const box = vec3(32, 22, 32)
+  const phase = seed.x.mul(74).add(seed.z.mul(163))
+  const wave = time.mul(radius.add(0.7)).add(phase)
+  const rain = vec3(1.55, radius.mul(-3.1).sub(7.2), 0.8).mul(time)
+  const drift = vec3(0.42, radius.mul(-0.66).sub(0.49), 0.14)
+    .mul(time)
+    .add(vec3(wave.sin(), 0, wave.mul(0.7).cos()).mul(0.32))
+  const offset = mix(rain, drift, snow).sub(cameraPosition)
+  const world = seed.xyz.add(offset.div(box)).fract().sub(0.5).mul(box).add(cameraPosition)
+  const center = cameraViewMatrix.mul(vec4(world, 1))
+  const depth = center.z.negate()
+  const d = varying(depth)
+  const strength = varying(radius)
+  const width = depth.mul(0.00125).max(0.003)
+  // Streaks follow projected gravity. Flakes instead fall in a crosswind.
+  const streak = cameraViewMatrix.mul(vec4(-0.019, 0.09, -0.009, 0)).xyz
+  const rainOffset = vec3(positionLocal.x.mul(width), 0, 0)
+    .add(streak.mul(positionLocal.y).mul(radius.mul(0.8).add(0.72)))
+  const size = width.add(radius.mul(0.013).add(0.005))
+  const snowOffset = vec3(positionLocal.xy.mul(size), 0)
+  material.vertexNode = cameraProjectionMatrix.mul(
+    center.add(vec4(mix(rainOffset, snowOffset, snow), 0)),
+  )
+  material.fragmentNode = Fn(() => {
+    const delta = uv().mul(2).sub(1)
+    const r2 = delta.dot(delta)
+    If(r2.greaterThan(1), () => { Discard() })
+    const fade = smoothstep(0.6, 2.4, d).mul(smoothstep(8, 16, d).oneMinus())
+    const profile = r2.oneMinus().pow(mix(1.8, 2.2, snow))
+    return vec4(profile.mul(fade).mul(strength.mul(0.65).add(0.35)), d, 0, 1)
+  })()
+  // This separate mesh never enters the city's acceleration structure or
+  // temporal history. Its nearest drop writes coverage and view-space depth.
+  const particles = new T.Mesh(geometry, material)
+  particles.frustumCulled = false
+  const target = new T.RenderTarget(1, 1, {
+    type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter,
+  })
+  target.texture.name = 'Precipitation'
+  const drops = texture(target.texture, uv())
+
+  function draw(renderer: T.WebGPURenderer, weather: Weather, dt: number) {
+    active.value = weather === 'rain' || weather === 'snow' ? 1 : 0
+    if (!active.value) return
+    snow.value = weather === 'snow' ? 1 : 0
+    time.value += dt
+    clip.value.set(camera.near, camera.far)
+    geometry.instanceCount = snow.value ? 8500 : 16500
+    target.setSize(innerWidth, innerHeight)
+    const previous = renderer.getRenderTarget()
+    renderer.setRenderTarget(target)
+    renderer.render(particles, camera)
+    renderer.setRenderTarget(previous)
+  }
+
+  function overlay(beauty: T.Node<'vec3'>, depth: T.Node<'float'>, halation: T.Node<'vec3'>) {
+    const viewDepth = perspectiveDepthToViewZ(depth, clip.x, clip.y).negate()
+    const amount = drops.r.mul(active).mul(smoothstep(0, 0.25, viewDepth.sub(drops.g)))
+    const tint = vec3(0.62, 0.78, 1).add(halation.min(3).mul(0.34))
+    const light = tint.mul(mix(float(0.059), float(0.52), snow))
+    return beauty.add(light.mul(amount))
+  }
+  return { draw, overlay }
+}

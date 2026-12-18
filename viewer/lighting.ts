@@ -1,3 +1,4 @@
+import type { Weather } from './weather.ts'
 import * as T from 'three/webgpu'
 import { equirectUV, mix, positionWorldDirection, smoothstep, texture, uniform } from 'three/tsl'
 
@@ -30,6 +31,15 @@ const dusk = new T.Color(0xe59c80)
 const mist = new T.Color(0x344772)
 const up = new T.Vector3(0, 1, 0)
 
+export interface Paving {
+  material: T.MeshStandardMaterial
+  base: T.Color
+  roughness: number
+  metalness: number
+  normal: number
+  puddle: boolean
+}
+
 export interface Emission {
   material: T.MeshStandardMaterial
   intensity: number
@@ -58,6 +68,7 @@ export function createLighting(
   sky: T.Texture,
   emissions: readonly Emission[],
   lampGlass: readonly T.Mesh[] = [],
+  paving: readonly Paving[] = [],
 ) {
   scene.environment = sky
   scene.background = clouds
@@ -128,32 +139,61 @@ export function createLighting(
   const ray = positionWorldDirection
   const gradient = mix(horizon, zenith, smoothstep(0, 0.68, ray.y))
   const radiance = texture(clouds, equirectUV()).rgb.mul(gradient)
-  scene.backgroundNode = radiance.add(glow.mul(ray.dot(direction).max(0).pow(12)))
+  const aureole = uniform(new T.Color(0))
+  const skyline = uniform(new T.Color(0))
+  const alignment = ray.dot(direction).saturate()
+  scene.backgroundNode = radiance
+    .add(glow.mul(alignment.pow(12)))
+    .add(skyline.mul(ray.y.abs().mul(-5.5).exp()))
+    .add(aureole.mul(alignment.pow(150).add(alignment.pow(1900).mul(2))))
+    .add(aureole.mul(smoothstep(0.99994, 0.99998, alignment)).mul(55))
+
+  let forecast: Weather = 'cloud'
+  function setSurfaces(weather: Weather) {
+    const wet = weather === 'rain'
+    const frozen = weather === 'snow'
+    for (const { material, base, puddle, roughness, metalness, normal } of paving) {
+      material.color.copy(base).multiplyScalar(wet ? 0.66 : frozen && !puddle ? 4.8 : 1)
+      material.roughness = wet ? roughness * 0.58 : frozen ? 0.75 : roughness
+      material.normalScale.setScalar(normal * (wet ? 0.58 : frozen ? 0.7 : 1))
+      material.metalness = wet ? Math.max(0.065, metalness) : frozen ? 0 : metalness
+    }
+    forecast = weather
+  }
 
   let current = -1
   let currentMode: CityLights = 'auto'
   let exposure = 1.19
-  function setHour(value: number, mode: CityLights = 'auto') {
+  function setHour(value: number, mode: CityLights = 'auto', weather: Weather = 'cloud') {
     const hour = wrapHour(value)
-    if (current === hour && currentMode === mode) return
+    const changed = forecast !== weather
+    if (current === hour && currentMode === mode && !changed) return
+    if (changed) setSurfaces(weather)
+    const gold = weather === 'gold'
+    const haar = weather === 'mist'
+    const rain = weather === 'rain'
+    const snow = weather === 'snow'
     const angle = ((hour - 12) * Math.PI) / 12
     const elevation = Math.cos(angle)
     const sun = ramp(elevation, 0, 0.6)
     const skyLight = ramp(elevation, -0.27, 0.58)
     const ember = ramp(elevation, -0.28, 0.04) * (1 - ramp(elevation, 0.04, 0.54))
-    const lamps = mode === 'auto' ? 1 - ramp(elevation, -0.25, 0.24) : mode === 'on' ? 1 : 0
+    const overcast = rain || snow || haar
+    const auto = overcast ? 1 - ramp(elevation, -0.11, 0.42) : 1 - ramp(elevation, -0.25, 0.24)
+    const lamps = mode === 'auto' ? auto : mode === 'on' ? 1 : 0
     currentMode = mode
-    west.intensity = 380 * lamps
-    south.intensity = 340 * lamps
-    for (const { light, power } of bulbs) light.intensity = power * lamps
+    const powerScale = rain ? 1.5 : snow ? 1.34 : haar ? 1.25 : 1
+    west.intensity = 380 * lamps * powerScale
+    south.intensity = 340 * lamps * powerScale
+    for (const { light, power } of bulbs) light.intensity = power * lamps * powerScale
     for (const { material, intensity } of emissions) {
       const level = material.emissiveMap ? lamps * 1.15 : intensity * (1 + 2 * lamps)
-      material.emissiveIntensity = mode === 'off' ? 0 : level
+      material.emissiveIntensity = mode === 'off' ? 0 : level * powerScale
     }
 
     // Switching the lamps at a fixed time leaves the sun, sky and exposure
     // alone, including the browser's cached sun shadow map.
-    if (current === hour) return
+    if (current === hour && !changed) return
     current = hour
 
     // The rising moon follows a different arc so the midnight shadows
@@ -185,6 +225,37 @@ export function createLighting(
       .lerp(dusk, ember * 0.7)
     fog.density = lerp(0.003, 0.0005, skyLight)
     exposure = lerp(1.7, 1.19, skyLight)
+    skyline.value.setScalar(0)
+    aureole.value.setScalar(0)
+    if (gold) {
+      const sunset = ramp(elevation, -0.21, 0.08) * (1 - ramp(elevation, 0.22, 0.8))
+      key.color.lerp(new T.Color(0xffad5c), sunset)
+      key.intensity *= 1.17 + 0.48 * sunset
+      scene.environmentIntensity *= 1.12
+      scene.backgroundIntensity *= 0.86
+      zenith.value.lerp(new T.Color(0x355381), skyLight * 0.75)
+      horizon.value.lerp(new T.Color(0xff7148), sunset * 0.94)
+      skyline.value.set(0xff9d50).multiplyScalar(3.5 * sunset)
+      glow.value.set(0xff8b33).multiplyScalar(5.5 * ember)
+      aureole.value.set(0xffdc96).multiplyScalar(4 * ramp(elevation, -0.045, 0.07))
+      fog.color.lerp(new T.Color(0xffb068), 0.88 * sunset)
+      fog.density += 0.0038 * sunset
+    } else if (overcast) {
+      // Match the diffuse fill, cloud ceiling, mist and direct beam.
+      // Keep shadows at dawn in haar and soften them under falling snow.
+      const ceiling = new T.Color(haar ? 0xe3e8e7 : snow ? 0xbbd3f4 : 0x7289aa)
+      key.intensity *= haar ? 0.8 : snow ? 0.29 : 0.16
+      scene.backgroundIntensity *= rain ? 0.67 : 1
+      scene.environmentIntensity *= rain ? 1.15 : snow ? 2.1 : 1.4
+      zenith.value.lerp(ceiling, 0.73)
+      horizon.value.lerp(ceiling, 0.61)
+      glow.value.multiplyScalar(haar ? 0.83 : 0.07)
+      skyline.value.copy(ceiling).multiplyScalar(haar ? 1.6 : snow ? 0.8 : 0.35)
+      fog.color.copy(ceiling).multiplyScalar(lerp(0.12, 0.79, skyLight))
+      if (haar) fog.color.lerp(new T.Color(0xf9b98f), ember * 0.38)
+      fog.density = haar ? 0.016 : snow ? 0.014 : 0.009
+      exposure *= rain ? 1.12 : 1
+    }
   }
   setHour(12)
   return {
@@ -192,6 +263,9 @@ export function createLighting(
     setShadowLimit,
     get hour() {
       return current
+    },
+    get weather() {
+      return forecast
     },
     get cityLights() {
       return currentMode
