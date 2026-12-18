@@ -138,7 +138,9 @@ Press **L** to toggle the street lamps, cathedral floodlights and window emissio
 
 Run `npm run compare:lighting -- --offline --lights` and open `out/offline/lights/lighting.html`. Each of four cameras stays fixed for 39 frames. After 13 frames on automatic, the [replay](../tools/city-lights.ts) presses **L** twice, 13 frames apart, while checking the clock, lighting history and geometry. The Royal Mile uses 17:30. The entrance, arcade and wet paving use midnight.
 
-Across eight switches, the first frame averages **3.73 MAE** and **0.8788 SSIM**. Frame 13 averages **2.75 MAE** and **0.9223 SSIM**. Each state uses a fresh 2,048-sample reference. Choose **RGB error ×4** to see where reflections on the wet paving still differ after accumulation.
+At 512×288, the first frame across eight switches averages **3.73 MAE** and **0.8788 SSIM**. Frame 13 averages **2.75 MAE** and **0.9223 SSIM**. Each state uses a fresh 2,048-sample reference. Choose **RGB error ×4** to see where reflections on the wet paving still differ after accumulation.
+
+At 1280×720, the same eight switches averaged **2.98 MAE** and **0.9057 SSIM** on frame 1, then **2.26 MAE** and **0.9351 SSIM** on frame 13. All eight improved on both measures. Add `--hd` to the command above to write `out/offline/hd/lights/lighting.html`.
 
 ## First frame after a cut
 
