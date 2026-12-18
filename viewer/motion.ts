@@ -72,6 +72,7 @@ export class MotionTRAA extends TRAANode {
   }
 
   // r187 creates these in TRAANode and keeps them in sync with the camera.
+  declare getTextureNode: () => TextureNode
   declare _resolveMaterial: NodeMaterial
   declare _historyRenderTarget: RenderTarget
   declare _previousDepthNode: TextureNode

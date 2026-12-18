@@ -1,5 +1,6 @@
 import './clock.css'
 import { installClock } from './clock.ts'
+import { wetStone } from './wet-stone.ts'
 import { atmosphere } from './atmosphere.ts'
 import { precipitation } from './precipitation.ts'
 import { startView, type Weather } from './weather.ts'
@@ -23,6 +24,7 @@ import {
   mrt,
   output,
   velocity,
+  normalView,
   vec2,
 } from 'three/tsl'
 import { MotionTRAA } from './motion.ts'
@@ -69,7 +71,9 @@ renderer.shadowMap.enabled = true
 const camera = new T.PerspectiveCamera(50, 1, 0.16, 2200)
 const scene = new T.Scene()
 
-// Share the second attachment between velocity (xy) and the dye mask (z).
+// Share the second attachment between velocity (xy), dye (z) and a raster
+// paving tag (w). Encode a little normal variation around 1 for the stones
+// and reserve 2 for the puddles. Native reflections use their own normals.
 // On cuts, put the reprojected UV outside the frame for one draw so TRAA
 // does not carry the previous lighting into the new image.
 const gate = uniform(new T.Vector2(1, 1))
@@ -91,7 +95,9 @@ const swatch = Fn((builder) =>
   vec4(
     cut.select(vec2(4), velocity) as T.Node<'vec2'>,
     builder.geometry.hasAttribute('rainwear') ? attribute('rainwear', 'vec2').x : 0,
-    1,
+    typeof __native !== 'undefined' ? 1
+      : builder.geometry.hasAttribute('puddle') ? 2
+      : builder.geometry.hasAttribute('cobbles') ? normalView.x.clamp(-0.2, 0.2).add(1) : 0,
   ),
 )()
 view.setMRT(mrt({ output, swatch }))
@@ -106,7 +112,9 @@ const matte = step(max(xy.x.abs(), xy.y.abs()), 1)
 const vignette = xy.dot(xy).mul(0.065).oneMinus()
 const falling = precipitation(camera)
 const air = atmosphere(depth)
-const lit = falling.overlay(air.shade(color.rgb), depth.r, glow.rgb).add(glow.rgb).max(0.0001)
+const reflections = typeof __native === 'undefined'
+  ? wetStone(color.getTextureNode(), depth, mask) : undefined
+const lit = falling.overlay(air.shade(reflections?.image ?? color.rgb), depth.r, glow.rgb).add(glow.rgb).max(0.0001)
 const shadow = smoothstep(0.002, 0.125, lit.dot(vec3(0.2126, 0.7152, 0.0722))).oneMinus()
 // Retain brick and stone detail outside the pools of warm light.
 const graded = lit.pow(1.1)
@@ -180,6 +188,7 @@ await renderer.setAnimationLoop(() => {
   if (test?.reference) useReferenceSky(scene)
   if (!test?.reference) {
     air.update(camera, lighting.air)
+    reflections?.update(camera, lighting.weather)
     falling.draw(renderer, lighting.weather, dt)
   }
   pipeline.render()

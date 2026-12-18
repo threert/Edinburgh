@@ -28,7 +28,7 @@ Start in late afternoon outside St Giles’. Tap a scene along the bottom or pre
 
 - Press **V** or use the weather buttons below the clock to keep the current hour, playback and city lights.
 - **G** recalls the hour and weather together, pauses playback and resets the lights to Auto. Press **P** to watch a full day in one weather condition.
-- Append `?scene=gold&view=4` to the local preview URL for the sun through the branches or `?scene=rain&view=7` for the arcade. Choose from `gold`, `rain`, `mist`, `snow` and `cloud` at views 1–7. Add `&lang=zh` for Chinese controls. These captures use the Mac hardware renderer. Reflections on the wet street differ in the raster browser preview.
+- Append `?scene=gold&view=4` to the local preview URL for the sun through the branches or `?scene=rain&view=7` for the arcade. Choose from `gold`, `rain`, `mist`, `snow` and `cloud` at views 1–7. Add `&lang=zh` for Chinese controls. These captures use the Mac hardware renderer. The raster preview estimates reflections from objects visible on screen. Turn the camera past a lamp and its reflection can disappear. The native renderer traces offscreen sources too.
 
 <table>
   <tr>

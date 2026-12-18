@@ -119,6 +119,9 @@ export async function buildScene(scene: T.Scene) {
       const bounds = spheres[index++]
       if (bounds) g.boundingSphere = new T.Sphere(new T.Vector3().fromArray(bounds), bounds[3])
       if (tag === 'window') mapWindows(g)
+      if (tag === 'water') g.setAttribute('puddle', g.getAttribute('uv'))
+      if (tag === 'road' || tag === 'paving' || tag === 'flags')
+        g.setAttribute('cobbles', g.getAttribute('uv'))
       if (tag === 'walker-cloth') g.setAttribute('rainwear', g.getAttribute('uv'))
       const mesh = new T.Mesh(g, await surface(surfaces, tag, r, m, e, hue))
       mesh.castShadow = true
