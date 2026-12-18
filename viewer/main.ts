@@ -9,6 +9,7 @@ import {
   pass,
   uv,
   uniform,
+  frameGroup,
   vec3,
   vec4,
   max,
@@ -76,7 +77,9 @@ const reconstruct =
   options?.denoiser === 'metalfx-denoised'
 const scale = reconstruct ? 1 : (options?.renderScale ?? 1)
 if (scale < 1) view.setResolutionScale(scale)
-const cut = uniform(false)
+// A lighting cut belongs to the frame. With per-object bindings, static
+// batches can keep the rejection vector after a day/night switch.
+const cut = uniform(false).setGroup(frameGroup)
 const detectCut = trackCuts()
 const swatch = Fn((builder) =>
   vec4(
