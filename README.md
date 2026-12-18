@@ -52,7 +52,7 @@ The viewer starts at noon. The sun and moon, clouds, fog, exposure, floodlights,
 
 ## Open in ThreeRT
 
-[ThreeRT for macOS](https://threert.dev/download/) (Windows is coming) opens this repository and traces shadows, reflections and indirect light on the GPU’s ray-tracing hardware. Install it, then select **Open in ThreeRT** on [edinburgh.threert.app](https://edinburgh.threert.app/), or open `threert://github.com/threert/EdinburghRT`. ThreeRT reads [threert.json](threert.json) to find the entry, the scene and the hosted package.
+[ThreeRT](https://threert.dev/download/) for macOS, Windows and iPhone opens this repository and traces shadows, reflections and indirect light on the GPU’s ray-tracing hardware. Install it, then select **Open in ThreeRT** on [edinburgh.threert.app](https://edinburgh.threert.app/), or open `threert://github.com/threert/EdinburghRT`. ThreeRT reads [threert.json](threert.json) to find the entry, the scene and the hosted package.
 
 ## Street views
 
