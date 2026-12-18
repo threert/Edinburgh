@@ -3,7 +3,8 @@ import test from 'node:test'
 import * as T from 'three/webgpu'
 import { createClock } from '../viewer/clock.ts'
 import { createLighting } from '../viewer/lighting.ts'
-import { clearingSeconds, forecasts, startView, scenes } from '../viewer/weather.ts'
+import { footsteps } from '../viewer/tracks.ts'
+import { clearingSeconds, firstSnow, forecasts, snowSeconds, startView, scenes } from '../viewer/weather.ts'
 
 test('a lighting scene recalls the hour and automatic lights, weather alone keeps playback', () => {
   const clock = createClock()
@@ -41,7 +42,7 @@ test('precipitation changes the key light and stone, restoring the original fini
   const material = new T.MeshStandardMaterial({ roughness: 0.4, metalness: 0.02 })
   const paving = {
     material, base: material.color.clone(), roughness: material.roughness,
-    metalness: material.metalness, normal: material.normalScale.x, puddle: false,
+    metalness: material.metalness, normal: material.normalScale.x,
   }
   const light = createLighting(scene, city, new T.Texture(), new T.Texture(), [], [], [paving])
   const key = scene.children.find((node) => node instanceof T.DirectionalLight)
@@ -141,7 +142,7 @@ test('sunlight returns before the mist disperses, with wet paving and fixed shad
   const scene = new T.Scene()
   const m = new T.MeshStandardMaterial({ roughness: 0.4 })
   const lights = createLighting(scene, new T.Group(), new T.Texture(), new T.Texture(), [], [], [{
-    material: m, base: m.color.clone(), roughness: 0.4, metalness: 0, normal: 1, puddle: false,
+    material: m, base: m.color.clone(), roughness: 0.4, metalness: 0, normal: 1,
   }])
   const key = scene.children.find((node) => node instanceof T.DirectionalLight)
   assert(key && scene.fog instanceof T.FogExp2)
@@ -273,4 +274,81 @@ test('only an explicit rainy view can start with lightning held still', () => {
   assert.ok(startView('?scene=rain&lightning=hold&view=9').frozen)
   for (const link of ['?scene=rain', '?scene=rain&lightning=play', '?scene=snow&lightning=hold',
     '?scene=rain&clearing=play&lightning=hold']) assert.equal(startView(link).frozen, false)
+})
+
+test('snow can accumulate, reverse or melt while the day and lamps stay independent', () => {
+  const clock = createClock(17, 'rain')
+  clock.setCityLights('off')
+  clock.toggle()
+  clock.lightning('still')
+  assert.equal(clock.flash, 1)
+  assert(clock.key('KeyX'))
+  assert.equal(clock.weather, 'snow')
+  assert.equal(clock.cover, 0)
+  assert.equal(clock.flash, 0)
+  clock.advance(snowSeconds / 4)
+  assert.equal(clock.cover, 0.25)
+  assert.equal(clock.coverDirection, 1)
+  clock.key('KeyX')
+  assert.equal(clock.coverDirection, -1)
+  clock.advance(snowSeconds)
+  assert.equal(clock.cover, 0)
+  assert.equal(clock.coverDirection, 0)
+  assert.equal(clock.cityLights, 'off')
+  assert(clock.playing && clock.hour > 17)
+  clock.toggleCover()
+  clock.advance(snowSeconds + 1)
+  assert.equal(clock.cover, 1)
+  assert.equal(clock.coverDirection, 0)
+  clock.toggleCover()
+  clock.setCover(0.43)
+  clock.advance(1)
+  assert.equal(clock.cover, 0.43)
+  assert.equal(clock.coverDirection, 0)
+  clock.key('KeyB')
+  clock.advance(clearingSeconds / 2)
+  assert.equal(clock.clearing, 0.5)
+  assert.equal(clock.cover, 0)
+  clock.key('KeyX')
+  assert.equal(clock.clearing, 0)
+  assert.equal(clock.clearingDirection, 0)
+  clock.setWeather('cloud')
+  assert.equal(clock.coverDirection, 0)
+  assert.equal(clock.cover, 0)
+  clock.recall(scenes[3])
+  assert.equal(clock.cover, firstSnow)
+})
+
+test('only a snow link can override the amount of snow', () => {
+  assert.equal(startView('?scene=snow&cover=play').cover, 'play')
+  assert.equal(startView('?scene=snow&cover=92&low=1').cover, 0.92)
+  assert.equal(startView('?scene=snow&cover=0').cover, 0)
+  assert.equal(startView('?scene=snow&cover=102').cover, 1)
+  for (const link of ['?scene=snow', '?scene=snow&cover=', '?scene=snow&cover=bad', '?scene=rain&cover=play'])
+    assert.equal(startView(link).cover, firstSnow)
+})
+
+test('footprints count distance walked, skip camera cuts and flight, and melt away', () => {
+  const track = footsteps()
+  const move = (x: number, air = false, snow = true) => track.update(x, 0, 0, air, snow)
+  move(0)
+  move(0.2)
+  move(0.2)
+  assert.equal(track.count, 0)
+  move(0.4)
+  move(0.75)
+  move(1)
+  assert.equal(track.count, 2)
+  move(30)
+  move(30.5, true)
+  move(31, true)
+  move(31.5)
+  move(0)
+  assert.equal(track.count, 2)
+  move(0.5)
+  assert.equal(track.count, 3)
+  move(0.5, false, false)
+  assert.equal(track.count, 0)
+  move(10)
+  assert.equal(track.count, 0)
 })

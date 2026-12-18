@@ -6,6 +6,7 @@ import {
 } from 'three/tsl'
 import { read, shelterGrid } from './assets.ts'
 import { origin } from './scene.ts'
+import { snowCover } from './snow.ts'
 import { ripples } from './ripples.ts'
 import type { Weather } from './weather.ts'
 import { lanternCount, type createLighting } from './lighting.ts'
@@ -67,6 +68,7 @@ export async function precipitation(camera: T.PerspectiveCamera) {
     return edge.x.min(edge.y).greaterThanEqual(0).select(texture(roof, grid).level(float(0)).r, float(0))
   }
   const water = ripples(ceilingAt)
+  const drifts = snowCover(ceilingAt)
   const sheltered = world.y.add(origin[2]).lessThan(ceilingAt(world))
   const center = cameraViewMatrix.mul(vec4(world, 1))
   const depth = center.z.negate()
@@ -90,7 +92,10 @@ export async function precipitation(camera: T.PerspectiveCamera) {
   const streak = cameraViewMatrix.mul(vec4(-0.019, 0.09, -0.009, 0)).xyz
   const rainOffset = vec3(positionLocal.x.mul(width), 0, 0)
     .add(streak.mul(positionLocal.y).mul(radius.mul(0.8).add(0.72)))
-  const size = width.add(radius.mul(0.013).add(0.005))
+  // A few flakes near the lens spread into soft out-of-focus disks.
+  const blur = smoothstep(0.87, 1, radius).mul(smoothstep(1.3, 4.6, depth).oneMinus())
+  const size = width.add(radius.mul(0.014).add(0.006)).add(blur.mul(0.039))
+  const opacity = varying(blur.mul(snow).mul(-0.81).add(1))
   const snowOffset = vec3(positionLocal.xy.mul(size), 0)
   const sprite = cameraProjectionMatrix.mul(
     center.add(vec4(mix(rainOffset, snowOffset, snow), 0)),
@@ -102,7 +107,7 @@ export async function precipitation(camera: T.PerspectiveCamera) {
     If(r2.greaterThan(1), () => { Discard() })
     const fade = smoothstep(0.6, 2.4, d).mul(smoothstep(8, 16, d).oneMinus())
     const profile = r2.oneMinus().pow(mix(1.8, 2.2, snow))
-    return vec4(profile.mul(fade).mul(strength.mul(0.65).add(0.35)).mul(coverage), d, warm, glint)
+    return vec4(profile.mul(fade).mul(opacity).mul(strength.mul(0.65).add(0.35)).mul(coverage), d, warm, glint)
   })()
   // This separate mesh never enters the city's acceleration structure or
   // temporal history. Its nearest drop writes coverage and view-space depth.
@@ -114,10 +119,11 @@ export async function precipitation(camera: T.PerspectiveCamera) {
   target.texture.name = 'Precipitation'
   const drops = texture(target.texture, uv())
 
-  function draw(renderer: T.WebGPURenderer, weather: Weather, dt: number, air: Air) {
+  function draw(renderer: T.WebGPURenderer, weather: Weather, dt: number, air: Air, cover: number) {
     active.value = (weather === 'rain' && air.clearing < 1) || weather === 'snow' ? 1 : 0
     clearing.value = T.MathUtils.smoothstep(air.clearing, 0.12, 1)
     time.value += dt * active.value
+    drifts.depth.value = cover
     water.update(time.value, weather === 'rain' ? 1 - clearing.value : 0)
     if (!active.value) return
     flash.value = air.flash
@@ -145,5 +151,5 @@ export async function precipitation(camera: T.PerspectiveCamera) {
     const amber = vec3(1, 0.46, 0.13).mul(drops.b).mul(mix(float(0.87), float(2.8), snow))
     return beauty.add(light.add(amber).add(sunlight.mul(drops.a).mul(0.88)).mul(amount))
   }
-  return { draw, overlay, normal: water.normal, response: water.response }
+  return { draw, overlay, drifts, normal: water.normal, response: water.response }
 }

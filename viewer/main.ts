@@ -51,6 +51,7 @@ export interface WalkHooks {
     weather: Weather,
     clearing: number,
     flash: number,
+    cover: number,
   ): void
 }
 
@@ -133,7 +134,7 @@ const pipeline = new T.RenderPipeline(
 )
 pipeline.outputColorTransform = !!test?.reference
 
-const lighting = await buildScene(scene, test?.reference ? undefined : falling.normal)
+const lighting = await buildScene(scene, test?.reference ? undefined : falling)
 function size() {
   renderer.setSize(innerWidth, innerHeight)
   camera.aspect = innerWidth / innerHeight
@@ -161,7 +162,7 @@ const zh = (entry.language ?? globalThis.navigator?.language ?? 'en').startsWith
 if (zh) {
   const tips = globalThis.matchMedia?.('(pointer: coarse)').matches
     ? '左侧滑动步行 · 右侧环顾 · 双击切换机位'
-    : 'G 换场景 · V 换天气 · B 晴雨 · K 雷光 · N 昼夜 · L 街灯 · Z 贴地 · H 隐藏 · 1–9 机位 · WASD 行走'
+    : 'G 换场景 · V 换天气 · B 晴雨 · K 雷光 · X 积雪 · N 昼夜 · L 街灯 · Z 贴地 · H 隐藏 · 1–9 机位 · WASD 行走'
   for (const id of ['keys', 'hint']) {
     const element = document.getElementById(id)
     if (element) element.textContent = tips
@@ -170,9 +171,9 @@ if (zh) {
 let strikeId = 0
 const look = new T.Vector3()
 const advanceClock = installClock(
-  test?.hour ?? first?.hour, test?.weather ?? first?.scene.weather, zh, views, first?.clearing, first?.frozen,
+  test?.hour ?? first?.hour, test?.weather ?? first?.scene.weather, zh, views, first,
 )
-document.title = 'EdinburghRT  |  G scene   V weather   B rain / shine   K lightning   N day/night   L lights   P play   Z low   H hide   1–9 view   WASD walk'
+document.title = 'EdinburghRT  |  G scene   V weather   B rain / shine   K lightning   X snow   N day/night   L lights   P play   Z low   H hide   1–9 view   WASD walk'
 let last = 0,
   tick = 0
 await renderer.setAnimationLoop(() => {
@@ -188,7 +189,8 @@ await renderer.setAnimationLoop(() => {
   const shadowsChanged = lighting.setShadowLimit(limit)
   if (shadowsChanged) renderer.shadowMap.enabled = limit < streetShadowCount
   const switched = clock.cityLights !== lighting.cityLights || clock.weather !== lighting.weather || shadowsChanged ||
-    Math.abs(clock.clearing - lighting.air.clearing) > 0.1
+    Math.abs(clock.clearing - lighting.air.clearing) > 0.1 ||
+    (!test?.reference && Math.abs(clock.cover - falling.drifts.depth.value) > 0.1)
   const flash = clock.flash
   // Pick a cloud bank once per strike. Walking or turning during a hold
   // must leave the channel and its shadows fixed in the world.
@@ -209,9 +211,11 @@ await renderer.setAnimationLoop(() => {
   if (!test?.reference) {
     air.update(camera, lighting.air)
     reflections?.update(camera, lighting.weather)
-    falling.draw(renderer, lighting.weather, dt, lighting.air)
+    const walker = pose()
+    falling.drifts.tracks.update(camera.position.x, camera.position.z, walker.yaw, walker.flying, clock.cover > 0)
+    falling.draw(renderer, lighting.weather, dt, lighting.air, clock.cover)
   }
   pipeline.render()
-  test?.after?.(tick, pose(), lighting.hour, renderer, cut.value, lighting.cityLights, lighting.weather, lighting.air.clearing, lighting.air.flash)
+  test?.after?.(tick, pose(), lighting.hour, renderer, cut.value, lighting.cityLights, lighting.weather, lighting.air.clearing, lighting.air.flash, clock.cover)
   tick++
 })

@@ -1,5 +1,8 @@
 import { automaticLight, cityLightModes, periods, wrapHour, type CityLights } from './lighting.ts'
-import { clearingFraction, clearingSeconds, forecasts, nextScene, nextWeather, scenes, type Weather, type ScenePreset } from './weather.ts'
+import {
+  clampFraction, clearingSeconds, firstSnow, forecasts, nextScene, nextWeather,
+  scenes, snowSeconds, type Weather, type ScenePreset, type startView,
+} from './weather.ts'
 import type { installNavigation } from './navigation.ts'
 
 // One complete circuit in two minutes at normal speed. The clock only runs
@@ -10,6 +13,7 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
   let weather = initialWeather
   let cityLights: CityLights = 'auto'
   let clearing = 0
+  let cover = weather === 'snow' ? firstSnow : 0
   let direction = 0
   let strikeId = 0
   let strike: { time: number, mode: 'play' | 'hold' | 'still' } | undefined
@@ -31,19 +35,26 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
   function setWeather(next: Weather) {
     strike = undefined
     weather = next
+    cover = weather === 'snow' ? firstSnow : 0
     clearing = direction = 0
   }
   // A shower is independent of day playback and lamp overrides.
   function setClearing(fraction: number) {
-    strike = undefined
-    weather = 'rain'
-    clearing = clearingFraction(fraction)
-    direction = 0
+    setWeather('rain')
+    clearing = clampFraction(fraction)
   }
   function toggleClearing() {
     strike = undefined
     if (weather !== 'rain') setClearing(weather === 'gold' ? 1 : 0)
     direction = direction ? -direction : clearing >= 0.5 ? -1 : 1
+  }
+  function setCover(fraction: number) {
+    setWeather('snow')
+    cover = clampFraction(fraction)
+  }
+  function toggleCover() {
+    if (weather !== 'snow') setCover(0)
+    direction = direction ? -direction : cover >= 0.5 ? -1 : 1
   }
   function recall(scene: ScenePreset) {
     seek(scene.hour)
@@ -71,6 +82,9 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
         break
       case 'KeyK':
         lightning('hold')
+        break
+      case 'KeyX':
+        toggleCover()
         break
       case 'KeyB':
         toggleClearing()
@@ -131,7 +145,15 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
       return clearing
     },
     get clearingDirection() {
-      return direction
+      return weather === 'rain' ? direction : 0
+    },
+    setCover,
+    toggleCover,
+    get cover() {
+      return cover
+    },
+    get coverDirection() {
+      return weather === 'snow' ? direction : 0
     },
     get playing() {
       return playing
@@ -149,8 +171,14 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
       }
       if (playing) hour = wrapHour(hour + dt / 5)
       if (direction && dt > 0) {
-        clearing = clearingFraction(clearing + direction * dt / clearingSeconds)
-        if (clearing < 1e-10 || clearing > 1 - 1e-10) setClearing(Math.round(clearing))
+        const snow = weather === 'snow'
+        let value = (snow ? cover : clearing) + direction * dt / (snow ? snowSeconds : clearingSeconds)
+        if (value < 1e-10 || value > 1 - 1e-10) {
+          value = clampFraction(Math.round(value))
+          direction = 0
+        }
+        if (snow) cover = value
+        else clearing = value
       }
       return hour
     },
@@ -210,12 +238,17 @@ function touchControls(panel: HTMLElement, views: Views, zh: boolean) {
 }
 
 export function installClock(
-  initial?: number, weather?: Weather, zh = false, views?: Views, gap: number | 'play' = 0, frozen = false,
+  initial?: number, weather?: Weather, zh = false, views?: Views, entry?: ReturnType<typeof startView>,
 ) {
   const clock = createClock(initial, weather)
-  if (gap === 'play') clock.toggleClearing()
-  else if (gap) clock.setClearing(gap)
-  else if (frozen) clock.lightning('still')
+  if (entry && weather === 'snow') {
+    if (entry.cover === 'play') {
+      clock.setCover(0)
+      clock.toggleCover()
+    } else clock.setCover(entry.cover)
+  } else if (entry?.clearing === 'play') clock.toggleClearing()
+  else if (entry?.clearing) clock.setClearing(entry.clearing)
+  else if (entry?.frozen) clock.lightning('still')
   const label = (en: string, cn: string) => zh ? cn : en
   const panel = document.createElement('section')
   panel.id = 'daylight'
@@ -235,6 +268,13 @@ export function installClock(
       <span>${label('Clear', '晴')}</span>
       <button type="button" title="${label('Play or reverse the shower (B)', '播放或反向切换晴雨 (B)')}"></button>
       <button type="button" id="lightning" title="${label('One lightning strike in rain. Hold to freeze (K)', '雷雨中亮起一道闪电，按住定格 (K)')}"></button>
+    </div>
+    <div class="cover" hidden>
+      <span>${label('Stone', '石板')}</span>
+      <input id="cover" aria-label="${label('Snow cover', '积雪厚度')}" min="0" max="100" type="range">
+      <span>${label('Snow', '积雪')}</span>
+      <button type="button" title="${label('Build up or melt the snow (X)', '堆积或消融 (X)')}"></button>
+      <button type="button" id="retrace" title="${label('Return to the start of this view to see your tracks', '回到当前机位，看走过的脚印')}">${label('Return', '回原位')}</button>
     </div>
     <div class="lamps" role="group" aria-label="${label('City lights', '街灯')}"><span>${label('City lights', '街灯')}</span></div>`
   const output = panel.querySelector('output')!
@@ -265,6 +305,14 @@ export function installClock(
   })
   turn.addEventListener('click', clock.toggleClearing)
   clearing.addEventListener('input', () => clock.setClearing(clearing.valueAsNumber / 100))
+  const snow = panel.querySelector<HTMLElement>('.cover')!
+  const cover = snow.querySelector('input')!
+  const reverse = snow.querySelector('button')!
+  const retrace = snow.querySelector<HTMLButtonElement>('#retrace')!
+  if (views) retrace.addEventListener('click', () => views.select(views.index))
+  else retrace.hidden = true
+  reverse.addEventListener('click', clock.toggleCover)
+  cover.addEventListener('input', () => clock.setCover(cover.valueAsNumber / 100))
   const strip = document.createElement('aside')
   strip.id = 'moments'
   strip.setAttribute('aria-label', label('Lighting scenes', '光影场景'))
@@ -322,7 +370,7 @@ export function installClock(
   }
   panel.addEventListener('pointerdown', (e) => e.stopPropagation())
   slider.addEventListener('input', () => clock.seek(slider.valueAsNumber / 60))
-  for (const input of [slider, clearing]) {
+  for (const input of [slider, clearing, cover]) {
     // A range thumb can lose :active during a touch drag. Keep the
     // other controls out of the picture until this pointer lifts.
     let pointer: number | undefined
@@ -365,6 +413,15 @@ export function installClock(
       document.body.classList.toggle('cinema')
       event.preventDefault()
     }
+    if (event.code === 'KeyX' && event.shiftKey) {
+      views?.select(8)
+      if (views && !views.low) views.toggleLow()
+      clock.seek(0)
+      clock.setCityLights('auto')
+      clock.setCover(0.92)
+      event.preventDefault()
+      return
+    }
     if (event.code === 'KeyK' && event.shiftKey) {
       if (views?.low) views.toggleLow()
       views?.select(8)
@@ -388,6 +445,8 @@ export function installClock(
   let running: boolean | undefined
   let mode: CityLights | undefined
   let previousGap = -1
+  let previousCover = -1
+  let previousThaw = 0
   let previousDirection = 0
   function advance(dt: number) {
     touch?.()
@@ -400,6 +459,15 @@ export function installClock(
     if (lightning.textContent !== bolt) lightning.textContent = bolt
     const minute = Math.floor(hour * 60 + 1e-8) % 1440
     const changed = clock.weather !== lastWeather
+    const depth = Math.round(clock.cover * 100)
+    if (changed || previousCover !== depth || previousThaw !== clock.coverDirection) {
+      snow.hidden = clock.weather !== 'snow'
+      cover.value = String(depth)
+      const thaw = clock.coverDirection ? clock.coverDirection > 0 : depth >= 50
+      reverse.textContent = thaw ? label('Melt', '消融') : label('Settle', '堆积')
+      previousCover = depth
+      previousThaw = clock.coverDirection
+    }
     const percent = clock.weather === 'gold' ? 100 : Math.round(clock.clearing * 100)
     if (changed || previousGap !== percent || previousDirection !== clock.clearingDirection) {
       shower.hidden = clock.weather !== 'rain' && clock.weather !== 'gold'

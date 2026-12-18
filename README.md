@@ -27,6 +27,7 @@ The city is adapted from [Edinburgh Through the Lens](https://github.com/w1379/E
 Start in late afternoon outside St Giles’. Tap a scene along the bottom or press **G** to see rain at blue hour, morning mist, midnight snow, midday cloud and a clear moonlit sky from the same spot. Try **7** near the street lamps, then choose **Blue hour** to catch the reflections in the stone. **H** hides and restores the controls.
 
 - Choose **Blue hour**, press **9**, then **Z** to get close to the paving. Watch raindrops break up the lantern reflection on the right. Press **B** and watch it settle. On touch screens, expand the light controls and tap **Low**. Open this view directly with `?view=9&scene=rain&low=1`.
+- Press **Shift+X** to look along the snowy street at midnight. Walk forward for two seconds, then press **9** to see your tracks. Press **X** to melt the snow or reverse the melt.
 - Press **Shift+K** for a held lightning strike at **19:15** by St Giles’. Press **K** to let it fade. At any other point tap **K** once for a storm in the current light, or hold the key or **Bolt** button to keep the strike visible. Rain never triggers lightning automatically.
 - Press **Shift+B** for the morning shower on the pavement at **06:32**. Watch the sun catch the rain over the umbrellas and spread across the wet slabs. Press **B** to reverse at any point. In clear or rainy weather, drag the Rain–Clear slider to hold the light between the two. The slabs stay wet until you change the weather or recall another scene.
 - To open the shower directly in the local preview, append `?view=9&scene=rain&time=06:32&clearing=play`. Try `?view=4&scene=rain&time=17:14&clearing=45` to hold a break in the clouds at sunset. Set `clearing` from 0 to 100, or use `play` for the seven-second transition.
@@ -78,6 +79,18 @@ These captures use the Mac hardware renderer. The raster preview estimates refle
 Press **4** to face the other end of the street, then hold **K**. Turn around and watch the same light fall across the stone and rain. The procedural branches fade before the clouds. The sky shows the individual channels. A temporary change to the key and environment lights drives the shadows and indirect light.
 
 Open `?light=storm#light` on the local landing page to drag between the two native captures. Start a walk in the held light with `?view=9&scene=rain&time=19:15&lightning=hold`.
+
+### First footprints
+
+Start [under the arch](docs/snow-arch.webp) at view **8** and choose **First snow**. Drag **Stone → Snow** to see the exposed street turn white while the paving under the arch stays dark. **X** runs the transition over eight seconds. The time of day and street lights stay under your control.
+
+| [From the arcade · 8](docs/snow-arch.webp) | [After a short walk · 9](docs/snow-tracks.webp) |
+| --- | --- |
+| ![Warm stone under the arch frames the snowy square](docs/snow-arch.webp) | ![A trail of alternating boot prints leads up the Royal Mile](docs/snow-tracks.webp) |
+
+Open the browser walk with `?view=8&scene=snow&cover=play` or `?view=9&scene=snow&low=1&cover=92`. On a phone, walk with your left thumb, open the clock panel and tap **Return** to look back from the starting camera. Set **cover** from 0 to 100 to hold a particular amount of snow.
+
+The snow is a [material layer](viewer/snow.ts) driven by the street’s roof heights, surface slopes and a patchy drift pattern. It leaves the walking surface and building geometry in place. The [tracks](viewer/tracks.ts) follow your steps on snowy paving. The viewer keeps the last 112 prints and draws the ones within about six metres. Melting the snow completely or leaving the snow forecast clears them.
 
 ### Walk out of the arcade
 
@@ -200,6 +213,7 @@ The remaining patches include [native time controls](https://github.com/meshy-de
 | **G** · **V** · **H** | Recall a scene · change weather only · hide or show the controls |
 | **B** · **Shift+B** | Start or reverse the shower · jump to the morning shower at view 9 |
 | **N** · **T** | Switch between noon and midnight · next lighting preset |
+| **X** · **Shift+X** | Accumulate or melt snow · jump to the low midnight view for footprints |
 | **K** · **Shift+K** | Trigger lightning, hold to freeze · jump to a held strike outside St Giles’ |
 | **L** · **Shift+L** | Toggle city lights · restore automatic lighting |
 | **P** · **[ / ]** | Play or pause the cycle · step back or forward one hour |

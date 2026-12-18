@@ -11,8 +11,10 @@ export type Weather = (typeof forecasts)[number]['weather']
 
 // Time to go from rain under a closed sky to a break in the cloud.
 export const clearingSeconds = 7
+export const snowSeconds = 8
+export const firstSnow = 0.78
 
-export function clearingFraction(value: number) {
+export function clampFraction(value: number) {
   return Number.isFinite(value) ? Math.max(0, Math.min(value, 1)) : 0
 }
 
@@ -44,10 +46,13 @@ export function startView(search = '') {
   const index = params?.get('view') ?? ''
   const time = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(params?.get('time') ?? '')
   const gap = scene.weather === 'rain' ? params?.get('clearing') : null
+  const snow = scene.weather === 'snow' ? params?.get('cover')?.trim() : undefined
   return {
     scene,
+    cover: snow === 'play' ? 'play' as const : snow && Number.isFinite(Number(snow))
+      ? clampFraction(Number(snow) / 100) : firstSnow,
     hour: time ? Number(time[1]) + Number(time[2]) / 60 : scene.hour,
-    clearing: gap === 'play' ? 'play' as const : clearingFraction(Number(gap) / 100),
+    clearing: gap === 'play' ? 'play' as const : clampFraction(Number(gap) / 100),
     low: params?.get('low') === '1',
     frozen: scene.weather === 'rain' && params?.get('lightning') === 'hold' && !gap,
     viewpoint: /^[1-9]$/.test(index) ? Number(index) - 1 : 0,

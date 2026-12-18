@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import spheres from '../geometry/spheres.json' with { type: 'json' }
+import type { precipitation } from './precipitation.ts'
 import { fabric, isFabric } from './wardrobe.ts'
 import { createLighting, type Paving, type Surface } from './lighting.ts'
 import { mapWindows, windowMap } from './windows.ts'
@@ -32,11 +33,11 @@ function map(name: string): Promise<T.Texture> {
   return texture
 }
 
-type WaterNormal = (puddle: boolean) => T.Node<'vec3'>
+type StreetWeather = Pick<Awaited<ReturnType<typeof precipitation>>, 'drifts' | 'normal'>
 
 async function surface(
   surfaces: Map<string, Surface>,
-  normal: WaterNormal | undefined,
+  weather: StreetWeather | undefined,
   tag: string,
   r: number,
   m: number,
@@ -47,7 +48,7 @@ async function surface(
   const cached = surfaces.get(id)
   if (cached) return cached
   const wettable = ['water', 'road', 'flags', 'paving'].includes(tag)
-  const Standard = normal && wettable ? T.MeshStandardNodeMaterial : T.MeshStandardMaterial
+  const Standard = weather && (wettable || weather.drifts.accepts(tag)) ? T.MeshStandardNodeMaterial : T.MeshStandardMaterial
   const mat = new Standard({
     vertexColors: true,
     roughness: Math.max(0.07, r),
@@ -84,9 +85,9 @@ async function surface(
       mat.normalScale.setScalar(0.21)
     }
   }
-  if (normal && mat instanceof T.MeshStandardNodeMaterial) {
-    mat.normalNode = normal(tag === 'water')
-    mat.userData.threeRTReflectionNormal = true
+  if (weather && mat instanceof T.MeshStandardNodeMaterial) {
+    if (wettable) mat.userData.threeRTReflectionNormal = true
+    weather.drifts.coat(mat, tag, wettable ? weather.normal(tag === 'water') : undefined)
   }
   surfaces.set(id, mat)
   return mat
@@ -94,7 +95,7 @@ async function surface(
 
 // The original file is Z-up, in metres. Rebase the square before tracing rays.
 export const origin = [-14, 320, 87] as const
-export async function buildScene(scene: T.Scene, normal?: WaterNormal) {
+export async function buildScene(scene: T.Scene, weather?: StreetWeather) {
   const clouds = await environment('clouds')
   const sky = await environment('sky')
   const surfaces = new Map<string, Surface>()
@@ -132,7 +133,7 @@ export async function buildScene(scene: T.Scene, normal?: WaterNormal) {
       if (tag === 'road' || tag === 'paving' || tag === 'flags')
         g.setAttribute('cobbles', g.getAttribute('uv'))
       if (tag === 'walker-cloth') g.setAttribute('rainwear', g.getAttribute('uv'))
-      const mesh = new T.Mesh(g, await surface(surfaces, normal, tag, r, m, e, hue))
+      const mesh = new T.Mesh(g, await surface(surfaces, weather, tag, r, m, e, hue))
       mesh.castShadow = true
       if (tag === 'lamp') lampGlass.push(mesh)
       mesh.receiveShadow = !mesh.material.transparent
@@ -148,7 +149,6 @@ export async function buildScene(scene: T.Scene, normal?: WaterNormal) {
     if (tag === 'paving' || tag === 'road' || tag === 'flags' || tag === 'water') {
       paving.push({
         material,
-        puddle: tag === 'water',
         base: material.color.clone(),
         roughness: material.roughness,
         normal: material.normalScale.x,

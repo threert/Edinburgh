@@ -23,7 +23,13 @@ function walkthrough(path: string, presets: readonly ScenePreset[], interval: nu
     hour: 0,
     weather: 'gold',
     before(frame) {
-      if (frame === start + 12) tap('KeyK', true)
+      if (frame === start + 50) tap('KeyX', true)
+      else if (frame === start + 51) __native.sys.key('KeyW', 'KeyW', 1, 0, 0)
+      else if (frame === start + 78) {
+        __native.sys.key('KeyW', 'KeyW', 0, 0, 0)
+        tap('Digit9')
+      } else if (frame === start + 90) tap('KeyX')
+      else if (frame === start + 12) tap('KeyK', true)
       else if (frame === start + 22) tap('Digit4')
       else if (frame === start + 32) tap('KeyK')
       else if (frame === start + 47) tap('KeyB')
@@ -31,7 +37,15 @@ function walkthrough(path: string, presets: readonly ScenePreset[], interval: nu
       else if (frame === start + 6) tap('KeyB')
       else if (frame < start && frame % interval === 0) tap('KeyG')
     },
-    after(frame, pose, hour, _renderer, cut, lights, weather, clearing, flash) {
+    after(frame, pose, hour, _renderer, cut, lights, weather, clearing, flash, cover) {
+      if (frame >= start + 50) {
+        const step = frame - start - 50
+        if (hour !== 0 || weather !== 'snow' || lights !== 'auto' || flash !== 0 ||
+            (step < 40 ? cover !== 0.92 : cover >= 0.92) || (step >= 28 && pose.x !== -38.19))
+          throw Error('Unexpected snow state at frame ' + frame)
+        if (step === 39) __native.sys.shot(path + '/tracks.png')
+        return
+      }
       if (frame >= start + 12) {
         const step = frame - start - 12
         if (pose.x !== (step < 10 ? -38.19 : 30) || hour !== 19.25 || weather !== 'rain' ||
@@ -62,7 +76,7 @@ const out = join(import.meta.dirname, '..', 'out')
 mkdirSync(out, { recursive: true })
 const directory = mkdtempSync(join(out, 'weather-'))
 const interval = 18
-const frames = scenes.length * interval + 50
+const frames = scenes.length * interval + 94
 capture({
   name: 'weather', directory, size: '1280x720', frames, renderScale: 1, sequence: true,
 }, walkthrough, directory, scenes, interval, clearingSeconds)
@@ -74,7 +88,10 @@ for (const scene of scenes) {
   assert(png.data.some((value, i) => i % 4 !== 3 && value > 100))
   console.log(scene.label, file)
 }
-const lightning = PNG.sync.read(readFileSync(join(directory, 'lightning.png')))
-assert.equal(lightning.width, 1280)
-assert.equal(lightning.height, 720)
-console.log('Lightning', join(directory, 'lightning.png'))
+for (const name of ['lightning', 'tracks']) {
+  const file = join(directory, name + '.png')
+  const image = PNG.sync.read(readFileSync(file))
+  assert.equal(image.width, 1280)
+  assert.equal(image.height, 720)
+  console.log(name, file)
+}
