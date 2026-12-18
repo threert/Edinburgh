@@ -49,9 +49,11 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
   ] as const
   let x: number, y: number, eye: number, yaw: number, pitch: number
   let flying = false
+  let viewpoint = 0
   const keys = new Set<string>()
   const clamp = MathUtils.clamp
   function reset(index = 0) {
+    viewpoint = spawns[index] ? index : 0
     const spawn = spawns[index] ?? spawns[0]
     ;[x, y, yaw, pitch] = spawn
     flying = false
@@ -72,9 +74,53 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     pitch = clamp(pitch - dy * 0.0023, -1.54, 1.54)
   }
 
+  // Touch (a phone, a tablet, ThreeRT for iPhone): a finger put down on the left third of the screen is a stick that
+  // walks where it is pushed (to its rim: runs); a finger anywhere else looks. A double tap there goes to the next
+  // viewpoint. The mouse and the keys below are untouched by this.
+  const STICK = 56
+  let stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null
+  const looks = new Map<number, { x: number; y: number; t: number; moved: number }>()
+  let lastTap = -Infinity
+  window.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType !== 'touch') return
+    if (!stick && ev.clientX < innerWidth / 3) stick = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, dx: 0, dy: 0 }
+    else looks.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, t: performance.now(), moved: 0 })
+  })
+  window.addEventListener('pointermove', (ev) => {
+    if (ev.pointerType !== 'touch') return
+    if (stick?.id === ev.pointerId) {
+      stick.dx = ev.clientX - stick.x
+      stick.dy = ev.clientY - stick.y
+      return
+    }
+    const finger = looks.get(ev.pointerId)
+    if (!finger) return
+    const dx = ev.clientX - finger.x,
+      dy = ev.clientY - finger.y
+    look(dx * 1.4, dy * 1.4)
+    finger.moved += Math.hypot(dx, dy)
+    finger.x = ev.clientX
+    finger.y = ev.clientY
+  })
+  function lift(ev: PointerEvent) {
+    if (ev.pointerType !== 'touch') return
+    if (stick?.id === ev.pointerId) stick = null
+    const finger = looks.get(ev.pointerId)
+    looks.delete(ev.pointerId)
+    if (!finger || ev.type !== 'pointerup' || finger.moved > 12 || performance.now() - finger.t > 250) return
+    const now = performance.now()
+    if (now - lastTap < 350) {
+      lastTap = -Infinity
+      reset((viewpoint + 1) % spawns.length)
+    } else lastTap = now
+  }
+  window.addEventListener('pointerup', lift)
+  window.addEventListener('pointercancel', lift)
+
   let drag: [number, number] | null = null
   canvas.addEventListener('contextmenu', (e) => e.preventDefault())
   window.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType === 'touch') return
     if (ev.button !== 0 && ev.button !== 2) return
     drag = [ev.clientX, ev.clientY]
     if (ev.button === 0 && !document.pointerLockElement) {
@@ -84,7 +130,7 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
     }
   })
   window.addEventListener('pointermove', (ev) => {
-    if (document.pointerLockElement || !drag) return
+    if (ev.pointerType === 'touch' || document.pointerLockElement || !drag) return
     look(ev.clientX - drag[0], ev.clientY - drag[1])
     drag = [ev.clientX, ev.clientY]
   })
@@ -99,6 +145,8 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
   window.addEventListener('blur', () => {
     keys.clear()
     drag = null
+    stick = null
+    looks.clear()
   })
   window.addEventListener('keydown', (ev) => {
     keys.add(ev.code)
@@ -123,9 +171,11 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
   function advanceWalker(dt: number) {
     yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 1.65
     pitch = clamp(pitch + (down('ArrowUp') - down('ArrowDown')) * dt * 1.18, -1.54, 1.54)
-    const f = down('KeyW') - down('KeyS'),
-      r = down('KeyD') - down('KeyA')
-    const run = down('ShiftLeft') || down('ShiftRight')
+    const sx = stick ? clamp(stick.dx / STICK, -1, 1) : 0,
+      sy = stick ? clamp(stick.dy / STICK, -1, 1) : 0
+    const f = down('KeyW') - down('KeyS') - sy,
+      r = down('KeyD') - down('KeyA') + sx
+    const run = down('ShiftLeft') || down('ShiftRight') || Math.hypot(sx, sy) > 0.95
     const speed =
       ((flying ? (run ? 15 : 6) : run ? 6.2 : 2.65) * dt) / Math.max(1, Math.hypot(f, r))
     const dx = (Math.cos(yaw) * f + Math.sin(yaw) * r) * speed
