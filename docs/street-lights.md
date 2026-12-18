@@ -78,3 +78,23 @@ The table uses traced sky with two diffuse segments. The ray grid is half the im
 | 512×288 | Light switches | 8 | 2.78 | 5.89 | 0.9185 |
 | 512×288 | Walking tour | 15 | 3.26 | 7.02 | 0.9066 |
 | 512×288 | Continuous day | 12 | 3.04 | 6.16 | 0.9191 |
+| 1280×720 | Fixed views | 9 | 2.74 | 5.59 | 0.9184 |
+
+## Street lights at 720p
+
+With eleven lights and a 640×360 ray grid, tracing the sky lowered RGB MAE by **68.4%** across nine views. Every view had lower error and higher SSIM. Both modes used the same scene, lighting and camera. The reference at each time used 2,048 samples per pixel, eight bounces and no denoising.
+
+| View | Clock | Additive MAE | Traced MAE | Additive SSIM | Traced SSIM |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Royal Mile | 12:00 | 8.92 | 2.77 | 0.7995 | 0.9197 |
+| Royal Mile | 17:30 | 7.65 | 2.65 | 0.8050 | 0.9304 |
+| Royal Mile | 00:00 | 5.19 | 2.77 | 0.8465 | 0.9328 |
+| Arcade | 00:00 | 5.03 | 1.77 | 0.8022 | 0.9547 |
+| Doorway | 00:00 | 5.11 | 2.71 | 0.8922 | 0.9415 |
+| Doorway | 12:00 | 12.65 | 2.17 | 0.7101 | 0.9370 |
+| Arcade | 12:00 | 11.87 | 1.35 | 0.5405 | 0.9647 |
+| Wet paving | 12:00 | 14.08 | 4.49 | 0.5898 | 0.8307 |
+| Wet paving | 00:00 | 7.70 | 4.00 | 0.6767 | 0.8542 |
+| **Mean** | | **8.69** | **2.74** | **0.7403** | **0.9184** |
+
+Use `npm run build -- --additive`, then `npm run compare:lighting -- --offline --paired --hd`. Open `out/offline/hd/lighting.html` and switch between the two Hybrid estimates. Run `npm run build` to restore the traced preset.
