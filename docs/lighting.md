@@ -1,6 +1,6 @@
 # Hybrid lighting against the path tracer
 
-Across nine matched 512×288 views, the traced lighting preset reduced mean absolute RGB error by **63.5%**, from **9.16 to 3.35** levels per channel. Mean block SSIM rose from **0.7389 to 0.9013**. Both measures improved in all nine views. The reference uses offline path tracing at 2,048 samples per pixel. The wet street at noon has the largest remaining error. Fine edges are softer in Hybrid and the reflected sky spreads differently across the stones.
+Across nine matched 512×288 views, the traced lighting preset reduced mean absolute RGB error by **64.2%**, from **9.16 to 3.28** levels per channel. Mean block SSIM rose from **0.7411 to 0.9039**. Both measures improved in all nine views. The reference uses offline path tracing at 2,048 samples per pixel. The wet street at noon has the largest remaining error. Fine edges are softer in Hybrid and the reflected sky spreads differently across the stones.
 
 | Additive sky | Traced sky, two segments | Offline path tracing, 8 bounces |
 |:---:|:---:|:---:|
@@ -19,28 +19,29 @@ Each renderer draws the same 3,950,000 triangles with the same [materials](../vi
 
 | Camera | Time | Additive MAE | Traced MAE | Traced RMSE | Traced SSIM |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| royal-mile | 12:00 | 9.22 | 3.37 | 6.10 | 0.9154 |
-| royal-mile | 17:30 | 8.07 | 3.40 | 7.10 | 0.9205 |
-| royal-mile | 00:00 | 5.59 | 3.35 | 6.92 | 0.9202 |
-| arcade | 00:00 | 5.73 | 2.43 | 5.19 | 0.9482 |
-| entrance | 00:00 | 5.12 | 2.88 | 6.28 | 0.9393 |
-| entrance | 12:00 | 13.43 | 2.76 | 4.76 | 0.9058 |
-| arcade | 12:00 | 12.21 | 1.68 | 3.69 | 0.9510 |
-| rain | 12:00 | 14.51 | 5.27 | 8.82 | 0.7912 |
-| rain | 00:00 | 8.52 | 4.98 | 9.74 | 0.8199 |
-| **Mean** | | **9.16** | **3.35** | **6.51** | **0.9013** |
+| royal-mile | 12:00 | 9.33 | 3.31 | 5.96 | 0.9176 |
+| royal-mile | 17:30 | 8.18 | 3.35 | 7.04 | 0.9223 |
+| royal-mile | 00:00 | 5.60 | 3.29 | 6.79 | 0.9232 |
+| arcade | 00:00 | 5.73 | 2.42 | 5.18 | 0.9485 |
+| entrance | 00:00 | 5.11 | 2.88 | 6.28 | 0.9395 |
+| entrance | 12:00 | 13.40 | 2.75 | 4.74 | 0.9067 |
+| arcade | 12:00 | 12.22 | 1.67 | 3.69 | 0.9517 |
+| rain | 12:00 | 14.44 | 5.07 | 8.45 | 0.7975 |
+| rain | 00:00 | 8.40 | 4.80 | 9.53 | 0.8278 |
+| **Mean** | | **9.16** | **3.28** | **6.41** | **0.9039** |
 
-With the [previous reflection weights](https://github.com/meshy-dev/ThreeRT/commit/b05abd4fb8f8d6670f5b05eca5d8f713599800ce), the traced preset averaged 3.89 MAE. Using the material’s metalness to weight grazing reflections reduced offline error in eight views. The largest gain was on wet paving at noon (6.54 to 5.27). The entrance at noon changed from 2.74 to 2.76.
+With the [previous reflection weights](https://github.com/meshy-dev/ThreeRT/commit/b05abd4fb8f8d6670f5b05eca5d8f713599800ce), the traced preset averaged 3.89 MAE. [Material-dependent Fresnel weights](https://github.com/meshy-dev/ThreeRT/commit/4a9278b3ba847656b67302da6bc32cbdb23b79ed) brought that to 3.35. [More precise depth](https://github.com/meshy-dev/ThreeRT/pull/432) further reduced MAE and improved SSIM in every view. The wet paving improved most, from 5.27 to 5.07 at noon and 4.98 to 4.80 at midnight.
 
-Rescoring the same 18 Hybrid images against the live path renderer (five bounces, 16 frames × eight samples, denoised) gives 9.04 and 3.89 MAE with 0.7492 and 0.8994 SSIM. The earlier weights scored 3.48 MAE against this live reference. The two path modes disagree most on reflections. The offline reference has more samples, more bounces and no reconstruction filter.
+Rescoring the same 18 Hybrid images against the live path renderer (five bounces, 16 frames × eight samples, denoised) gives 9.05 and 3.83 MAE with 0.7511 and 0.9018 SSIM. The earlier weights scored 3.48 MAE against this live reference. The two path modes disagree most on reflections. The offline reference has more samples, more bounces and no reconstruction filter.
 
 ## Tested SDK
 
-The [README build commands](../README.md#native-hybrid-ray-tracing) combine these three changes in a fresh, detached SDK checkout.
+The [README build commands](../README.md#native-hybrid-ray-tracing) combine these four changes in a fresh, detached SDK checkout.
 
-- [#424](https://github.com/meshy-dev/ThreeRT/pull/424) at [4a9278b](https://github.com/meshy-dev/ThreeRT/commit/4a9278b3ba847656b67302da6bc32cbdb23b79ed) implements traced sky visibility, diffuse transport, glossy reflections and lighting cut detection.
+- [#424](https://github.com/meshy-dev/ThreeRT/pull/424) at [e2dff9b](https://github.com/meshy-dev/ThreeRT/commit/e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64) implements traced sky visibility, diffuse transport, glossy reflections and lighting cut detection.
 - [#427](https://github.com/meshy-dev/ThreeRT/pull/427) at [2dc8fa8](https://github.com/meshy-dev/ThreeRT/commit/2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a) loads the clock styles and updates the controls in the packaged viewer.
 - [#428](https://github.com/meshy-dev/ThreeRT/pull/428) at [9d89e20](https://github.com/meshy-dev/ThreeRT/commit/9d89e20afc1ffe50980a11de59c084c785667665) speeds up mesh preparation.
+- [#432](https://github.com/meshy-dev/ThreeRT/pull/432) at [fb13696](https://github.com/meshy-dev/ThreeRT/commit/fb13696d0f6c881cacb1c3a496c97f31b33ac427) reconstructs ray origins from reversed depth for large perspective scenes.
 
 The static city uses precomputed bounding spheres. With those bounds already cached, three runs of the same executable at 512×288 gave a median first-frame CPU time of 16.08 s with JS triangle packing and 0.87 s with native packing. All 27 comparison PNGs matched byte for byte. This measures the first frame after loading assets. It excludes steady-state frame rate.
 
@@ -114,7 +115,7 @@ Press **L** to toggle the street lamps, cathedral floodlights and window emissio
 
 Run `npm run compare:lighting -- --offline --lights` and open `out/offline/lights/lighting.html`. Each of four cameras stays fixed for 39 frames. After 13 frames on automatic, the [replay](../tools/city-lights.ts) presses **L** twice, 13 frames apart, while checking the clock, lighting history and geometry. The Royal Mile uses 17:30. The entrance, arcade and wet paving use midnight.
 
-Across eight switches, the first frame averages **3.90 MAE** and **0.8655 SSIM**. Frame 13 averages **2.83 MAE** and **0.9164 SSIM**. Each state uses a fresh 2,048-sample reference. Choose **RGB error ×4** to see where reflections on the wet paving still differ after accumulation.
+Across eight switches, the first frame averages **3.85 MAE** and **0.8677 SSIM**. Frame 13 averages **2.78 MAE** and **0.9190 SSIM**. Each state uses a fresh 2,048-sample reference. Choose **RGB error ×4** to see where reflections on the wet paving still differ after accumulation.
 
 ## First frame after a cut
 
@@ -154,7 +155,7 @@ Use `npm run test:cycle -- --capture` for a 1280×720 sequence. It saves one fra
 ffmpeg -framerate 30 -i frame-%04d.png -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart day.mp4
 ```
 
-The table below measures the intervals between presentations in ThreeRT's hidden Metal window at 1280×720 on Apple M5. The clock advanced at 1/30 s per frame. The sunset camera stayed on the Royal Mile starting at 17:15. The midnight camera moved forward 5 cm per frame. Each run discarded 48 startup frames and the final frame. Each preset ran twice in opposite orders, with 48 samples per run at sunset and 36 per run at midnight. Visible windows, other GPUs and different camera poses can give different timings.
+The table below uses the earlier reflection weights and the live path reference. It measures the intervals between presentations in ThreeRT's hidden Metal window at 1280×720 on Apple M5. The clock advanced at 1/30 s per frame. The sunset camera stayed on the Royal Mile starting at 17:15. The midnight camera moved forward 5 cm per frame. Each run discarded 48 startup frames and the final frame. Each preset ran twice in opposite orders, with 48 samples per run at sunset and 36 per run at midnight. Visible windows, other GPUs and different camera poses can give different timings.
 
 | Launch from EdinburghRT | Sunset mean | Midnight mean | Still MAE | Still SSIM |
 | --- | ---: | ---: | ---: | ---: |

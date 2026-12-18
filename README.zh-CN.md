@@ -86,16 +86,17 @@ npm run dev
 
 ## 原生混合光追
 
-已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/4a9278b3ba847656b67302da6bc32cbdb23b79ed/webgpu/HYBRID.md)。
+已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64/webgpu/HYBRID.md)。
 
-在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/4a9278b3ba847656b67302da6bc32cbdb23b79ed)构建。
+在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64)构建。
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT fetch origin pull/424/head pull/427/head pull/428/head
-git -C ../ThreeRT checkout --detach 4a9278b3ba847656b67302da6bc32cbdb23b79ed
+git -C ../ThreeRT fetch origin pull/424/head pull/427/head pull/428/head pull/432/head
+git -C ../ThreeRT checkout --detach e2dff9b1bd91d6c559431cb9a970ea13f9c8dc64
 git -C ../ThreeRT merge --no-edit 2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a
 git -C ../ThreeRT merge --no-edit 9d89e20afc1ffe50980a11de59c084c785667665
+git -C ../ThreeRT merge --no-edit fb13696d0f6c881cacb1c3a496c97f31b33ac427
 npm --prefix ../ThreeRT ci
 npm run build
 npm start
@@ -114,7 +115,7 @@ npm start
 
 原生版通过 [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/424) 追踪天空遮挡和两段漫反射路径。湿路面的反射会按贴图中的粗糙度采样街景和天空。可用 `npm start -- --diffuse-bounces 3` 调整路径长度，取值 1 到 4。旧版 SDK 会提示并沿用原有间接光算法。
 
-上面两条合并命令分别引入[原生时间控件修复](https://github.com/meshy-dev/ThreeRT/pull/427)和[首帧网格加速](https://github.com/meshy-dev/ThreeRT/pull/428)。三个提交的实测结果见[对照说明](docs/lighting.md#tested-sdk)。
+上面的合并命令引入[原生时间控件修复](https://github.com/meshy-dev/ThreeRT/pull/427)、[首帧网格加速](https://github.com/meshy-dev/ThreeRT/pull/428)和[射线起点精度修复](https://github.com/meshy-dev/ThreeRT/pull/432)。四个提交的实测结果见[对照说明](docs/lighting.md#tested-sdk)。
 
 [查看 9 组与全路径追踪的同机位对比和复现步骤](docs/lighting.md)。对照时共用 HDR 天空和 AgX，关闭雾效和后期调色，保留街灯、窗光和场景材质。
 
