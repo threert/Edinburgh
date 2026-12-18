@@ -198,6 +198,17 @@ Each row covers seven consecutive 512×288 frames on Apple M5. The first two sco
 
 The wet paving has the largest mismatch during movement. Thin reflections look softer in Hybrid. The five center frames also occur in the 15-view replay. Their Hybrid images agree to within 0.01 RGB MAE per frame.
 
+| Time at fixed view | MAE | SSIM | Hybrid Δ | Path Δ | Change MAE |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 06:00 | 2.72 | 0.9230 | 0.34 | 0.10 | 0.41 |
+| 06:30 | 2.74 | 0.9230 | 0.36 | 0.09 | 0.42 |
+| 17:30 | 3.63 | 0.9206 | 0.47 | 0.20 | 0.57 |
+| 18:00 | 2.80 | 0.9244 | 0.36 | 0.11 | 0.42 |
+| 00:00 | 3.22 | 0.9229 | 0.38 | 0.02 | 0.39 |
+| Mean | 3.02 | 0.9228 | 0.38 | 0.11 | 0.44 |
+
+At 17:30 the lamps and sky change together. That sequence had the largest discrepancy in frame changes. At midnight the reference changed by only 0.02 levels on average, so much of the remaining Hybrid change is shimmer. All five center frames matched the Hybrid images from the 12-observation replay pixel for pixel.
+
 ## Playback and frame time
 
 Run `npm run test:cycle` with the default traced build. The replay presses P at 05:00, advances the two-minute day in 3,600 equal steps and presses P again. It checks the clock, hardware ray tracing, lighting and TRAA history and the static geometry after every frame. The default 256×144 run keeps the test small.
