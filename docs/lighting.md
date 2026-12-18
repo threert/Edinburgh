@@ -12,7 +12,7 @@ Across nine matched 512×288 views, the traced lighting preset reduced mean abso
 
 Each renderer draws the same 3,950,000 triangles with the same [materials](../viewer/scene.ts), [clock](../viewer/lighting.ts), [camera](../tools/views.ts), exposure and AgX output. Both use the same HDR environment as the background. The comparison disables fog, the procedural cloud tint, bloom, fabric color correction and vignette so they do not affect the score. The [gallery](../README.md#from-dawn-to-midnight) shows the complete viewer.
 
-- Apple M5, Metal, 512×288 output. Hybrid uses the balanced preset, a 256×144 ray grid, Sobol sampling, temporal denoising and Three.js temporal anti-aliasing (TRAA). Both hybrid modes start a fresh process and accumulate 13 frames per camera.
+- Apple M5, Metal, 512×288 output unless specified. Hybrid uses the balanced preset, a 256×144 ray grid, Sobol sampling, temporal denoising and Three.js temporal anti-aliasing (TRAA). Both hybrid modes start a fresh process and accumulate 13 frames per camera.
 - The additive preset uses a prefiltered environment, one-hit indirect lighting and eight ambient occlusion samples. Enabling `--diffuse-bounces 2` traces two diffuse segments plus sky visibility for glossy reflections, using the green channel of roughness maps and material-dependent Fresnel weights. Both paths already account for occlusion, so the preset skips the extra ambient occlusion rays. Both presets use a 0.5357° solar disk and local lights with a 2 cm radius, matching the reference. The table measures the combined change.
 - ThreeRT’s offline path renderer starts from scratch at full resolution with up to eight bounces and 2,048 samples per pixel. There is no temporal history, denoising or upscaling. [#429](https://github.com/meshy-dev/ThreeRT/pull/429) keeps linear textures linear and [#430](https://github.com/meshy-dev/ThreeRT/pull/430) samples fractional opacity on camera, reflection and shadow rays. Both hybrid modes use the same reference PNG.
 - The [measurement](../tools/image-error.ts) compares all display-encoded RGB channels on a 0–255 scale, including the background and silhouette edges. SSIM uses non-overlapping 8×8 blocks of Rec. 709 luma. Each row has equal weight in the mean. Lower MAE and RMSE are better. Higher SSIM is better.
@@ -33,6 +33,25 @@ Each renderer draws the same 3,950,000 triangles with the same [materials](../vi
 With the [previous reflection weights](https://github.com/meshy-dev/ThreeRT/commit/b05abd4fb8f8d6670f5b05eca5d8f713599800ce), the traced preset averaged 3.89 MAE. [Material-dependent Fresnel weights](https://github.com/meshy-dev/ThreeRT/commit/4a9278b3ba847656b67302da6bc32cbdb23b79ed) brought that to 3.35. [More precise depth](https://github.com/meshy-dev/ThreeRT/pull/432) further reduced MAE and improved SSIM in every view. The wet paving improved most, from 5.27 to 5.07 at noon and 4.98 to 4.80 at midnight.
 
 Rescoring the same 18 Hybrid images against the live path renderer (five bounces, 16 frames × eight samples, denoised) gives 9.05 and 3.83 MAE with 0.7511 and 0.9018 SSIM. The earlier weights scored 3.48 MAE against this live reference. The two path modes disagree most on reflections. The offline reference has more samples, more bounces and no reconstruction filter.
+
+## Native 720p
+
+At 1280×720, across the same nine views, mean RGB error fell **68.4%** from **8.70 to 2.75** and mean SSIM rose from **0.7516 to 0.9181**. Both measures improved in all nine. Hybrid used a 640×360 ray grid and 13 frames. The path tracer rendered each view at native 720p with 2,048 samples per pixel and up to eight bounces.
+
+| Camera | Time | Additive MAE | Traced MAE | Traced RMSE | Traced SSIM |
+| --- | --- | ---: | ---: | ---: | ---: |
+| royal-mile | 12:00 | 8.92 | 2.79 | 5.66 | 0.9174 |
+| royal-mile | 17:30 | 7.66 | 2.68 | 6.01 | 0.9284 |
+| royal-mile | 00:00 | 5.23 | 2.77 | 5.72 | 0.9324 |
+| arcade | 00:00 | 5.42 | 2.00 | 4.26 | 0.9602 |
+| entrance | 00:00 | 4.57 | 2.24 | 5.14 | 0.9590 |
+| entrance | 12:00 | 12.65 | 2.20 | 3.91 | 0.9342 |
+| arcade | 12:00 | 11.88 | 1.35 | 2.92 | 0.9653 |
+| rain | 12:00 | 14.08 | 4.61 | 8.20 | 0.8156 |
+| rain | 00:00 | 7.88 | 4.09 | 7.92 | 0.8502 |
+| **Mean** | | **8.70** | **2.75** | **5.53** | **0.9181** |
+
+Add `--hd` to the [paired comparison](#reproduce) to write `out/offline/hd/lighting.html`. The report embeds all 27 PNGs. The two resolutions have different pixel footprints, so compare presets within a resolution.
 
 ## Tested SDK
 
@@ -90,7 +109,7 @@ TRAA uses the two spare channels of the fabric mask for motion vectors. A camera
 
 ## Continuous daylight comparison
 
-The following daylight and moving-camera tables used earlier reflection weights and a live, denoised reference with five bounces. The lamp switches use the same offline reference settings as the static comparison.
+This daylight table uses earlier reflection weights and a live, denoised reference with five bounces. The lamp switches and moving camera use the same offline reference settings as the static comparison.
 
 Run `npm run compare:lighting -- --cycle` with the default traced build. One hybrid process plays the full day on the Royal Mile. At each observation the camera stays fixed and the clock keeps running. The path renderer then traces the same 12 instants individually. Open `out/playback/lighting.html` to compare them, or append a camera name such as `rain` to the command to repeat the experiment there.
 
@@ -125,21 +144,21 @@ In a single process with the nine camera and time pairs above, each held for 14 
 
 ## Moving camera
 
-Run `npm run compare:lighting -- --tour` with the traced build and open `out/tour/lighting.html`. The [camera path](../tools/tour.ts) changes position and orientation as the clock advances. During each six-second take the comparison samples the moving view at one, three and five seconds. The path tracer renders those precise poses and times separately. Each row of `out/tour/lighting.json` includes the pose.
+Run `npm run compare:lighting -- --offline --tour` with the traced build and open `out/offline/tour/lighting.html`. The [camera path](../tools/tour.ts) changes position and orientation as the clock advances. During each six-second take the comparison samples the moving view at one, three and five seconds. The path tracer renders those precise poses and times separately. Each row of `out/offline/tour/lighting.json` includes the pose.
 
 At full resolution the [temporal resolve](../viewer/motion.ts) reprojects moving pixels with five Catmull–Rom samples. Stationary pixels use a single sample. After warm-up the resolve uses Three.js r187’s jitter, depth rejection and neighborhood clipping. The scaled viewer continues to use TAAU.
 
-Across the 15 observations at 512×288, mean absolute RGB error fell from **3.59 to 3.46** and block SSIM rose from **0.9054 to 0.9102** relative to [the previous bilinear resolve](https://github.com/threert/EdinburghRT/commit/024781171bcb6e4750e74197f8b67ca02b82cc3c). Each of the five tracks improved on both measures. Before the cut filter was added, changing just the moving-pixel sampler preserved all 27 PNGs in the static nine-view check.
+Across the 15 observations at 512×288, Hybrid averaged **3.31 MAE** and **0.9072 SSIM** against the 2,048-sample offline path tracer. Before updating reflection weights and depth precision, the same moving shots averaged **3.64 MAE** and **0.9011 SSIM**.
 
-| Camera | Observation times | Bilinear MAE | Five-tap MAE | Five-tap SSIM |
+| Camera | Observation times | Earlier MAE | Current MAE | Current SSIM |
 | --- | --- | ---: | ---: | ---: |
-| entrance | 05:42, 06:06, 06:30 | 2.59 | 2.47 | 0.9390 |
-| crown | 12:12, 12:36, 13:00 | 2.75 | 2.40 | 0.9522 |
-| royal-mile | 17:42, 18:06, 18:30 | 3.92 | 3.80 | 0.9000 |
-| arcade | 00:12, 00:36, 01:00 | 2.91 | 2.86 | 0.9361 |
-| rain | 01:24, 01:48, 02:12 | 5.80 | 5.76 | 0.8239 |
+| entrance | 05:42, 06:06, 06:30 | 2.74 | 2.73 | 0.9237 |
+| crown | 12:12, 12:36, 13:00 | 2.81 | 2.80 | 0.9393 |
+| royal-mile | 17:42, 18:06, 18:30 | 4.27 | 3.35 | 0.9068 |
+| arcade | 00:12, 00:36, 01:00 | 2.76 | 2.62 | 0.9398 |
+| rain | 01:24, 01:48, 02:12 | 5.62 | 5.06 | 0.8263 |
 
-A second run of the 15 poses at 960×540 improved from 3.19 to 3.08 MAE and from 0.9189 to 0.9228 SSIM. A separate check sampled seven successive frames around the midpoint of each take at 512×288. For each adjacent pair, it compared the change in RGB in Hybrid with the change in the path-traced images. The mean absolute difference between these changes dropped from 2.28 to 2.23 across 30 pairs. This short sample includes noise from the finite path reference.
+An earlier test isolated the change from [bilinear history](https://github.com/threert/EdinburghRT/commit/024781171bcb6e4750e74197f8b67ca02b82cc3c) to the five-tap resolve using the live, denoised reference. The five shots improved from 3.59 to 3.46 MAE at 512×288 and from 3.19 to 3.08 at 960×540.
 
 The replay checks that lighting history resets at the five take boundaries and accumulates during motion. It also checks that the static geometry stays resident across all 985 frames.
 
