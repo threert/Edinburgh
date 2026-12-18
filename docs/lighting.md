@@ -61,7 +61,7 @@ Add `--hd` to the [paired comparison](#reproduce) to write `out/offline/hd/light
 
 ## Tested SDK
 
-For this baseline, use the [README build commands](../README.md#native-hybrid-ray-tracing) with `pull/424/head` in place of `pull/434/head` and the four revisions below.
+For these historical numbers, use the [three-light viewer and build steps](https://github.com/threert/EdinburghRT/blob/11be080/README.md#native-hybrid-ray-tracing) with the four revisions below. The [current viewer](temporal-lighting.md) also traces shadows from the street lights.
 
 - [#424](https://github.com/meshy-dev/ThreeRT/pull/424) at [4ca3b94](https://github.com/meshy-dev/ThreeRT/commit/4ca3b94b4853cd2f66672ee9b1ec83432eb2597b) implements traced sky visibility, diffuse transport, glossy reflections and lighting cut detection.
 - [#427](https://github.com/meshy-dev/ThreeRT/pull/427) at [2dc8fa8](https://github.com/meshy-dev/ThreeRT/commit/2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a) loads the clock styles and updates the controls in the packaged viewer.

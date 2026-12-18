@@ -86,17 +86,19 @@ All scene assets are in this repository. The first run restores seven Brotli-com
 
 ## Native hybrid ray tracing
 
-The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/46dd206c0bc35e3172a467c6ede076399f4a9251/webgpu/HYBRID.md) for the platform requirements.
+The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/9988913c2ea6a4e217451774ba0a82fb8699d59b/webgpu/HYBRID.md) for the platform requirements.
 
-From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/46dd206c0bc35e3172a467c6ede076399f4a9251).
+From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/9988913c2ea6a4e217451774ba0a82fb8699d59b).
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT fetch origin pull/434/head pull/427/head pull/428/head pull/432/head
-git -C ../ThreeRT checkout --detach 46dd206c0bc35e3172a467c6ede076399f4a9251
+git -C ../ThreeRT fetch origin pull/440/head pull/427/head pull/428/head pull/432/head pull/436/head pull/437/head
+git -C ../ThreeRT checkout --detach 9988913c2ea6a4e217451774ba0a82fb8699d59b
 git -C ../ThreeRT merge --no-edit 2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a
 git -C ../ThreeRT merge --no-edit 9d89e20afc1ffe50980a11de59c084c785667665
 git -C ../ThreeRT merge --no-edit 0b97e24966e1526314c6ffd20c740d30ad0e20cc
+git -C ../ThreeRT merge --no-edit d3e2a1227d7c92059048ac6707dd62fb50534503
+git -C ../ThreeRT merge --no-edit 3fafd074c893b7ba1956e24ebf89f29b27b68d21
 npm --prefix ../ThreeRT ci
 npm run build
 npm start
@@ -117,9 +119,9 @@ The native viewer uses [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/
 
 [ThreeRT #434](https://github.com/meshy-dev/ThreeRT/pull/434) adds shadows for the eight street lanterns. Press **7**, then **N** for midnight and **L** to compare the lit and unlit arcade. The native build requests 11 shadow lights. Use `npm start -- --shadow-lights 3` to return to the original light budget. The web viewer and older SDKs keep the three primary shadow lights. See the [street lighting comparison](docs/street-lights.md).
 
-At full resolution, the temporal filter preserves more paving highlights and window detail as the camera settles. Day and night switches start with a fresh image. See the [per-view path tracing comparison](docs/temporal-lighting.md).
+At full resolution, the temporal filter preserves more paving highlights and window detail as the camera settles. Day and night switches start with a fresh image. [ThreeRT #440](https://github.com/meshy-dev/ThreeRT/pull/440) keeps small details such as the studs on the cathedral door in shadow. See the [per-view path tracing comparison](docs/temporal-lighting.md).
 
-The three merge commands add [native time controls](https://github.com/meshy-dev/ThreeRT/pull/427), [faster first-frame mesh preparation](https://github.com/meshy-dev/ThreeRT/pull/428) and [more precise ray origins](https://github.com/meshy-dev/ThreeRT/pull/432). The [comparison guide](docs/lighting.md#tested-sdk) lists the three-light baseline.
+The remaining patches include [native time controls](https://github.com/meshy-dev/ThreeRT/pull/427), [faster first-frame mesh preparation](https://github.com/meshy-dev/ThreeRT/pull/428) and [more precise ray origins](https://github.com/meshy-dev/ThreeRT/pull/432). The [reflection extension](https://github.com/meshy-dev/ThreeRT/pull/436) runs only at two or more reflection segments. The [Metal fix](https://github.com/meshy-dev/ThreeRT/pull/437) keeps ray tracing data resident during animation. The [comparison guide](docs/lighting.md#tested-sdk) lists the three-light baseline.
 
 [Compare nine views with full path tracing and reproduce the results](docs/lighting.md). The comparisons use a common HDR sky and AgX with fog and post grading disabled. Streetlights, emissive windows and scene materials stay in place.
 

@@ -1,6 +1,6 @@
 # Street lights
 
-For the current full-resolution temporal filter, see [Temporal lighting](temporal-lighting.md). The measurements below use the earlier resolve.
+For the current full-resolution temporal filter, see [Temporal lighting](temporal-lighting.md). The measurements below use the [previous viewer and its SDK](https://github.com/threert/EdinburghRT/blob/0f8a6ed/README.md#native-hybrid-ray-tracing), before the temporal changes and the fix for missing shadows on narrow surfaces.
 
 Press **7** to visit the arcade or **5** for the doorway, then press **N** for midnight. **L** switches the city lights with the clock and camera held still. **Shift+L** returns to the automatic schedule. Try **P** to watch the lights fade during sunrise and sunset.
 
