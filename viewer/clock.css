@@ -47,6 +47,12 @@
 #daylight.compact input, #daylight.compact nav, #daylight.compact .lamps { display: none }
 #daylight nav button { flex: 1; padding-inline: 2px }
 #daylight #low-view { margin-left: 4px; border: 1px solid #fbd99e54 }
+#daylight #sunset {
+  background: linear-gradient(115deg, #c87a403d, #44539a87);
+  color: #ffdeb8;
+  flex: 0 0 50px;
+}
+#daylight #sunset:hover, #daylight #sunset[data-moving=true] { box-shadow: inset 0 0 0 1px #efb45794 }
 #daylight #low-view:disabled { opacity: 0.45; cursor: default }
 #daylight .shower, #daylight .cover { margin: 6px 0 0 4px; color: #d4ccbf }
 #daylight .shower button { min-width: 62px; color: #ffdfac; background: #fcd09419 }

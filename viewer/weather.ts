@@ -1,3 +1,5 @@
+import { lastLight, moonrise } from './evening.ts'
+
 // Weather and time are independent. Several scenes can share the same
 // forecast, e.g. an unobstructed sun and a moonlit street.
 export const forecasts = [
@@ -46,12 +48,16 @@ export function startView(search = '') {
   const index = params?.get('view') ?? ''
   const time = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(params?.get('time') ?? '')
   const gap = scene.weather === 'rain' ? params?.get('clearing') : null
+  const dusk = params?.get('dusk')
+  const sunset = dusk === 'play' ? 1 as const : dusk === 'reverse' ? -1 as const : undefined
   const snow = scene.weather === 'snow' ? params?.get('cover')?.trim() : undefined
   return {
     scene,
     cover: snow === 'play' ? 'play' as const : snow && Number.isFinite(Number(snow))
       ? clampFraction(Number(snow) / 100) : firstSnow,
-    hour: time ? Number(time[1]) + Number(time[2]) / 60 : scene.hour,
+    sunset,
+    hour: time ? Number(time[1]) + Number(time[2]) / 60
+      : sunset ? (sunset > 0 ? lastLight : moonrise) : scene.hour,
     clearing: gap === 'play' ? 'play' as const : clampFraction(Number(gap) / 100),
     low: params?.get('low') === '1',
     frozen: scene.weather === 'rain' && params?.get('lightning') === 'hold' && !gap,

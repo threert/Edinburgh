@@ -11,6 +11,7 @@ import { buildScene, origin, useReferenceSky } from './scene.ts'
 import { installNavigation, type Pose } from './navigation.ts'
 import {
   pass,
+  pmremTexture,
   uv,
   uniform,
   frameGroup,
@@ -135,6 +136,12 @@ const pipeline = new T.RenderPipeline(
 pipeline.outputColorTransform = !!test?.reference
 
 const lighting = await buildScene(scene, test?.reference ? undefined : falling)
+// The native renderer tints the light at each sky miss. In the browser,
+// use the same uniform after sampling the prefiltered environment.
+if (!test?.reference) {
+  if (options) scene.userData.threeRTEnvironmentTint = lighting.skyTint
+  else scene.environmentNode = pmremTexture(scene.environment!).mul(uniform(lighting.skyTint))
+}
 function size() {
   renderer.setSize(innerWidth, innerHeight)
   camera.aspect = innerWidth / innerHeight
@@ -162,7 +169,7 @@ const zh = (entry.language ?? globalThis.navigator?.language ?? 'en').startsWith
 if (zh) {
   const tips = globalThis.matchMedia?.('(pointer: coarse)').matches
     ? '左侧滑动步行 · 右侧环顾 · 双击切换机位'
-    : 'G 换场景 · V 换天气 · B 晴雨 · K 雷光 · X 积雪 · N 昼夜 · L 街灯 · Z 贴地 · H 隐藏 · 1–9 机位 · WASD 行走'
+    : 'G 换场景 · V 换天气 · B 晴雨 · K 雷光 · X 积雪 · N 昼夜 · Shift+N 入夜 · L 街灯 · Z 贴地 · H 隐藏 · 1–9 机位 · WASD 行走'
   for (const id of ['keys', 'hint']) {
     const element = document.getElementById(id)
     if (element) element.textContent = tips
@@ -173,7 +180,7 @@ const look = new T.Vector3()
 const advanceClock = installClock(
   test?.hour ?? first?.hour, test?.weather ?? first?.scene.weather, zh, views, first,
 )
-document.title = 'EdinburghRT  |  G scene   V weather   B rain / shine   K lightning   X snow   N day/night   L lights   P play   Z low   H hide   1–9 view   WASD walk'
+document.title = 'EdinburghRT  |  G scene   V weather   B rain / shine   K lightning   X snow   N day/night   Shift+N sunset   L lights   P play   Z low   H hide   1–9 view   WASD walk'
 let last = 0,
   tick = 0
 await renderer.setAnimationLoop(() => {

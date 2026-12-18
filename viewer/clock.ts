@@ -1,3 +1,4 @@
+import { createEvening, towardNight } from './evening.ts'
 import { automaticLight, cityLightModes, periods, wrapHour, type CityLights } from './lighting.ts'
 import {
   clampFraction, clearingSeconds, firstSnow, forecasts, nextScene, nextWeather,
@@ -10,6 +11,7 @@ import type { installNavigation } from './navigation.ts'
 export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
   let hour = wrapHour(initial)
   let playing = false
+  const evening = createEvening()
   let weather = initialWeather
   let cityLights: CityLights = 'auto'
   let clearing = 0
@@ -66,7 +68,12 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
   }
   function seek(value: number) {
     hour = wrapHour(value)
+    evening.stop()
     playing = false
+  }
+  function sunset(direction?: -1 | 1) {
+    hour = evening.turn(hour, direction)
+    playing = true
   }
   function toggle() {
     playing = !playing
@@ -90,7 +97,8 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
         toggleClearing()
         break
       case 'KeyN':
-        seek(day ? 0 : 12)
+        if (shift) sunset()
+        else seek(day ? 0 : 12)
         break
       case 'KeyL': {
         const lit = cityLights === 'on' || (cityLights === 'auto' && automaticLight(hour, weather, clearing) >= 0.5)
@@ -155,6 +163,10 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
     get coverDirection() {
       return weather === 'snow' ? direction : 0
     },
+    sunset,
+    get eveningDirection() {
+      return evening.direction
+    },
     get playing() {
       return playing
     },
@@ -169,7 +181,12 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
         if (strike.mode !== 'play') strike.time = Math.min(strike.time, crest)
         if (strike.time >= duration) strike = undefined
       }
-      if (playing) hour = wrapHour(hour + dt / 5)
+      if (playing && dt > 0) {
+        if (evening.direction) {
+          hour = evening.advance(dt)
+          if (!evening.direction) playing = false
+        } else hour = wrapHour(hour + dt / 5)
+      }
       if (direction && dt > 0) {
         const snow = weather === 'snow'
         let value = (snow ? cover : clearing) + direction * dt / (snow ? snowSeconds : clearingSeconds)
@@ -249,6 +266,7 @@ export function installClock(
   } else if (entry?.clearing === 'play') clock.toggleClearing()
   else if (entry?.clearing) clock.setClearing(entry.clearing)
   else if (entry?.frozen) clock.lightning('still')
+  if (entry?.sunset) clock.sunset(entry.sunset)
   const label = (en: string, cn: string) => zh ? cn : en
   const panel = document.createElement('section')
   panel.id = 'daylight'
@@ -368,6 +386,12 @@ export function installClock(
     low.addEventListener('click', views.toggleLow)
     presets.appendChild(low)
   }
+  const sunset = document.createElement('button')
+  sunset.id = 'sunset'
+  sunset.type = 'button'
+  sunset.title = label('Play or reverse sunset (Shift+N). Pause with P.', '播放或反向观看日落 (Shift+N)，按 P 暂停')
+  sunset.addEventListener('click', () => clock.sunset())
+  presets.appendChild(sunset)
   panel.addEventListener('pointerdown', (e) => e.stopPropagation())
   slider.addEventListener('input', () => clock.seek(slider.valueAsNumber / 60))
   for (const input of [slider, clearing, cover]) {
@@ -455,6 +479,11 @@ export function installClock(
       if (low.getAttribute('aria-pressed') !== String(views.low)) low.setAttribute('aria-pressed', String(views.low))
     }
     const hour = clock.advance(dt)
+    const forward = clock.eveningDirection ? clock.eveningDirection < 0 : towardNight(hour)
+    const action = forward ? label('Sunset', '入夜') : label('Rewind', '倒放')
+    if (sunset.textContent !== action) sunset.textContent = action
+    const moving = String(!!clock.eveningDirection && clock.playing)
+    if (sunset.getAttribute('data-moving') !== moving) sunset.setAttribute('data-moving', moving)
     const bolt = clock.frozen ? label('Release', '松开') : label('Bolt', '雷光')
     if (lightning.textContent !== bolt) lightning.textContent = bolt
     const minute = Math.floor(hour * 60 + 1e-8) % 1440

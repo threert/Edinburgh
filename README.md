@@ -102,6 +102,12 @@ Choose **Blue hour** and press **8** to shelter under the arch. Hold **W** to st
 
 ### Time and city lights
 
+Select **Last light**, press **4**, then **Shift+N** or tap **Sunset**. Watch the reflection withdraw along the cobbles, then press **7** as the arcade lights come on. Return to **4** for moonlight. The walk from **17:15** to **23:20** takes about 15 seconds and slows down on slower devices. **P** pauses or resumes. **Shift+N** reverses the journey in place, and **V** changes the weather without stopping the clock.
+
+For a direct start, append `?view=4&scene=gold&dusk=play` or `?view=7&scene=gold&dusk=reverse` to the local web viewer URL. Add `&time=18:30` to start partway through. On **Auto**, windows light up in groups as the sky cools. [ThreeRT #450](https://github.com/meshy-dev/ThreeRT/pull/450) carries the changing sky colour into indirect light and reflections in the native build.
+
+![The last light fades over the Royal Mile in native ThreeRT Hybrid](docs/evening.webp)
+
 Press **N** to jump between noon and midnight or drag the time slider. **T** advances to dusk, night, dawn and day. **P** plays or pauses a two-minute day. Choosing a time pauses playback and leaves the camera in place.
 
 Use **L** to switch the floodlights, street lamps and window lights together. The setting stays in effect when the clock advances or you choose another time. Press **Shift+L** to return to **Auto**. The three buttons under **City lights** also work with a pointer.
@@ -212,6 +218,7 @@ The remaining patches include [native time controls](https://github.com/meshy-de
 | **R** · **Home** | Return to the start |
 | **G** · **V** · **H** | Recall a scene · change weather only · hide or show the controls |
 | **B** · **Shift+B** | Start or reverse the shower · jump to the morning shower at view 9 |
+| **Shift+N** | Play the sunset or reverse it from the current time |
 | **N** · **T** | Switch between noon and midnight · next lighting preset |
 | **X** · **Shift+X** | Accumulate or melt snow · jump to the low midnight view for footprints |
 | **K** · **Shift+K** | Trigger lightning, hold to freeze · jump to a held strike outside St Giles’ |

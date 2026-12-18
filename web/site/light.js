@@ -109,4 +109,6 @@ window.addEventListener('resize', () => {
 reveal()
 range.hidden = false
 street.querySelector('.rail').hidden = false
-if (new URLSearchParams(location.search).get('light') === 'storm') choose(3)
+const initial = new URLSearchParams(location.search).get('light')
+if (initial === 'storm') choose(3)
+if (initial === 'dusk') choose(1)

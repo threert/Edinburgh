@@ -1,4 +1,5 @@
 import { clampFraction, type Weather } from './weather.ts'
+import { setWindowLight } from './windows.ts'
 import { stormSky } from './storm.ts'
 import * as T from 'three/webgpu'
 import { equirectUV, hash, mix, positionWorldDirection, smoothstep, texture, uniform, vec3 } from 'three/tsl'
@@ -39,6 +40,8 @@ const pearl = new T.Color(0xf9b98f)
 const morningMist = new T.Color(0xe3e8e7)
 const snowSky = new T.Color(0x9abdf8)
 const rainSky = new T.Color(0x7289aa)
+const blueHour = new T.Color(0x89bcff)
+const nightAir = new T.Color(0x779cff).multiplyScalar(0.47)
 
 export type Surface = T.MeshStandardMaterial | T.MeshStandardNodeMaterial
 
@@ -151,6 +154,7 @@ export function createLighting(
 
   // Sample the original HDR clouds directly. Only uniforms change during the
   // cycle, so there is no texture upload or PMREM rebuild on a clock tick.
+  const skyTint = new T.Color()
   const zenith = uniform(new T.Color())
   const horizon = uniform(new T.Color())
   const direction = uniform(new T.Vector3())
@@ -253,13 +257,16 @@ export function createLighting(
     const veil = rain ? 1 - ramp(gap, 0.25, 1) : 0
     const lamps = mode === 'auto' ? automaticLight(hour, weather, gap) : mode === 'on' ? 1 : 0
     currentMode = mode
-    const powerScale = rain ? lerp(1.5, 1, open) : snow ? 1.84 : haar ? 1.25 : 1
-    lampRadiance = lamps * (rain ? lerp(1.35, 0.65, open) : snow ? 1.9 : haar ? 1.8 : 0.65)
+    const clearPower = 1 + 0.29 * ramp(-elevation, 0, 0.34)
+    const clearHalo = 0.65 + 0.45 * ramp(-elevation, 0, 0.34)
+    const powerScale = rain ? lerp(1.5, clearPower, open) : snow ? 1.84 : haar ? 1.25 : gold ? clearPower : 1
+    lampRadiance = lamps * (rain ? lerp(1.35, clearHalo, open) : snow ? 1.9 : haar ? 1.8 : gold ? clearHalo : 0.65)
     west.intensity = 380 * lamps * powerScale
     south.intensity = 340 * lamps * powerScale
     for (const { light, power } of bulbs) light.intensity = power * lamps * powerScale
     for (const { material, intensity } of emissions) {
-      const level = material.emissiveMap ? lamps * 1.15 : intensity * (1 + 2 * lamps)
+      if (material.emissiveMap) setWindowLight(material.emissiveMap, lamps)
+      const level = material.emissiveMap ? ramp(lamps, 0, 0.17) * 1.32 : intensity * (1 + 2 * lamps)
       material.emissiveIntensity = mode === 'off' ? 0 : level * powerScale
     }
 
@@ -351,10 +358,13 @@ export function createLighting(
       }
       fog.density = snow ? 0.0105 : 0.014
     }
-    // Three multiplies the entire sky node by backgroundIntensity. Fog
-    // already contains the radiance wanted at the far end of the street.
-    // On a clear night the clouds are much darker than the afternoon
-    // haze. Fade both sides of the skyline as the last light disappears.
+    // Shift the clear-sky fill and the distant haze together as the
+    // sunset fades. Leave the warmer light from rooms and lamps alone.
+    const late = ramp(-elevation, -0.008, 0.33) * open
+    skyTint.setScalar(1).lerp(blueHour, late)
+    scene.environmentIntensity += late * (0.285 - 0.17 * ramp(-elevation, 0.44, 1))
+    fog.color.lerp(nightAir, late * 0.63)
+    fog.density += 0.0017 * late
     const clearNight = snow || haar ? 0 : ramp(-elevation, 0.03, 0.32)
     fog.color.multiplyScalar(1 - 0.76 * clearNight * (1 - veil))
     hazeWeight.value = snow ? 1 : haar ? 0.62 : lerp(clearNight, 1, veil)
@@ -370,12 +380,15 @@ export function createLighting(
       direction.value.copy(storm.source)
       sunRadiance.copy(lightning).multiplyScalar(0.047 * flash)
     }
+    // Three multiplies the entire sky node by backgroundIntensity. Fog
+    // already contains the radiance wanted at the far end of the street.
     hazeLight.value.copy(fog.color).multiplyScalar(1 / scene.backgroundIntensity)
   }
   setHour(12)
   return {
     setHour,
     setShadowLimit,
+    skyTint,
     air: {
       sunRadiance,
       sunDirection: direction.value,
