@@ -32,6 +32,7 @@ export async function precipitation(camera: T.PerspectiveCamera) {
   roof.needsUpdate = true
   const time = uniform(0)
   const snow = uniform(0)
+  const flash = uniform(0)
   const active = uniform(0)
   const clearing = uniform(0)
   const sunlight = uniform(new T.Color(0))
@@ -119,6 +120,7 @@ export async function precipitation(camera: T.PerspectiveCamera) {
     time.value += dt * active.value
     water.update(time.value, weather === 'rain' ? 1 - clearing.value : 0)
     if (!active.value) return
+    flash.value = air.flash
     sunlight.value.copy(air.sunRadiance)
     sun.value.copy(air.sunDirection)
     snow.value = weather === 'snow' ? 1 : 0
@@ -139,7 +141,7 @@ export async function precipitation(camera: T.PerspectiveCamera) {
     const viewDepth = perspectiveDepthToViewZ(depth, clip.x, clip.y).negate()
     const amount = drops.r.mul(active).mul(smoothstep(0, 0.25, viewDepth.sub(drops.g)))
     const tint = vec3(0.62, 0.78, 1).add(halation.min(3).mul(0.34))
-    const light = tint.mul(mix(float(0.059), float(0.52), snow))
+    const light = tint.mul(mix(float(0.059), float(0.52), snow).add(flash.mul(0.15)))
     const amber = vec3(1, 0.46, 0.13).mul(drops.b).mul(mix(float(0.87), float(2.8), snow))
     return beauty.add(light.add(amber).add(sunlight.mul(drops.a).mul(0.88)).mul(amount))
   }

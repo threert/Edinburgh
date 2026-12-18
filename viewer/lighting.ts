@@ -1,4 +1,5 @@
 import { clearingFraction, type Weather } from './weather.ts'
+import { stormSky } from './storm.ts'
 import * as T from 'three/webgpu'
 import { equirectUV, hash, mix, positionWorldDirection, smoothstep, texture, uniform, vec3 } from 'three/tsl'
 
@@ -160,6 +161,7 @@ export function createLighting(
   const gradient = mix(horizon, zenith, smoothstep(0, 0.68, ray.y))
   const cloud = texture(clouds, equirectUV()).rgb
   const radiance = cloud.mul(gradient)
+  const storm = stormSky(cloud)
   const aureole = uniform(new T.Color(0))
   const skyline = uniform(new T.Color(0))
   const hazeLight = uniform(new T.Color())
@@ -192,6 +194,7 @@ export function createLighting(
     .add(skyline.mul(ray.y.abs().mul(-5.5).exp()))
   scene.backgroundNode = skyDome.mul(mistLine.mul(-0.74).add(1))
     .add(hazeLight.mul(mistLine))
+    .add(storm.radiance)
     .add(aureole.mul(alignment.pow(150).add(alignment.pow(1900).mul(2))))
     .add(aureole.mul(smoothstep(0.99994, 0.99998, alignment)).mul(55))
 
@@ -217,10 +220,21 @@ export function createLighting(
   let clearing = 0
   let currentMode: CityLights = 'auto'
   let exposure = 1.19
-  function setHour(value: number, mode: CityLights = 'auto', weather: Weather = 'cloud', opening = 0) {
+  let flash = 0
+  let westBank = false
+  const lightning = new T.Color(0x96a5fc)
+  function setHour(
+    value: number, mode: CityLights = 'auto', weather: Weather = 'cloud',
+    opening = 0, strength = 0, westward = false,
+  ) {
     const hour = wrapHour(value)
     const gap = weather === 'rain' ? clearingFraction(opening) : 0
-    const changed = forecast !== weather || clearing !== gap
+    const next = weather === 'rain' && gap === 0 ? clearingFraction(strength) : 0
+    const moved = (flash > 0) !== (next > 0) || (next > 0 && westward !== westBank)
+    const changed = forecast !== weather || clearing !== gap || flash !== next || moved
+    if (moved) key.shadow.needsUpdate = true
+    westBank = westward
+    flash = next
     if (current === hour && currentMode === mode && !changed) return
     // Keep the wet finish through the whole shower, including after the
     // last drops have fallen. No material or geometry changes on a scrub.
@@ -255,7 +269,7 @@ export function createLighting(
     // Switching the lamps at a fixed time leaves the sun, sky and exposure
     // alone, including the browser's cached sun shadow map.
     if (current === hour && !changed) return
-    if (current !== hour) key.shadow.needsUpdate = true
+    if (current !== hour && !flash) key.shadow.needsUpdate = true
     current = hour
 
     // The rising moon follows a different arc so the midnight shadows
@@ -347,6 +361,18 @@ export function createLighting(
     const clearNight = snow || haar ? 0 : ramp(-elevation, 0.03, 0.32)
     fog.color.multiplyScalar(1 - 0.76 * clearNight * (1 - veil))
     hazeWeight.value = snow ? 1 : haar ? 0.62 : lerp(clearNight, 1, veil)
+    storm.update(flash, scene.backgroundIntensity, westward)
+    if (flash > 0) {
+      // With a closed sky, reuse the obscured key and its shadow slot.
+      // The diffuse boost reaches the same HDR environment as the bounces.
+      key.position.copy(storm.source).multiplyScalar(145)
+      key.color.copy(lightning)
+      key.intensity += 0.49 * flash
+      scene.environmentIntensity += 0.072 * flash
+      fog.color.add(rainy.copy(lightning).multiplyScalar(0.045 * flash))
+      direction.value.copy(storm.source)
+      sunRadiance.copy(lightning).multiplyScalar(0.047 * flash)
+    }
     hazeLight.value.copy(fog.color).multiplyScalar(1 / scene.backgroundIntensity)
   }
   setHour(12)
@@ -356,6 +382,7 @@ export function createLighting(
     air: {
       sunRadiance,
       sunDirection: direction.value,
+      get flash() { return flash },
       get clearing() {
         return clearing
       },

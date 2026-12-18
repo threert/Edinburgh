@@ -27,6 +27,7 @@ The city is adapted from [Edinburgh Through the Lens](https://github.com/w1379/E
 Start in late afternoon outside St Giles’. Tap a scene along the bottom or press **G** to see rain at blue hour, morning mist, midnight snow, midday cloud and a clear moonlit sky from the same spot. Try **7** near the street lamps, then choose **Blue hour** to catch the reflections in the stone. **H** hides and restores the controls.
 
 - Choose **Blue hour**, press **9**, then **Z** to get close to the paving. Watch raindrops break up the lantern reflection on the right. Press **B** and watch it settle. On touch screens, expand the light controls and tap **Low**. Open this view directly with `?view=9&scene=rain&low=1`.
+- Press **Shift+K** for a held lightning strike at **19:15** by St Giles’. Press **K** to let it fade. At any other point tap **K** once for a storm in the current light, or hold the key or **Bolt** button to keep the strike visible. Rain never triggers lightning automatically.
 - Press **Shift+B** for the morning shower on the pavement at **06:32**. Watch the sun catch the rain over the umbrellas and spread across the wet slabs. Press **B** to reverse at any point. In clear or rainy weather, drag the Rain–Clear slider to hold the light between the two. The slabs stay wet until you change the weather or recall another scene.
 - To open the shower directly in the local preview, append `?view=9&scene=rain&time=06:32&clearing=play`. Try `?view=4&scene=rain&time=17:14&clearing=45` to hold a break in the clouds at sunset. Set `clearing` from 0 to 100, or use `play` for the seven-second transition.
 - Press **V** or use the weather buttons below the clock to keep the current hour, playback and city lights.
@@ -67,6 +68,16 @@ These captures use the Mac hardware renderer. The raster preview estimates refle
     <td width="50%"><a href="docs/forecast-4-moon.webp"><img src="docs/forecast-4-moon.webp" alt="Moonlight · View 4"></a><br><strong>Moonlight · View 4</strong></td>
   </tr>
 </table>
+
+### A storm on the Royal Mile
+
+| [Rain · 19:15](docs/forecast-9-1915.webp) | [Lightning · 19:15](docs/forecast-9-lightning.webp) |
+| --- | --- |
+| ![Rain in the evening by St Giles’](docs/forecast-9-1915.webp) | ![Cool light on the stonework, with warm streetlights still reflected on the paving](docs/forecast-9-lightning.webp) |
+
+Press **4** to face the other end of the street, then hold **K**. Turn around and watch the same light fall across the stone and rain. The procedural branches fade before the clouds. The sky shows the individual channels. A temporary change to the key and environment lights drives the shadows and indirect light.
+
+Open `?light=storm#light` on the local landing page to drag between the two native captures. Start a walk in the held light with `?view=9&scene=rain&time=19:15&lightning=hold`.
 
 ### Walk out of the arcade
 
@@ -189,6 +200,7 @@ The remaining patches include [native time controls](https://github.com/meshy-de
 | **G** · **V** · **H** | Recall a scene · change weather only · hide or show the controls |
 | **B** · **Shift+B** | Start or reverse the shower · jump to the morning shower at view 9 |
 | **N** · **T** | Switch between noon and midnight · next lighting preset |
+| **K** · **Shift+K** | Trigger lightning, hold to freeze · jump to a held strike outside St Giles’ |
 | **L** · **Shift+L** | Toggle city lights · restore automatic lighting |
 | **P** · **[ / ]** | Play or pause the cycle · step back or forward one hour |
 | **F6** | Toggle ray tracing in the native viewer |

@@ -23,11 +23,23 @@ function walkthrough(path: string, presets: readonly ScenePreset[], interval: nu
     hour: 0,
     weather: 'gold',
     before(frame) {
-      if (frame === start) tap('KeyB', true)
+      if (frame === start + 12) tap('KeyK', true)
+      else if (frame === start + 22) tap('Digit4')
+      else if (frame === start + 32) tap('KeyK')
+      else if (frame === start + 47) tap('KeyB')
+      else if (frame === start) tap('KeyB', true)
       else if (frame === start + 6) tap('KeyB')
       else if (frame < start && frame % interval === 0) tap('KeyG')
     },
-    after(frame, pose, hour, _renderer, cut, lights, weather, clearing) {
+    after(frame, pose, hour, _renderer, cut, lights, weather, clearing, flash) {
+      if (frame >= start + 12) {
+        const step = frame - start - 12
+        if (pose.x !== (step < 10 ? -38.19 : 30) || hour !== 19.25 || weather !== 'rain' ||
+            (step < 20 ? flash !== 1 : step >= 35 ? flash !== 0 : flash <= 0))
+          throw Error('Unexpected lightning state at frame ' + frame)
+        if (step === 9) __native.sys.shot(path + '/lightning.png')
+        return
+      }
       if (frame >= start) {
         // Only the jump to the morning camera should reset temporal history.
         const step = frame - start
@@ -50,7 +62,7 @@ const out = join(import.meta.dirname, '..', 'out')
 mkdirSync(out, { recursive: true })
 const directory = mkdtempSync(join(out, 'weather-'))
 const interval = 18
-const frames = scenes.length * interval + 12
+const frames = scenes.length * interval + 50
 capture({
   name: 'weather', directory, size: '1280x720', frames, renderScale: 1, sequence: true,
 }, walkthrough, directory, scenes, interval, clearingSeconds)
@@ -62,3 +74,7 @@ for (const scene of scenes) {
   assert(png.data.some((value, i) => i % 4 !== 3 && value > 100))
   console.log(scene.label, file)
 }
+const lightning = PNG.sync.read(readFileSync(join(directory, 'lightning.png')))
+assert.equal(lightning.width, 1280)
+assert.equal(lightning.height, 720)
+console.log('Lightning', join(directory, 'lightning.png'))

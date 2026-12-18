@@ -193,3 +193,84 @@ test('a local time link keeps the forecast and its original scene button', () =>
     assert.equal(startView('?scene=rain&time=' + bad).hour, 18.5)
   }
 })
+
+test('lightning needs a gesture, holds at its peak and returns to the same rain', () => {
+  const clock = createClock(19.25, 'rain')
+  clock.setCityLights('off')
+  for (let i = 0; i < 120; i++) clock.advance(1)
+  assert.equal(clock.flash, 0)
+  assert.ok(clock.key('KeyK'))
+  clock.advance(1)
+  assert(clock.flash > 0 && clock.flash < 1)
+  for (let i = 0; i < 120; i++) clock.advance(1 / 30)
+  assert.equal(clock.flash, 1)
+  const first = clock.strikeId
+  clock.release()
+  let last = 1
+  for (let i = 0; i < 120; i++) {
+    clock.advance(1 / 30)
+    if (i === 28) clock.lightning()
+    assert(clock.flash >= 0 && clock.flash <= last)
+    last = clock.flash
+  }
+  assert.equal(clock.flash, 0)
+  assert.equal(clock.hour, 19.25)
+  assert.equal(clock.cityLights, 'off')
+  assert.equal(clock.weather, 'rain')
+  assert.equal(first, clock.strikeId)
+  clock.toggleClearing()
+  clock.advance(2)
+  clock.lightning('still')
+  assert.notEqual(first, clock.strikeId)
+  assert.equal(clock.clearing, 0)
+  assert.equal(clock.clearingDirection, 0)
+  assert.equal(clock.frozen, true)
+  assert.equal(clock.flash, 1)
+  clock.key('KeyK')
+  assert.equal(clock.frozen, false)
+  clock.setClearing(0.1)
+  assert.equal(clock.flash, 0)
+  clock.lightning('still')
+  clock.key('KeyV')
+  assert.equal(clock.flash, 0)
+})
+
+test('lightning strength leaves shadow projection fixed and restores sky, key and wet haze', () => {
+  const scene = new T.Scene()
+  const lights = createLighting(scene, new T.Group(), new T.Texture(), new T.Texture(), [])
+  const key = scene.children.find(child => child instanceof T.DirectionalLight) as T.DirectionalLight
+  const hour = 19.25
+  lights.setHour(hour, 'auto', 'rain')
+  const wet = () => [
+    key.intensity, ...key.position.toArray(), ...key.color.toArray(), scene.environmentIntensity,
+    scene.backgroundIntensity, ...scene.fog!.color.toArray(), lights.air.lampRadiance, lights.exposure,
+  ]
+  const unlit = wet()
+  const shadow = key.shadow
+  shadow.needsUpdate = false
+  lights.setHour(hour, 'auto', 'rain', 0, 1)
+  assert(shadow.needsUpdate)
+  assert(key.position.x > 0 && key.intensity > unlit[0]!)
+  const source = key.position.clone()
+  const sky = scene.environmentIntensity
+  shadow.needsUpdate = false
+  lights.setHour(hour, 'auto', 'rain', 0, 0.4)
+  assert(source.equals(key.position))
+  assert.equal(shadow.needsUpdate, false)
+  assert(scene.environmentIntensity < sky)
+  lights.setHour(hour, 'auto', 'rain')
+  assert(shadow.needsUpdate)
+  assert.deepEqual(wet(), unlit)
+  lights.setHour(hour, 'auto', 'rain', 0, 1, true)
+  assert(key.position.x < 0)
+  lights.setHour(hour, 'auto', 'snow', 0, 1)
+  assert.equal(lights.air.flash, 0)
+  lights.setHour(hour, 'auto', 'rain')
+  assert.deepEqual(wet(), unlit)
+})
+
+test('only an explicit rainy view can start with lightning held still', () => {
+  assert.ok(startView('?scene=rain&lightning=hold&view=9').frozen)
+  for (const link of ['?scene=rain', '?scene=rain&lightning=play', '?scene=snow&lightning=hold',
+    '?scene=rain&clearing=play&lightning=hold']) assert.equal(startView(link).frozen, false)
+})

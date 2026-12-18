@@ -50,6 +50,7 @@
 #daylight #low-view:disabled { opacity: 0.45; cursor: default }
 #daylight .shower { margin: 6px 0 0 4px; color: #d4ccbf }
 #daylight .shower button { min-width: 62px; color: #ffdfac; background: #fcd09419 }
+#daylight #lightning { min-width: 43px; color: #d5e3ff; background: #97b6ff26; touch-action: none }
 #daylight .shower[hidden], #daylight.compact .shower { display: none }
 #daylight .lamps { margin-top: 7px; padding-top: 6px; border-top: 1px solid #ffffff20; gap: 3px }
 #daylight .lamps span { padding: 0 8px 0 4px; color: #d4ccbf }

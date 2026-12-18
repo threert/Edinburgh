@@ -11,17 +11,37 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
   let cityLights: CityLights = 'auto'
   let clearing = 0
   let direction = 0
+  let strikeId = 0
+  let strike: { time: number, mode: 'play' | 'hold' | 'still' } | undefined
+  const crest = 0.32
+  const duration = 2.4
+  function lightning(mode: 'play' | 'hold' | 'still' = 'play') {
+    // A deliberate, single pulse. Ignore repeats until it has faded.
+    if (strike) {
+      if (strike.mode === 'still') strike.mode = 'play'
+      return
+    }
+    setWeather('rain')
+    strikeId++
+    strike = { time: mode === 'still' ? crest : 0, mode }
+  }
+  function release() {
+    if (strike?.mode === 'hold') strike.mode = 'play'
+  }
   function setWeather(next: Weather) {
+    strike = undefined
     weather = next
     clearing = direction = 0
   }
   // A shower is independent of day playback and lamp overrides.
   function setClearing(fraction: number) {
+    strike = undefined
     weather = 'rain'
     clearing = clearingFraction(fraction)
     direction = 0
   }
   function toggleClearing() {
+    strike = undefined
     if (weather !== 'rain') setClearing(weather === 'gold' ? 1 : 0)
     direction = direction ? -direction : clearing >= 0.5 ? -1 : 1
   }
@@ -48,6 +68,9 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
         break
       case 'KeyV':
         setWeather(nextWeather(weather))
+        break
+      case 'KeyK':
+        lightning('hold')
         break
       case 'KeyB':
         toggleClearing()
@@ -79,6 +102,24 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
     get hour() {
       return hour
     },
+    lightning,
+    release,
+    get strikeId() {
+      return strikeId
+    },
+    get flash() {
+      if (!strike) return 0
+      const t = strike.time
+      if (t <= crest) {
+        const x = t / crest
+        return x * x * (3 - 2 * x)
+      }
+      const fade = Math.max(0, (t - 0.46) / (duration - 0.46))
+      return (1 - fade) ** 3 * (1 + 3 * fade)
+    },
+    get frozen() {
+      return strike?.mode === 'still'
+    },
     setWeather,
     recall,
     get weather() {
@@ -100,6 +141,12 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
     },
     setCityLights,
     advance(dt: number) {
+      if (strike && dt > 0) {
+        // Do not skip the peak on a slow frame or after a tab resumes.
+        strike.time += Math.min(dt, 0.1)
+        if (strike.mode !== 'play') strike.time = Math.min(strike.time, crest)
+        if (strike.time >= duration) strike = undefined
+      }
       if (playing) hour = wrapHour(hour + dt / 5)
       if (direction && dt > 0) {
         clearing = clearingFraction(clearing + direction * dt / clearingSeconds)
@@ -162,10 +209,13 @@ function touchControls(panel: HTMLElement, views: Views, zh: boolean) {
   }
 }
 
-export function installClock(initial?: number, weather?: Weather, zh = false, views?: Views, gap: number | 'play' = 0) {
+export function installClock(
+  initial?: number, weather?: Weather, zh = false, views?: Views, gap: number | 'play' = 0, frozen = false,
+) {
   const clock = createClock(initial, weather)
   if (gap === 'play') clock.toggleClearing()
   else if (gap) clock.setClearing(gap)
+  else if (frozen) clock.lightning('still')
   const label = (en: string, cn: string) => zh ? cn : en
   const panel = document.createElement('section')
   panel.id = 'daylight'
@@ -184,6 +234,7 @@ export function installClock(initial?: number, weather?: Weather, zh = false, vi
       <input id="clearing" aria-label="${label('Rain to clear sky', '从落雨到放晴')}" min="0" max="100" type="range">
       <span>${label('Clear', '晴')}</span>
       <button type="button" title="${label('Play or reverse the shower (B)', '播放或反向切换晴雨 (B)')}"></button>
+      <button type="button" id="lightning" title="${label('One lightning strike in rain. Hold to freeze (K)', '雷雨中亮起一道闪电，按住定格 (K)')}"></button>
     </div>
     <div class="lamps" role="group" aria-label="${label('City lights', '街灯')}"><span>${label('City lights', '街灯')}</span></div>`
   const output = panel.querySelector('output')!
@@ -196,6 +247,22 @@ export function installClock(initial?: number, weather?: Weather, zh = false, vi
   const shower = panel.querySelector<HTMLElement>('.shower')!
   const clearing = shower.querySelector('input')!
   const turn = shower.querySelector('button')!
+  const lightning = shower.querySelector<HTMLButtonElement>('#lightning')!
+  lightning.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || event.isPrimary === false) return
+    lightning.setPointerCapture?.(event.pointerId)
+    clock.lightning('hold')
+  })
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    lightning.addEventListener(event, clock.release)
+  }
+  lightning.addEventListener('click', (event) => {
+    if (!event.detail) clock.lightning()
+  })
+  window.addEventListener('blur', clock.release)
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'KeyK') clock.release()
+  })
   turn.addEventListener('click', clock.toggleClearing)
   clearing.addEventListener('input', () => clock.setClearing(clearing.valueAsNumber / 100))
   const strip = document.createElement('aside')
@@ -298,6 +365,16 @@ export function installClock(initial?: number, weather?: Weather, zh = false, vi
       document.body.classList.toggle('cinema')
       event.preventDefault()
     }
+    if (event.code === 'KeyK' && event.shiftKey) {
+      if (views?.low) views.toggleLow()
+      views?.select(8)
+      clock.seek(19.25)
+      clock.setCityLights('auto')
+      clock.setWeather('rain')
+      clock.lightning('still')
+      event.preventDefault()
+      return
+    }
     if (event.code === 'KeyB' && event.shiftKey) {
       views?.select(8)
       clock.seek(6 + 32 / 60)
@@ -319,6 +396,8 @@ export function installClock(initial?: number, weather?: Weather, zh = false, vi
       if (low.getAttribute('aria-pressed') !== String(views.low)) low.setAttribute('aria-pressed', String(views.low))
     }
     const hour = clock.advance(dt)
+    const bolt = clock.frozen ? label('Release', '松开') : label('Bolt', '雷光')
+    if (lightning.textContent !== bolt) lightning.textContent = bolt
     const minute = Math.floor(hour * 60 + 1e-8) % 1440
     const changed = clock.weather !== lastWeather
     const percent = clock.weather === 'gold' ? 100 : Math.round(clock.clearing * 100)

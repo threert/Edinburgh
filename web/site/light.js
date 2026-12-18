@@ -9,6 +9,7 @@ const pairs = [
   [9, 69, ['rain', '18:30', 'Evening rain'], ['mist', '06:30', 'Morning mist']],
   [4, 17.5, ['moon', '23:20', 'Moonlight', '4-2320'], ['gold', '17:15', 'Last light']],
   [1, 50, ['cloud', '12:00', 'High noon'], ['snow', '00:00', 'First snow']],
+  [9, 75, ['rain', '19:15', 'Steady rain', '9-1915'], ['rain', '19:15', 'Lightning', '9-lightning', { lightning: 'hold' }]],
 ]
 
 function reveal() {
@@ -53,12 +54,12 @@ async function choose(index) {
       return
     }
     if (ticket !== request) return
-    for (const [side, [scene, time, title]] of [left, right].entries()) {
+    for (const [side, [scene, time, title, , options]] of [left, right].entries()) {
       const name = side ? 'after' : 'before'
       photos[side].className = name
       street.querySelector('.' + name).replaceWith(photos[side])
       const link = links[side]
-      link.href = '/play/?' + new URLSearchParams({ view, scene, time })
+      link.href = '/play/?' + new URLSearchParams({ view, scene, time, ...options })
       link.querySelector('time').textContent = time
       link.querySelector('span').textContent = title
     }
@@ -108,3 +109,4 @@ window.addEventListener('resize', () => {
 reveal()
 range.hidden = false
 street.querySelector('.rail').hidden = false
+if (new URLSearchParams(location.search).get('light') === 'storm') choose(3)

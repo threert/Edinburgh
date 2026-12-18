@@ -49,6 +49,7 @@ export function startView(search = '') {
     hour: time ? Number(time[1]) + Number(time[2]) / 60 : scene.hour,
     clearing: gap === 'play' ? 'play' as const : clearingFraction(Number(gap) / 100),
     low: params?.get('low') === '1',
+    frozen: scene.weather === 'rain' && params?.get('lightning') === 'hold' && !gap,
     viewpoint: /^[1-9]$/.test(index) ? Number(index) - 1 : 0,
     language: params?.get('lang') ?? undefined,
   }
