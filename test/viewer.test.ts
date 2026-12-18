@@ -108,3 +108,44 @@ test('the walk rig supports free travel, optional collisions and flight without 
   press('KeyR')
   assert.deepEqual(pose(), home)
 })
+
+test('on a touchscreen the left thumb walks, the right thumb looks and a double tap changes the view', async (t) => {
+  function stub(key: 'window' | 'document' | 'fetch' | 'innerWidth', value: unknown) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, key)
+    Object.defineProperty(globalThis, key, { value, configurable: true })
+    t.after(() => {
+      if (previous) Object.defineProperty(globalThis, key, previous)
+      else Reflect.deleteProperty(globalThis, key)
+    })
+  }
+  stub('window', new EventTarget())
+  stub('document', new EventTarget())
+  stub('innerWidth', 960)
+  stub('fetch', async (url: string) => new Response(readFileSync(join(scene, url.slice('/scene/'.length)))))
+  const { pose, advanceWalker } = await installNavigation(new PerspectiveCamera(), new EventTarget())
+  function finger(type: string, pointerId: number, clientX: number, clientY: number) {
+    window.dispatchEvent(Object.assign(new Event(type), { pointerType: 'touch', pointerId, clientX, clientY, button: 0 }))
+  }
+  // The stick: pushed to its rim, it runs (as Shift does).
+  const start = pose()
+  finger('pointerdown', 1, 120, 420)
+  finger('pointermove', 1, 120, 340)
+  for (let i = 0; i < 15; i++) advanceWalker(1 / 30)
+  finger('pointerup', 1, 120, 340)
+  assert(Math.abs(Math.hypot(pose().x - start.x, pose().y - start.y) - 3.1) < 1e-5)
+  const stopped = pose()
+  advanceWalker(1 / 30)
+  assert.equal(pose().x, stopped.x)
+  // The other thumb looks.
+  finger('pointerdown', 2, 700, 300)
+  finger('pointermove', 2, 760, 300)
+  finger('pointerup', 2, 760, 300)
+  assert(Math.abs(pose().yaw - (stopped.yaw - 60 * 1.4 * 0.0023)) < 1e-9)
+  // A double tap there: the next viewpoint.
+  for (let i = 0; i < 2; i++) {
+    finger('pointerdown', 3 + i, 700, 300)
+    finger('pointerup', 3 + i, 700, 300)
+  }
+  assert.deepEqual([pose().x, pose().y], [-28, 318])
+  assert(!pose().locked)
+})
