@@ -70,8 +70,8 @@ test('the walk rig supports free travel, optional collisions and flight without 
     assert.match(url, /^\/scene\/(ground|paving-height)\.(bin|json)$/)
     return new Response(readFileSync(join(scene, url.slice('/scene/'.length))))
   })
-  const camera = new PerspectiveCamera()
-  const { pose, advanceWalker } = await installNavigation(camera, new EventTarget())
+  const camera = new PerspectiveCamera(66, 16 / 9)
+  const { pose, advanceWalker, views } = await installNavigation(camera, new EventTarget())
   function key(code: string, down = true) {
     window.dispatchEvent(Object.assign(new Event(down ? 'keydown' : 'keyup'), { code }))
   }
@@ -83,11 +83,12 @@ test('the walk rig supports free travel, optional collisions and flight without 
   const unique = new Set<string>()
   for (let i = 1; i <= 9; i++) {
     press('Digit' + i)
+    assert.equal(views.index, i - 1)
     unique.add(pose().x + ',' + pose().y)
     assert(pose().eye > 80 && pose().eye < 95)
   }
   assert.equal(unique.size, 9)
-  for (const view of [4, 7]) {
+  for (const view of [4, 7, 9]) {
     press('Digit' + view)
     const wide = pose()
     camera.aspect = 390 / 844
@@ -99,10 +100,10 @@ test('the walk rig supports free travel, optional collisions and flight without 
     advanceWalker(1 / 30)
     key('ArrowLeft', false)
     const manual = pose()
-    camera.aspect = 1
+    camera.aspect = 16 / 9
     window.dispatchEvent(new Event('resize'))
     assert.deepEqual(pose(), manual)
-    press('Digit' + view)
+    views.select(view - 1)
     assert.deepEqual(pose(), wide)
   }
   function walk() {

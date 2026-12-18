@@ -1,5 +1,6 @@
 import { automaticLight, cityLightModes, periods, wrapHour, type CityLights } from './lighting.ts'
 import { forecasts, nextScene, nextWeather, scenes, type Weather, type ScenePreset } from './weather.ts'
+import type { installNavigation } from './navigation.ts'
 
 // One complete circuit in two minutes at normal speed. The clock only runs
 // when requested, so standing still leaves the renderer free to converge.
@@ -89,7 +90,51 @@ export function clockText(minutes: number) {
   return two(Math.floor(minutes / 60)) + ':' + two(minutes % 60)
 }
 
-export function installClock(initial?: number, weather?: Weather, zh = false) {
+type Views = Awaited<ReturnType<typeof installNavigation>>['views']
+
+// The touch layout keeps the scene strip and slider in reach. Give the
+// browser a real select so the phone can present its own accessible picker.
+function touchControls(panel: HTMLElement, views: Views, zh: boolean) {
+  const names = zh
+    ? ['教堂广场', '树下石阶', '南侧立面', '长街尽头', '门前灯火', '石窗转角', '拱廊街灯', '檐下望雨', '石街倒影']
+    : ['Cathedral square', 'Stone steps', 'South wall', 'The Royal Mile', 'West door', 'Stone window',
+      'Arcade lights', 'Under the arch', 'Wet pavement']
+  const row = panel.querySelector('div')!
+  const spot = document.createElement('label')
+  spot.className = 'viewpoint'
+  const number = document.createElement('span')
+  number.setAttribute('aria-hidden', 'true')
+  const menu = document.createElement('select')
+  menu.setAttribute('aria-label', zh ? '选择机位' : 'Choose a view')
+  for (const [i, name] of names.entries()) {
+    const option = document.createElement('option')
+    option.textContent = (i + 1) + ' · ' + name
+    menu.appendChild(option)
+  }
+  menu.addEventListener('change', () => views.select(menu.selectedIndex))
+  menu.addEventListener('keydown', event => event.stopPropagation())
+  spot.append(number, menu)
+  row.prepend(spot)
+  for (const show of [false, true]) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.id = show ? 'show-controls' : 'hide-controls'
+    button.setAttribute('aria-label', zh ? (show ? '显示界面' : '隐藏界面') : (show ? 'Show controls' : 'Hide controls'))
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'
+    button.addEventListener('pointerdown', event => event.stopPropagation())
+    button.addEventListener('click', () => document.body.classList.toggle('cinema', !show))
+    ;(show ? document.body : row).appendChild(button)
+  }
+  let last = -1
+  return () => {
+    if (last === views.index) return
+    last = views.index
+    number.textContent = String(last + 1).padStart(2, '0')
+    menu.selectedIndex = last
+  }
+}
+
+export function installClock(initial?: number, weather?: Weather, zh = false, views?: Views) {
   const clock = createClock(initial, weather)
   const label = (en: string, cn: string) => zh ? cn : en
   const panel = document.createElement('section')
@@ -99,12 +144,12 @@ export function installClock(initial?: number, weather?: Weather, zh = false) {
     <div>
       <output for="hour" aria-live="off"></output>
       <input id="hour" aria-label="${label('Time of day', '时间')}" type="range" min="0" max="1439" step="1">
-      <button type="button" title="Play or pause the day (P)"></button>
-      <button type="button" class="fold" aria-expanded="true" aria-label="Lighting controls" title="Show or hide lighting controls"></button>
+      <button type="button" title="${label('Play or pause the day (P)', '播放或暂停一天 (P)')}"></button>
+      <button type="button" class="fold" aria-expanded="true" aria-label="${label('Lighting controls', '光照设置')}" title="${label('Show or hide lighting controls', '展开或收起光照设置')}"></button>
     </div>
-    <nav aria-label="Lighting presets"></nav>
-    <div class="weather" role="group" aria-label="Weather"></div>
-    <div class="lamps" role="group" aria-label="City lights"><span>${label('City lights', '街灯')}</span></div>`
+    <nav aria-label="${label('Lighting presets', '时刻')}"></nav>
+    <div class="weather" role="group" aria-label="${label('Weather', '天气')}"></div>
+    <div class="lamps" role="group" aria-label="${label('City lights', '街灯')}"><span>${label('City lights', '街灯')}</span></div>`
   const output = panel.querySelector('output')!
   const slider = panel.querySelector('input')!
   const play = panel.querySelector('button')!
@@ -125,12 +170,16 @@ export function installClock(initial?: number, weather?: Weather, zh = false) {
     forecast.appendChild(condition)
     return { weather: scene.weather, condition }
   })
+  const shortNames = { gold: 'Dusk', rain: 'Rain', mist: 'Mist', snow: 'Snow', cloud: 'Noon', moon: 'Moon' }
   const looks = scenes.map((scene) => {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = scene.id
     const time = clockText(scene.hour * 60)
-    button.innerHTML = `<i></i><span>${label(scene.label, scene.zh)}</span><small>${time}</small>`
+    const name = label(scene.label, scene.zh)
+    const title = zh ? name : `<span class="full">${name}</span><span class="short">${shortNames[scene.id]}</span>`
+    button.innerHTML = `<i></i><span>${title}</span><small>${time}</small>`
+    button.setAttribute('aria-label', name + ' ' + time)
     button.title = label('Recall scene (G)', '切换场景 (G)')
     button.addEventListener('click', () => clock.recall(scene))
     strip.appendChild(button)
@@ -140,7 +189,7 @@ export function installClock(initial?: number, weather?: Weather, zh = false) {
     const button = document.createElement('button')
     button.type = 'button'
     button.textContent = mode === 'auto' ? label('Auto', '自动') : mode === 'on' ? label('On', '开') : label('Off', '关')
-    button.title = mode === 'auto' ? 'Follow the clock (Shift+L)' : 'Switch city lights (L)'
+    button.title = mode === 'auto' ? label('Follow the clock (Shift+L)', '跟随时间 (Shift+L)') : label('Switch city lights (L)', '开关街灯 (L)')
     button.addEventListener('click', () => clock.setCityLights(mode))
     lamps.appendChild(button)
     return { button, mode }
@@ -162,11 +211,15 @@ export function installClock(initial?: number, weather?: Weather, zh = false) {
   })
   // Keep the time and play button accessible while freeing space for the
   // two touch gestures. Folding leaves the clock and lamp overrides alone.
-  fold.addEventListener('click', () => {
-    const compact = panel.classList.toggle('compact')
+  const touch = views && globalThis.matchMedia?.('(pointer: coarse)').matches
+    ? touchControls(panel, views, zh) : undefined
+  function setCompact(compact: boolean) {
+    panel.classList.toggle('compact', compact)
     fold.setAttribute('aria-expanded', String(!compact))
-    strip.hidden = compact
-  })
+    strip.hidden = compact && !touch
+  }
+  if (touch) setCompact(true)
+  fold.addEventListener('click', () => setCompact(fold.getAttribute('aria-expanded') === 'true'))
   play.addEventListener('click', clock.toggle)
   document.body.appendChild(panel)
   document.body.appendChild(strip)
@@ -184,6 +237,7 @@ export function installClock(initial?: number, weather?: Weather, zh = false) {
   let running: boolean | undefined
   let mode: CityLights | undefined
   function advance(dt: number) {
+    touch?.()
     const hour = clock.advance(dt)
     const minute = Math.floor(hour * 60 + 1e-8) % 1440
     const changed = clock.weather !== lastWeather

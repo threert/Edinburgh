@@ -55,15 +55,20 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
   let atView = true
   const keys = new Set<string>()
   const clamp = MathUtils.clamp
-  // A portrait crop would put the sun and moon behind the left edge of
-  // view 4 and lose the nearest pool of light in the arcade. Reframe only
-  // while standing at an untouched preset, including a phone rotation.
+  // Keep the sun, moon and pool of light in the arcade in portrait too.
+  // These are yaw and pitch per camera, indexed like the spawn list.
+  const portrait: Partial<Record<number, readonly [number, number]>> = {
+    3: [2.99, 0.11],
+    6: [-1.33, 0.05],
+    8: [0.135, 0.095],
+  }
   function frameView() {
     if (!atView) return
     const spawn = spawns[viewpoint]!
+    const framing = portrait[viewpoint]
     const narrow = 1 - MathUtils.smoothstep(camera.aspect, 0.55, 1.08)
-    yaw = spawn[2] + narrow * (viewpoint === 3 ? 0.31 : viewpoint === 6 ? -0.34 : 0)
-    pitch = spawn[3] - narrow * (viewpoint === 3 || viewpoint === 6 ? 0.07 : 0)
+    yaw = MathUtils.lerp(spawn[2], framing?.[0] ?? spawn[2], narrow)
+    pitch = MathUtils.lerp(spawn[3], framing?.[1] ?? spawn[3], narrow)
     locate()
   }
   window.addEventListener('resize', frameView)
@@ -240,6 +245,12 @@ export async function installNavigation(camera: PerspectiveCamera, canvas: LookS
   reset(initialView)
   return {
     advanceWalker,
+    views: {
+      select: reset,
+      get index() {
+        return viewpoint
+      },
+    },
     pose(): Pose {
       return { x, y, eye, yaw, pitch, flying, collision, locked: !!document.pointerLockElement }
     },

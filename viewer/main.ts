@@ -139,7 +139,7 @@ size()
 window.addEventListener('resize', size)
 
 const entry = startView(test ? '' : globalThis.location?.search)
-const { advanceWalker, pose } = await installNavigation(camera, renderer.domElement, entry.viewpoint)
+const { advanceWalker, pose, views } = await installNavigation(camera, renderer.domElement, entry.viewpoint)
 // On a touchscreen the line of keys becomes the touch controls (navigation.ts).
 if (globalThis.matchMedia?.('(pointer: coarse)').matches) {
   const line = 'Left thumb: walk (push far to run) · Right thumb: look · Double-tap: next view'
@@ -160,7 +160,7 @@ if (zh) {
     if (element) element.textContent = tips
   }
 }
-const advanceClock = installClock(test?.hour ?? first?.hour, test?.weather ?? first?.scene.weather, zh)
+const advanceClock = installClock(test?.hour ?? first?.hour, test?.weather ?? first?.scene.weather, zh, views)
 document.title = 'EdinburghRT  |  G scene   V weather   N day/night   L lights   P play   H hide   1–9 view   WASD walk'
 let last = 0,
   tick = 0
