@@ -97,7 +97,7 @@ git -C ../ThreeRT checkout --detach 9988913c2ea6a4e217451774ba0a82fb8699d59b
 git -C ../ThreeRT merge --no-edit 2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a
 git -C ../ThreeRT merge --no-edit 9d89e20afc1ffe50980a11de59c084c785667665
 git -C ../ThreeRT merge --no-edit 0b97e24966e1526314c6ffd20c740d30ad0e20cc
-git -C ../ThreeRT merge --no-edit d3e2a1227d7c92059048ac6707dd62fb50534503
+git -C ../ThreeRT merge --no-edit 7fffc885bc68e43027f579fdd7205c9effe871d6
 git -C ../ThreeRT merge --no-edit 3fafd074c893b7ba1956e24ebf89f29b27b68d21
 npm --prefix ../ThreeRT ci
 npm run build
@@ -121,7 +121,7 @@ npm start
 
 全分辨率下，镜头停稳后，时域抗锯齿会保留更多石铺路面的高光和窗框细节。切换昼夜时，首帧只使用新光照。[ThreeRT #440](https://github.com/meshy-dev/ThreeRT/pull/440) 修复了教堂门钉等细节上的漏光。见[与离线路径追踪的逐机位对比](docs/temporal-lighting.md)。
 
-上面的合并命令引入[原生时间控件修复](https://github.com/meshy-dev/ThreeRT/pull/427)、[首帧网格加速](https://github.com/meshy-dev/ThreeRT/pull/428)和[射线起点精度修复](https://github.com/meshy-dev/ThreeRT/pull/432)。[反射扩展](https://github.com/meshy-dev/ThreeRT/pull/436)只在追踪两段或更多反射时生效。[Metal 修复](https://github.com/meshy-dev/ThreeRT/pull/437)让动画过程中用到的光追数据保持驻留。三灯版的实测结果见[对照说明](docs/lighting.md#tested-sdk)。
+上面的合并命令引入[原生时间控件修复](https://github.com/meshy-dev/ThreeRT/pull/427)、[首帧网格加速](https://github.com/meshy-dev/ThreeRT/pull/428)和[射线起点精度修复](https://github.com/meshy-dev/ThreeRT/pull/432)。[ThreeRT #436](https://github.com/meshy-dev/ThreeRT/pull/436) 让漫反射路径的第二段能采集金属反射的天光。使用 `npm start -- --bounces 2` 还可以追踪倒影里的间接光。[Metal 修复](https://github.com/meshy-dev/ThreeRT/pull/437)让动画过程中用到的光追数据保持驻留。三灯版的实测结果见[对照说明](docs/lighting.md#tested-sdk)。
 
 [查看 9 组与全路径追踪的同机位对比和复现步骤](docs/lighting.md)。对照时共用 HDR 天空和 AgX，关闭雾效和后期调色，保留街灯、窗光和场景材质。
 

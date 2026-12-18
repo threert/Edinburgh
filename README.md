@@ -97,7 +97,7 @@ git -C ../ThreeRT checkout --detach 9988913c2ea6a4e217451774ba0a82fb8699d59b
 git -C ../ThreeRT merge --no-edit 2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a
 git -C ../ThreeRT merge --no-edit 9d89e20afc1ffe50980a11de59c084c785667665
 git -C ../ThreeRT merge --no-edit 0b97e24966e1526314c6ffd20c740d30ad0e20cc
-git -C ../ThreeRT merge --no-edit d3e2a1227d7c92059048ac6707dd62fb50534503
+git -C ../ThreeRT merge --no-edit 7fffc885bc68e43027f579fdd7205c9effe871d6
 git -C ../ThreeRT merge --no-edit 3fafd074c893b7ba1956e24ebf89f29b27b68d21
 npm --prefix ../ThreeRT ci
 npm run build
@@ -121,7 +121,7 @@ The native viewer uses [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/
 
 At full resolution, the temporal filter preserves more paving highlights and window detail as the camera settles. Day and night switches start with a fresh image. [ThreeRT #440](https://github.com/meshy-dev/ThreeRT/pull/440) keeps small details such as the studs on the cathedral door in shadow. See the [per-view path tracing comparison](docs/temporal-lighting.md).
 
-The remaining patches include [native time controls](https://github.com/meshy-dev/ThreeRT/pull/427), [faster first-frame mesh preparation](https://github.com/meshy-dev/ThreeRT/pull/428) and [more precise ray origins](https://github.com/meshy-dev/ThreeRT/pull/432). The [reflection extension](https://github.com/meshy-dev/ThreeRT/pull/436) runs only at two or more reflection segments. The [Metal fix](https://github.com/meshy-dev/ThreeRT/pull/437) keeps ray tracing data resident during animation. The [comparison guide](docs/lighting.md#tested-sdk) lists the three-light baseline.
+The remaining patches include [native time controls](https://github.com/meshy-dev/ThreeRT/pull/427), [faster first-frame mesh preparation](https://github.com/meshy-dev/ThreeRT/pull/428) and [more precise ray origins](https://github.com/meshy-dev/ThreeRT/pull/432). [ThreeRT #436](https://github.com/meshy-dev/ThreeRT/pull/436) lets the second segment pick up sky light reflected by metal. Use `npm start -- --bounces 2` to also trace indirect light inside reflections. The [Metal fix](https://github.com/meshy-dev/ThreeRT/pull/437) keeps ray tracing data resident during animation. The [comparison guide](docs/lighting.md#tested-sdk) lists the three-light baseline.
 
 [Compare nine views with full path tracing and reproduce the results](docs/lighting.md). The comparisons use a common HDR sky and AgX with fog and post grading disabled. Streetlights, emissive windows and scene materials stay in place.
 
