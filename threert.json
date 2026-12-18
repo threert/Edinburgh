@@ -15,7 +15,7 @@
   "web": "https://edinburgh.threert.app/play/",
   "package": "https://edinburgh.threert.app/threert/",
   "input": {
-    "gamepad": { "needs": ["input.buttons", "input.pointer", "input.text"] },
-    "touch": { "needs": ["input.touch"], "controls": "page" }
+    "touch": { "needs": ["input.touch"], "controls": "page" },
+    "keyboard": { "needs": ["input.text", "input.pointer"] }
   }
 }
