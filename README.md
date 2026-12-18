@@ -88,6 +88,7 @@ Look for `hardware ray queries: true` on startup. The native preset uses 0.75 re
 | **R** · **Home** | Return to the start |
 | **F6** | Toggle ray tracing in the native viewer |
 | **Esc** | Release a locked pointer or close the native window |
+| **Touch**: left third · elsewhere | Walk where the thumb pushes (to the rim: faster) · drag to look; double-tap for the next viewpoint |
 
 Free movement is on by default. Your feet follow the paving, but railings and walls do not block your path. The scene covers the cathedral exterior and a stretch of the Royal Mile. People are static. You may see gaps inside buildings or beyond the modeled streets. Press **R** to return.
 
