@@ -211,7 +211,8 @@ function show() {
     get('current').textContent += row.change === undefined ? '   ·   First frame' : '   ·   Change MAE ' + row.change.toFixed(2)
     get('mean').textContent += '   ·   Change MAE ' + data.change.toFixed(2)
   }
-  const sequence = data.first ? 'Lights ' + row.lights + ', frame ' + frame : data.tour ? 'Moving camera and clock' : data.playback ? 'Continuous 24-hour playback' : data.hybridFrames + ' hybrid frames'
+  const switched = row.lights ? 'Lights ' + row.lights : row.hour === 0 ? 'Noon to midnight' : 'Midnight to noon'
+  const sequence = data.first ? switched + ', frame ' + frame : data.tour ? 'Moving camera and clock' : data.playback ? 'Continuous 24-hour playback' : data.hybridFrames + ' hybrid frames'
   const reference = data.offline
     ? 'Offline path tracing, ' + data.spp + ' spp, denoiser off'
     : 'Live path tracing, ' + data.pathFrames + ' frames at ' + data.spp + ' spp, denoiser on'

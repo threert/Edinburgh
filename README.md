@@ -164,8 +164,9 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run test:cycle` | Replay a full day and check the clock, lighting history and geometry. Add `-- --capture` to save 720 frames at 1280×720 |
 | `npm run compare:lighting` | Save matched native frames, error metrics and an offline comparison slider in `out/lighting.html`. Build the [path renderer](docs/lighting.md) first |
 | `npm run compare:lighting -- --offline` | Retrace each scene from scratch at 2,048 samples per pixel and eight bounces, with no denoising. Open `out/offline/lighting.html` |
-| `npm run compare:lighting -- --hd` | Compare at 1280×720. Combine with `--offline`, `--cycle`, `--lights` or `--tour`, e.g. `--offline --hd rain 0` writes `out/offline/hd/lighting.html` |
+| `npm run compare:lighting -- --hd` | Compare at 1280×720. Combine with `--offline`, `--cycle`, `--day-night`, `--lights` or `--tour`, e.g. `--offline --hd rain 0` writes `out/offline/hd/lighting.html` |
 | `npm run compare:lighting -- --cycle` | Compare 12 instants without pausing the clock. Open `out/playback/lighting.html` |
+| `npm run compare:lighting -- --day-night` | Switch from noon to midnight and back with **N** at four viewpoints. Compare frames 1 and 13 to path tracing in `out/day-night/lighting.html`. |
 | `npm run compare:lighting -- --lights` | Switch city lights at four fixed cameras. Compare the first and thirteenth frames with the path tracer in `out/lights/lighting.html` |
 | `npm run compare:lighting -- --tour` | Compare 15 frames while the camera and clock move together. Open `out/tour/lighting.html` |
 | `npm run compare:lighting -- --tour --adjacent` | Compare the RGB changes between consecutive frames in five camera moves. Replace `--tour` with `--cycle` to hold the camera still. See [frame-to-frame changes](docs/lighting.md#frame-to-frame-changes) |

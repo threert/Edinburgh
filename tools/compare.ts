@@ -16,14 +16,14 @@ import {
   type LightingRow,
   type ManualLights,
 } from './lighting-report.ts'
-import { captureLights } from './city-lights.ts'
+import { captureSwitches } from './city-lights.ts'
 import { frame, views, type View } from './views.ts'
 import { captureDay, cycleFrames, dayObservations, dayTick } from './cycle.ts'
 import { captureTour, tourFrames } from './tour.ts'
 
 const root = join(import.meta.dirname, '..')
 const {
-  playback, tour, switches, paired, offline, adjacent, only, hour, directory, size, pathFrames, spp, bounces,
+  playback, tour, switches, dayNight, paired, offline, adjacent, only, hour, directory, size, pathFrames, spp, bounces,
 } = comparison(process.argv.slice(2))
 const out = join(root, directory)
 const sdk = resolve(process.env.THREERT_DIR || join(root, '..', 'ThreeRT'))
@@ -131,7 +131,7 @@ async function trace(
 }
 
 const entries: [string, number, View?, ManualLights?][] =
-  playback || tour || switches
+  playback || tour || switches || dayNight
     ? []
     : only
       ? [[only, hour]]
@@ -199,19 +199,22 @@ if (playback) {
   const { log, observations } = captureTour(size, out, true, adjacent)
   continuous = qualityOf(log)
   for (const { name, hour, view } of observations) entries.push([name, hour, view])
-} else if (switches) {
+} else if (switches || dayNight) {
   const sites = [
     ['royal-mile', 17.5],
     ['entrance', 0],
     ['arcade', 0],
     ['rain', 0],
   ] as const
-  for (const [name, hour] of sites) {
+  for (const [name, lampHour] of sites) {
     const view = views[name]!
-    const settings = qualityOf(captureLights(name, view, hour, size, hybridFrames, out))
+    const mode = dayNight ? 'day-night' : lampHour
+    const { log, states } = captureSwitches(name, view, mode, size, hybridFrames, out)
+    const settings = qualityOf(log)
     continuous ??= settings
     assert.deepEqual(settings, continuous, 'Mixed ray budgets during light switches')
-    for (const lights of ['off', 'on'] as const) entries.push([name, hour, view, lights])
+    for (const { hour, lights } of states)
+      entries.push(lights ? [name, hour, view, lights] : [name, hour, view])
   }
 }
 let quality: ReturnType<typeof hybrid> | undefined
@@ -258,7 +261,8 @@ for (const [name, hour, pose, lights] of entries) {
     ...metrics,
     ...(change !== undefined ? { change } : {}),
     ...(pose ? { pose } : {}),
-    ...(lights ? { lights, first: imageError(read('first'), reference) } : {}),
+    ...(lights ? { lights } : {}),
+    ...(switches || dayNight ? { first: imageError(read('first'), reference) } : {}),
     ...(paired ? { additive: imageError(read('additive'), reference) } : {}),
   })
   console.log(base, metrics)
@@ -280,7 +284,7 @@ const result = {
   bounces,
   average,
   rows,
-  ...(switches ? { first: meanScore(rows.map((row) => row.first!)) } : {}),
+  ...(switches || dayNight ? { first: meanScore(rows.map((row) => row.first!)) } : {}),
   ...(paired ? { additive: meanScore(rows.map((row) => row.additive!)) } : {}),
 }
 writeFileSync(join(out, 'lighting.json'), JSON.stringify(result, null, 2) + '\n')

@@ -20,7 +20,9 @@ test('the live and offline references keep separate sample budgets and output fo
       [c.directory, c.size, c.pathFrames, c.spp, c.bounces],
       [folder, size, frames, samples, bounces],
     )
-    for (const [mode, name] of [['--cycle', 'playback'], ['--tour', 'tour'], ['--lights', 'lights']] as const)
+    for (const [mode, name] of [
+      ['--cycle', 'playback'], ['--tour', 'tour'], ['--lights', 'lights'], ['--day-night', 'day-night'],
+    ] as const)
       assert.equal(comparison([mode, ...flags]).directory, join(folder, name))
   }
 })
@@ -29,6 +31,7 @@ test('reject incompatible replays, unknown views and invalid hours before loadin
   assert.equal(comparison(['--cycle', 'rain']).only, 'rain')
   assert.equal(comparison(['crown', '0']).hour, 0)
   for (const args of [
+    ['--day-night', '--lights'], ['--day-night', 'rain'], ['--paired', '--day-night'],
     ['--paired', '--lights'], ['--tour', '--cycle'], ['--lights', 'entrance'],
     ['--cycle', 'rain', '6'], ['--tour', 'crown'], ['constructor'], [''], ['rain', ''],
     ['rain', '24'], ['rain', 'NaN'], ['rain', '0', '12'], ['--offlne'],
@@ -37,7 +40,7 @@ test('reject incompatible replays, unknown views and invalid hours before loadin
 })
 
 test('adjacent frames require a continuous replay and keep their own output', () => {
-  for (const args of [[], ['--lights'], ['--paired'], ['rain', '12']])
+  for (const args of [[], ['--lights'], ['--day-night'], ['--paired'], ['rain', '12']])
     assert.throws(() => comparison(['--adjacent', ...args]), /--tour or --cycle/)
   for (const [flag, dir] of [['--tour', 'tour'], ['--cycle', 'playback']] as const) {
     const c = comparison(['--adjacent', '--offline', '--hd', flag])

@@ -67,6 +67,32 @@ This step improved SSIM in all nine fixed views and all eight settled switches. 
 
 Apple M5, Metal, 512×288 output, 256×144 ray grid, two diffuse segments and eleven shadow lights. All runs use the same offline reference PNGs with matching cameras, light states, exposure, HDR sky and AgX output. Each path image starts fresh at 2,048 samples per pixel and eight bounces without denoising. The [reference setup](lighting.md) omits the display effects. RGB errors use a 0–255 scale.
 
+## Switching between noon and midnight
+
+At each of four viewpoints, start at noon, press **N** for midnight and press it again to return to noon. Allow 13 frames per state, with the clock stopped and the city lights on automatic. The first draw after each switch starts a new history. No geometry was rebuilt or refitted.
+
+Across eight switches, frame 1 averaged **4.336 MAE and 0.8546 SSIM**. Frame 13 averaged **2.764 MAE and 0.9292 SSIM**. In every case the first frame was already closer to its new reference than to the previous time of day. Each view improved again by frame 13. The [street lighting revision](https://github.com/threert/EdinburghRT/pull/7) averaged 4.418 and 3.260 MAE at the same two frames with the same path images.
+
+| First frame after pressing N | Frame 13 | Offline path tracing |
+| --- | --- | --- |
+| ![Midnight on the Royal Mile, first frame](temporal/switch-midnight-first.webp) | ![Midnight after 13 frames](temporal/switch-midnight-hybrid.webp) | ![Midnight path reference](temporal/switch-midnight-path.webp) |
+| ![Noon on the Royal Mile, first frame](temporal/switch-noon-first.webp) | ![Noon after 13 frames](temporal/switch-noon-hybrid.webp) | ![Noon path reference](temporal/switch-noon-path.webp) |
+
+The table gives RGB MAE against the path image **before** and **after** the clock jump. Frame 13 uses the new time. At 512×288 the largest residual is on the wet paving. Bright reflections near the curb spread over several stones in the first frame.
+
+| View | New time | Frame 1 vs old time | Frame 1 vs new time | Frame 13 vs new time | Frame 13 SSIM |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Royal Mile | Midnight | 26.98 | 4.38 | 2.89 | 0.9428 |
+| Royal Mile | Noon | 27.80 | 4.43 | 2.80 | 0.9378 |
+| Doorway | Midnight | 15.76 | 4.46 | 2.62 | 0.9502 |
+| Doorway | Noon | 15.82 | 3.56 | 2.02 | 0.9485 |
+| Arcade | Midnight | 19.85 | 3.25 | 2.18 | 0.9499 |
+| Arcade | Noon | 18.98 | 2.41 | 1.33 | 0.9704 |
+| Wet paving | Midnight | 20.32 | 6.20 | 4.03 | 0.8760 |
+| Wet paving | Noon | 20.87 | 6.00 | 4.23 | 0.8583 |
+
+Run `npm run compare:lighting -- --offline --day-night` and open `out/offline/day-night/lighting.html`. Choose either frame in the comparison menu. Add `--hd` to render at 1280×720.
+
 ## Day and night on screen
 
 The 128-frame display test ran on the same SDK for both viewer revisions. Each switch reset the lighting history, with no geometry rebuilds afterwards. Both repeats gave the same scores.
@@ -92,6 +118,7 @@ npm run build
 npm run test:stability
 npm run compare:lighting -- --offline
 npm run compare:lighting -- --offline --lights
+npm run compare:lighting -- --offline --day-night
 ```
 
 The stability test uses the regular display path with clouds, fog, bloom and grading. It presses **N** three times during a 128-frame hold on the Royal Mile. Each switch must reset history, leave the geometry intact and make the first frame closer to its new settled image than to the previous one. The console also reports the mean absolute change between consecutive displayed frames from 13 to 31 in each hold.
