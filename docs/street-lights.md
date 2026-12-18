@@ -65,3 +65,13 @@ Hold the camera and clock still. At each viewpoint switch the lights off, then o
 | Wet paving | 3.46 | 3.02 | 6.22 | 4.69 |
 
 The table gives mean absolute RGB error on a 0–255 scale. The wet paving is still the hardest case with the lights on. The single-frame estimate and the accumulated reflection both spread bright highlights across the road.
+
+## Matched runs
+
+The table uses traced sky with two diffuse segments. The ray grid is half the image width and height. Fixed views and switches use frame 13. The moving camera and clock advance continuously, including between observations.
+
+| Image | Sequence | Observations | MAE | RMSE | SSIM |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 512×288 | Fixed views | 9 | 3.27 | 6.56 | 0.9044 |
+| 512×288 | Light switches | 8 | 2.78 | 5.89 | 0.9185 |
+| 512×288 | Walking tour | 15 | 3.26 | 7.02 | 0.9066 |
