@@ -1,4 +1,4 @@
-import type { Weather } from './weather.ts'
+import { clearingFraction, type Weather } from './weather.ts'
 import * as T from 'three/webgpu'
 import { equirectUV, hash, mix, positionWorldDirection, smoothstep, texture, uniform, vec3 } from 'three/tsl'
 
@@ -71,11 +71,12 @@ const lanterns = [
 export const lanternCount = lanterns.length
 export const streetShadowCount = 3 + lanternCount
 
-export function automaticLight(hour: number, weather: Weather) {
+export function automaticLight(hour: number, weather: Weather, clearing = 0) {
   const elevation = Math.cos(((hour - 12) * Math.PI) / 12)
-  return weather === 'rain' || weather === 'snow' || weather === 'mist'
-    ? 1 - ramp(elevation, -0.11, 0.42)
-    : 1 - ramp(elevation, -0.25, 0.24)
+  const clear = 1 - ramp(elevation, -0.25, 0.24)
+  const dark = 1 - ramp(elevation, -0.11, 0.42)
+  if (weather === 'rain') return lerp(dark, clear, ramp(clearing, 0, 1))
+  return weather === 'snow' || weather === 'mist' ? dark : clear
 }
 
 export function createLighting(
@@ -208,15 +209,21 @@ export function createLighting(
 
   const sunRadiance = new T.Color(0)
   const locations = bulbs.map(() => new T.Vector3())
+  const rainy = new T.Color()
   let lampRadiance = 0
   let current = -1
+  let clearing = 0
   let currentMode: CityLights = 'auto'
   let exposure = 1.19
-  function setHour(value: number, mode: CityLights = 'auto', weather: Weather = 'cloud') {
+  function setHour(value: number, mode: CityLights = 'auto', weather: Weather = 'cloud', opening = 0) {
     const hour = wrapHour(value)
-    const changed = forecast !== weather
+    const gap = weather === 'rain' ? clearingFraction(opening) : 0
+    const changed = forecast !== weather || clearing !== gap
     if (current === hour && currentMode === mode && !changed) return
-    if (changed) setSurfaces(weather)
+    // Keep the wet finish through the whole shower, including after the
+    // last drops have fallen. No material or geometry changes on a scrub.
+    if (forecast !== weather) setSurfaces(weather)
+    clearing = gap
     const gold = weather === 'gold'
     const haar = weather === 'mist'
     const rain = weather === 'rain'
@@ -226,11 +233,15 @@ export function createLighting(
     const sun = ramp(elevation, 0, 0.6)
     const skyLight = ramp(elevation, -0.27, 0.58)
     const ember = ramp(elevation, -0.28, 0.04) * (1 - ramp(elevation, 0.04, 0.54))
-    const overcast = rain || snow || haar
-    const lamps = mode === 'auto' ? automaticLight(hour, weather) : mode === 'on' ? 1 : 0
+    // The direct beam can reach the street through a small opening before
+    // the low mist has dispersed. The bounce and the lamps follow the sky.
+    const open = gold ? 1 : ramp(gap, 0, 1)
+    const beam = gold ? 1 : ramp(gap, 0.07, 0.77)
+    const veil = rain ? 1 - ramp(gap, 0.25, 1) : 0
+    const lamps = mode === 'auto' ? automaticLight(hour, weather, gap) : mode === 'on' ? 1 : 0
     currentMode = mode
-    const powerScale = rain ? 1.5 : snow ? 1.34 : haar ? 1.25 : 1
-    lampRadiance = lamps * (rain ? 1.35 : snow ? 1.48 : haar ? 1.8 : 0.65)
+    const powerScale = rain ? lerp(1.5, 1, open) : snow ? 1.34 : haar ? 1.25 : 1
+    lampRadiance = lamps * (rain ? lerp(1.35, 0.65, open) : snow ? 1.48 : haar ? 1.8 : 0.65)
     west.intensity = 380 * lamps * powerScale
     south.intensity = 340 * lamps * powerScale
     for (const { light, power } of bulbs) light.intensity = power * lamps * powerScale
@@ -242,6 +253,7 @@ export function createLighting(
     // Switching the lamps at a fixed time leaves the sun, sky and exposure
     // alone, including the browser's cached sun shadow map.
     if (current === hour && !changed) return
+    if (current !== hour) key.shadow.needsUpdate = true
     current = hour
 
     // The rising moon follows a different arc so the midnight shadows
@@ -262,14 +274,13 @@ export function createLighting(
     key.position.copy(direction.value).multiplyScalar(elevation < 0 ? -145 : 145)
     if (elevation < 0) key.position.applyAxisAngle(up, -0.95)
     lunar.value.copy(key.position).normalize()
-    moonlight.value = gold ? ramp(-elevation, 0.08, 0.52) : 0
+    moonlight.value = open * ramp(-elevation, 0.08, 0.52)
     key.color.copy(elevation < 0 ? moon : lowSun)
     if (elevation >= 0) key.color.lerp(day, sun)
     key.intensity =
       elevation < 0
         ? 0.56 * ramp(-elevation, 0, 0.52)
         : lerp(2.6, 1.32, sun) * ramp(elevation, 0, 0.17)
-    key.shadow.needsUpdate = true
     zenith.value.copy(night).lerp(daylight, skyLight)
     horizon.value.copy(night).lerp(daylight, skyLight).lerp(twilight, ember)
     glow.value.copy(lowSun).multiplyScalar(3.5 * ember)
@@ -284,47 +295,56 @@ export function createLighting(
     sunRadiance.setScalar(0)
     skyline.value.setScalar(0)
     aureole.value.setScalar(0)
-    if (gold) {
+    if (gold || rain) {
       const sunset = ramp(elevation, -0.21, 0.08) * (1 - ramp(elevation, 0.22, 0.8))
-      key.color.lerp(honey, sunset)
-      key.intensity *= 1.1 + 0.65 * sunset
-      scene.environmentIntensity *= 1.27
-      scene.backgroundIntensity *= 0.77
+      key.color.lerp(honey, sunset * beam)
+      // At grazing angles even a weak directional key burns a sharp sun
+      // into the wet street. Under a closed cloud deck the low sun is
+      // fully obscured. Start with sky fill and reveal the glint gradually.
+      const covered = elevation < 0 ? 0.16 : 0.16 * ramp(elevation, 0.21, 0.72)
+      key.intensity *= lerp(covered, 1.1 + 0.65 * sunset, beam * beam)
+      scene.environmentIntensity *= lerp(1.52, 1.27, open)
+      scene.backgroundIntensity *= lerp(0.67, 0.77, open)
+      rainy.copy(zenith.value).lerp(rainSky, 0.73)
       zenith.value.lerp(blue, skyLight * 0.83)
+      zenith.value.lerp(rainy, 1 - open)
+      rainy.copy(horizon.value).lerp(rainSky, 0.61)
       horizon.value.lerp(rose, sunset * 0.94)
-      skyline.value.set(0xff9d50).multiplyScalar(3.5 * sunset)
-      glow.value.set(0xff7231).multiplyScalar(3.1 * ember)
-      sunRadiance.set(0xff9b53).multiplyScalar(sunset)
-      aureole.value.set(0xffdc96).multiplyScalar(4 * ramp(elevation, -0.045, 0.07))
+      horizon.value.lerp(rainy, 1 - open)
+      skyline.value.set(0xff9d50).multiplyScalar(3.5 * sunset).lerp(rainy.copy(rainSky).multiplyScalar(0.35), 1 - open)
+      rainy.copy(glow.value).multiplyScalar(0.07)
+      glow.value.set(0xff7231).multiplyScalar(3.1 * ember).lerp(rainy, 1 - open)
+      sunRadiance.set(0xff9b53).multiplyScalar(sunset * beam)
+      aureole.value.set(0xffdc96).multiplyScalar(4 * ramp(elevation, -0.045, 0.07) * beam)
       fog.color.lerp(amber, 0.88 * sunset)
-      fog.density += 0.0038 * sunset
-    } else if (overcast) {
+      fog.color.lerp(rainy.copy(rainSky).multiplyScalar(lerp(0.12, 0.79, skyLight)), veil)
+      fog.density = lerp(fog.density + 0.0038 * sunset, 0.009, veil)
+      exposure *= lerp(1.25, 1, open)
+    } else if (haar || snow) {
       // Match the diffuse fill, cloud ceiling, mist and direct beam.
       // Keep shadows at dawn in haar and soften them under falling snow.
-      const ceiling = haar ? morningMist : snow ? snowSky : rainSky
-      key.intensity *= haar ? 0.8 : snow ? 0.29 : 0.16
-      scene.backgroundIntensity *= rain ? 0.67 : 1
-      scene.environmentIntensity *= rain ? 1.52 : snow ? 2.45 : 1.4
+      const ceiling = haar ? morningMist : snowSky
+      key.intensity *= haar ? 0.8 : 0.29
+      scene.environmentIntensity *= snow ? 2.45 : 1.4
       zenith.value.lerp(ceiling, 0.73)
       horizon.value.lerp(ceiling, 0.61)
       glow.value.multiplyScalar(haar ? 0.83 : 0.07)
-      skyline.value.copy(ceiling).multiplyScalar(haar ? 1.6 : snow ? 0.8 : 0.35)
+      skyline.value.copy(ceiling).multiplyScalar(haar ? 1.6 : 0.8)
       fog.color.copy(ceiling).multiplyScalar(lerp(0.12, 0.79, skyLight))
       if (haar) {
         sunRadiance.set(0xffc384).multiplyScalar(0.75 * ember * ramp(elevation, -0.015, 0.1))
         aureole.value.copy(sunRadiance).multiplyScalar(0.75)
         fog.color.lerp(pearl, ember * 0.4)
       }
-      fog.density = haar ? 0.014 : snow ? 0.014 : 0.009
-      exposure *= rain ? 1.25 : 1
+      fog.density = 0.014
     }
     // Three multiplies the entire sky node by backgroundIntensity. Fog
     // already contains the radiance wanted at the far end of the street.
     // On a clear night the clouds are much darker than the afternoon
     // haze. Fade both sides of the skyline as the last light disappears.
-    const clearNight = overcast ? 0 : ramp(-elevation, 0.03, 0.32)
-    fog.color.multiplyScalar(1 - 0.76 * clearNight)
-    hazeWeight.value = rain || snow ? 1 : haar ? 0.62 : clearNight
+    const clearNight = snow || haar ? 0 : ramp(-elevation, 0.03, 0.32)
+    fog.color.multiplyScalar(1 - 0.76 * clearNight * (1 - veil))
+    hazeWeight.value = snow ? 1 : haar ? 0.62 : lerp(clearNight, 1, veil)
     hazeLight.value.copy(fog.color).multiplyScalar(1 / scene.backgroundIntensity)
   }
   setHour(12)
@@ -334,6 +354,9 @@ export function createLighting(
     air: {
       sunRadiance,
       sunDirection: direction.value,
+      get clearing() {
+        return clearing
+      },
       get lampRadiance() {
         return lampRadiance
       },

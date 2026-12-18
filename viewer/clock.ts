@@ -1,5 +1,5 @@
 import { automaticLight, cityLightModes, periods, wrapHour, type CityLights } from './lighting.ts'
-import { forecasts, nextScene, nextWeather, scenes, type Weather, type ScenePreset } from './weather.ts'
+import { clearingFraction, clearingSeconds, forecasts, nextScene, nextWeather, scenes, type Weather, type ScenePreset } from './weather.ts'
 import type { installNavigation } from './navigation.ts'
 
 // One complete circuit in two minutes at normal speed. The clock only runs
@@ -9,8 +9,21 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
   let playing = false
   let weather = initialWeather
   let cityLights: CityLights = 'auto'
+  let clearing = 0
+  let direction = 0
   function setWeather(next: Weather) {
     weather = next
+    clearing = direction = 0
+  }
+  // A shower is independent of day playback and lamp overrides.
+  function setClearing(fraction: number) {
+    weather = 'rain'
+    clearing = clearingFraction(fraction)
+    direction = 0
+  }
+  function toggleClearing() {
+    if (weather !== 'rain') setClearing(weather === 'gold' ? 1 : 0)
+    direction = direction ? -direction : clearing >= 0.5 ? -1 : 1
   }
   function recall(scene: ScenePreset) {
     seek(scene.hour)
@@ -36,11 +49,14 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
       case 'KeyV':
         setWeather(nextWeather(weather))
         break
+      case 'KeyB':
+        toggleClearing()
+        break
       case 'KeyN':
         seek(day ? 0 : 12)
         break
       case 'KeyL': {
-        const lit = cityLights === 'on' || (cityLights === 'auto' && automaticLight(hour, weather) >= 0.5)
+        const lit = cityLights === 'on' || (cityLights === 'auto' && automaticLight(hour, weather, clearing) >= 0.5)
         setCityLights(shift ? 'auto' : lit ? 'off' : 'on')
         break
       }
@@ -68,6 +84,14 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
     get weather() {
       return weather
     },
+    setClearing,
+    toggleClearing,
+    get clearing() {
+      return clearing
+    },
+    get clearingDirection() {
+      return direction
+    },
     get playing() {
       return playing
     },
@@ -77,6 +101,10 @@ export function createClock(initial = 12, initialWeather: Weather = 'cloud') {
     setCityLights,
     advance(dt: number) {
       if (playing) hour = wrapHour(hour + dt / 5)
+      if (direction && dt > 0) {
+        clearing = clearingFraction(clearing + direction * dt / clearingSeconds)
+        if (clearing < 1e-10 || clearing > 1 - 1e-10) setClearing(Math.round(clearing))
+      }
       return hour
     },
     seek,
@@ -134,8 +162,10 @@ function touchControls(panel: HTMLElement, views: Views, zh: boolean) {
   }
 }
 
-export function installClock(initial?: number, weather?: Weather, zh = false, views?: Views) {
+export function installClock(initial?: number, weather?: Weather, zh = false, views?: Views, gap: number | 'play' = 0) {
   const clock = createClock(initial, weather)
+  if (gap === 'play') clock.toggleClearing()
+  else if (gap) clock.setClearing(gap)
   const label = (en: string, cn: string) => zh ? cn : en
   const panel = document.createElement('section')
   panel.id = 'daylight'
@@ -149,6 +179,12 @@ export function installClock(initial?: number, weather?: Weather, zh = false, vi
     </div>
     <nav aria-label="${label('Lighting presets', '时刻')}"></nav>
     <div class="weather" role="group" aria-label="${label('Weather', '天气')}"></div>
+    <div class="shower">
+      <span>${label('Rain', '雨')}</span>
+      <input id="clearing" aria-label="${label('Rain to clear sky', '从落雨到放晴')}" min="0" max="100" type="range">
+      <span>${label('Clear', '晴')}</span>
+      <button type="button" title="${label('Play or reverse the shower (B)', '播放或反向切换晴雨 (B)')}"></button>
+    </div>
     <div class="lamps" role="group" aria-label="${label('City lights', '街灯')}"><span>${label('City lights', '街灯')}</span></div>`
   const output = panel.querySelector('output')!
   const slider = panel.querySelector('input')!
@@ -157,6 +193,11 @@ export function installClock(initial?: number, weather?: Weather, zh = false, vi
   const presets = panel.querySelector('nav')!
   const lamps = panel.querySelector('.lamps')!
   const forecast = panel.querySelector('.weather')!
+  const shower = panel.querySelector<HTMLElement>('.shower')!
+  const clearing = shower.querySelector('input')!
+  const turn = shower.querySelector('button')!
+  turn.addEventListener('click', clock.toggleClearing)
+  clearing.addEventListener('input', () => clock.setClearing(clearing.valueAsNumber / 100))
   const strip = document.createElement('aside')
   strip.id = 'moments'
   strip.setAttribute('aria-label', label('Lighting scenes', '光影场景'))
@@ -204,11 +245,28 @@ export function installClock(initial?: number, weather?: Weather, zh = false, vi
   })
   panel.addEventListener('pointerdown', (e) => e.stopPropagation())
   slider.addEventListener('input', () => clock.seek(slider.valueAsNumber / 60))
-  slider.addEventListener('keydown', (e) => {
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code)) {
-      e.stopPropagation()
+  for (const input of [slider, clearing]) {
+    // A range thumb can lose :active during a touch drag. Keep the
+    // other controls out of the picture until this pointer lifts.
+    let pointer: number | undefined
+    input.addEventListener('pointerdown', (event) => {
+      pointer = event.pointerId
+      input.classList.add('scrubbing')
+    })
+    function release(event: PointerEvent | FocusEvent) {
+      if (pointer === undefined || ('pointerId' in event && event.pointerId !== pointer)) return
+      pointer = undefined
+      input.classList.remove('scrubbing')
     }
-  })
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
+    window.addEventListener('blur', release)
+    input.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code)) {
+        e.stopPropagation()
+      }
+    })
+  }
   // Keep the time and play button accessible while freeing space for the
   // two touch gestures. Folding leaves the clock and lamp overrides alone.
   const touch = views && globalThis.matchMedia?.('(pointer: coarse)').matches
@@ -230,29 +288,47 @@ export function installClock(initial?: number, weather?: Weather, zh = false, vi
       document.body.classList.toggle('cinema')
       event.preventDefault()
     }
+    if (event.code === 'KeyB' && event.shiftKey) {
+      views?.select(8)
+      clock.seek(6 + 32 / 60)
+      clock.setCityLights('auto')
+      clock.setWeather('rain')
+    }
     if (clock.key(event.code, event.shiftKey)) event.preventDefault()
   })
   let last = -1
   let lastWeather: Weather | undefined
   let running: boolean | undefined
   let mode: CityLights | undefined
+  let previousGap = -1
+  let previousDirection = 0
   function advance(dt: number) {
     touch?.()
     const hour = clock.advance(dt)
     const minute = Math.floor(hour * 60 + 1e-8) % 1440
     const changed = clock.weather !== lastWeather
-    if (changed || mode !== clock.cityLights || minute !== last) {
+    const percent = clock.weather === 'gold' ? 100 : Math.round(clock.clearing * 100)
+    if (changed || previousGap !== percent || previousDirection !== clock.clearingDirection) {
+      shower.hidden = clock.weather !== 'rain' && clock.weather !== 'gold'
+      clearing.value = String(percent)
+      const close = clock.clearingDirection ? clock.clearingDirection > 0 : percent >= 50
+      turn.textContent = close ? label('Rain', '转雨') : label('Clear up', '放晴')
+      previousDirection = clock.clearingDirection
+    }
+    if (changed || mode !== clock.cityLights || minute !== last || previousGap !== percent) {
       if (changed) {
         for (const { weather, condition } of conditions) {
           condition.setAttribute('aria-pressed', String(weather === clock.weather))
         }
       }
       for (const { scene, button } of looks) {
-        const active = scene.weather === clock.weather && minute === scene.hour * 60 && clock.cityLights === 'auto'
+        const active = scene.weather === clock.weather && minute === scene.hour * 60 &&
+          clock.cityLights === 'auto' && (clock.weather !== 'rain' || percent === 0)
         if (button.getAttribute('aria-pressed') !== String(active))
           button.setAttribute('aria-pressed', String(active))
       }
       lastWeather = clock.weather
+      previousGap = percent
     }
     if (minute !== last || running !== clock.playing) {
       const time = clockText(minute)

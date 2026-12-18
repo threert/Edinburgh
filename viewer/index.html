@@ -55,9 +55,15 @@
       #preview p { width: 0; min-width: calc(100% - 4px); max-width: none; margin: 8px 2px 0; text-align: left }
       #preview .credit { position: static; font-size: .7rem }
       #preview.folded:not(:hover, :focus-within) .more { display: none }
-      #hint { position: fixed; inset: auto 0 24px; width: fit-content; padding: .62em 1em; margin: auto;
-         color: #f4eee2; font-size: .84rem; background: #101317d6; pointer-events: none }
+      #hint { position: fixed; inset: auto 0 24px; width: fit-content; max-width: 94vw; padding: .62em 1em; margin: auto;
+         border-radius: 10px; color: #f4eee2; font-size: .84rem; background: #101317d6; pointer-events: none }
       @media (max-width: 560px) { .credit { font-size: .68rem } .rt { margin-top: 2.4rem } }
+      @media (max-width: 420px) {
+        #preview { padding: 8px }
+        #preview .label { font-size: .62rem; gap: 5px; letter-spacing: .08em }
+        #preview .pill { padding: 0 7px; font-size: .67rem }
+        #preview .row { gap: 6px }
+      }
       @media (prefers-reduced-motion: reduce) { main, #meter i { transition: none } }
     </style>
   </head>
@@ -92,7 +98,7 @@
       <p class="miss">ThreeRT didn’t open? <a href="https://threert.dev/download/" target="_blank" rel="noopener">Download it for macOS, Windows or iPhone</a>.</p>
       <p class="more credit">Scene: <a href="https://github.com/w1379/Edinburgh-Through-the-Lens">Edinburgh Through the Lens</a> by w1379, CC BY 4.0, adapted · © OpenStreetMap contributors · <a href="/#credits">Credits</a></p>
     </aside>
-    <p id="hint" hidden><kbd>G</kbd> Scene · <kbd>V</kbd> Weather · <kbd>WASD</kbd> Walk · <kbd>N</kbd> Day/night · <kbd>L</kbd> Lights · <kbd>P</kbd> Play · <kbd>H</kbd> Hide</p>
+    <p id="hint" hidden><kbd>G</kbd> Scene · <kbd>V</kbd> Weather · <kbd>B</kbd> Rain / shine · <kbd>WASD</kbd> Walk · <kbd>N</kbd> Day/night · <kbd>L</kbd> Lights · <kbd>P</kbd> Play · <kbd>H</kbd> Hide</p>
     <script type="module" src="./browser.ts"></script>
   </body>
 </html>

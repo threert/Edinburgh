@@ -32,6 +32,9 @@ export async function precipitation(camera: T.PerspectiveCamera) {
   const time = uniform(0)
   const snow = uniform(0)
   const active = uniform(0)
+  const clearing = uniform(0)
+  const sunlight = uniform(new T.Color(0))
+  const sun = uniform(new T.Vector3())
   const lamps = Array.from({ length: lanternCount }, () => uniform(new T.Vector3()))
   const gain = uniform(0)
   const clip = uniform(new T.Vector2(0.125, 790))
@@ -65,6 +68,10 @@ export async function precipitation(camera: T.PerspectiveCamera) {
   const depth = center.z.negate()
   const d = varying(depth)
   const strength = varying(radius)
+  // Fade each moving drop on its own schedule. The seed stays fixed as
+  // the eye moves and as the player scrubs back and forth in the shower.
+  const coverage = varying(smoothstep(seed.y.mul(0.8), seed.y.mul(0.8).add(0.2), clearing).oneMinus())
+  const glint = varying(world.sub(cameraPosition).normalize().dot(sun).saturate().pow(28))
   // Light the drop at its centre in world space. The blue channel carries
   // this energy to the resolve so the light stays on the moving particle
   // even when the lantern itself is behind or outside the camera.
@@ -91,7 +98,7 @@ export async function precipitation(camera: T.PerspectiveCamera) {
     If(r2.greaterThan(1), () => { Discard() })
     const fade = smoothstep(0.6, 2.4, d).mul(smoothstep(8, 16, d).oneMinus())
     const profile = r2.oneMinus().pow(mix(1.8, 2.2, snow))
-    return vec4(profile.mul(fade).mul(strength.mul(0.65).add(0.35)), d, warm, 1)
+    return vec4(profile.mul(fade).mul(strength.mul(0.65).add(0.35)).mul(coverage), d, warm, glint)
   })()
   // This separate mesh never enters the city's acceleration structure or
   // temporal history. Its nearest drop writes coverage and view-space depth.
@@ -104,8 +111,11 @@ export async function precipitation(camera: T.PerspectiveCamera) {
   const drops = texture(target.texture, uv())
 
   function draw(renderer: T.WebGPURenderer, weather: Weather, dt: number, air: Air) {
-    active.value = weather === 'rain' || weather === 'snow' ? 1 : 0
+    active.value = (weather === 'rain' && air.clearing < 1) || weather === 'snow' ? 1 : 0
     if (!active.value) return
+    clearing.value = T.MathUtils.smoothstep(air.clearing, 0.12, 1)
+    sunlight.value.copy(air.sunRadiance)
+    sun.value.copy(air.sunDirection)
     snow.value = weather === 'snow' ? 1 : 0
     gain.value = air.lampRadiance
     if (gain.value) {
@@ -127,7 +137,7 @@ export async function precipitation(camera: T.PerspectiveCamera) {
     const tint = vec3(0.62, 0.78, 1).add(halation.min(3).mul(0.34))
     const light = tint.mul(mix(float(0.059), float(0.52), snow))
     const amber = vec3(1, 0.46, 0.13).mul(drops.b).mul(mix(float(0.87), float(2.8), snow))
-    return beauty.add(light.add(amber).mul(amount))
+    return beauty.add(light.add(amber).add(sunlight.mul(drops.a).mul(0.88)).mul(amount))
   }
   return { draw, overlay }
 }

@@ -48,6 +48,7 @@ export interface WalkHooks {
     cut: boolean,
     lights: CityLights,
     weather: Weather,
+    clearing: number,
   ): void
 }
 
@@ -154,14 +155,14 @@ const zh = (entry.language ?? globalThis.navigator?.language ?? 'en').startsWith
 if (zh) {
   const tips = globalThis.matchMedia?.('(pointer: coarse)').matches
     ? '左侧滑动步行 · 右侧环顾 · 双击切换机位'
-    : 'G 换场景 · V 换天气 · N 昼夜 · L 街灯 · H 隐藏界面 · 1–9 机位 · WASD 行走'
+    : 'G 换场景 · V 换天气 · B 晴雨 · N 昼夜 · L 街灯 · H 隐藏界面 · 1–9 机位 · WASD 行走'
   for (const id of ['keys', 'hint']) {
     const element = document.getElementById(id)
     if (element) element.textContent = tips
   }
 }
-const advanceClock = installClock(test?.hour ?? first?.hour, test?.weather ?? first?.scene.weather, zh, views)
-document.title = 'EdinburghRT  |  G scene   V weather   N day/night   L lights   P play   H hide   1–9 view   WASD walk'
+const advanceClock = installClock(test?.hour ?? first?.hour, test?.weather ?? first?.scene.weather, zh, views, first?.clearing)
+document.title = 'EdinburghRT  |  G scene   V weather   B rain / shine   N day/night   L lights   P play   H hide   1–9 view   WASD walk'
 let last = 0,
   tick = 0
 await renderer.setAnimationLoop(() => {
@@ -176,8 +177,9 @@ await renderer.setAnimationLoop(() => {
   const limit = renderer.getHybridShadowLimit?.() ?? 0
   const shadowsChanged = lighting.setShadowLimit(limit)
   if (shadowsChanged) renderer.shadowMap.enabled = limit < streetShadowCount
-  const switched = clock.cityLights !== lighting.cityLights || clock.weather !== lighting.weather || shadowsChanged
-  lighting.setHour(clock.hour, clock.cityLights, clock.weather)
+  const switched = clock.cityLights !== lighting.cityLights || clock.weather !== lighting.weather || shadowsChanged ||
+    Math.abs(clock.clearing - lighting.air.clearing) > 0.1
+  lighting.setHour(clock.hour, clock.cityLights, clock.weather, clock.clearing)
   test?.frameCamera?.(camera, origin)
   cut.value = detectCut(camera, lighting.hour) || switched
   // A manual hour step can move a shadow across the street even when the
@@ -192,6 +194,6 @@ await renderer.setAnimationLoop(() => {
     falling.draw(renderer, lighting.weather, dt, lighting.air)
   }
   pipeline.render()
-  test?.after?.(tick, pose(), lighting.hour, renderer, cut.value, lighting.cityLights, lighting.weather)
+  test?.after?.(tick, pose(), lighting.hour, renderer, cut.value, lighting.cityLights, lighting.weather, lighting.air.clearing)
   tick++
 })

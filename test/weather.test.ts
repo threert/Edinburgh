@@ -3,7 +3,7 @@ import test from 'node:test'
 import * as T from 'three/webgpu'
 import { createClock } from '../viewer/clock.ts'
 import { createLighting } from '../viewer/lighting.ts'
-import { forecasts, startView, scenes } from '../viewer/weather.ts'
+import { clearingSeconds, forecasts, startView, scenes } from '../viewer/weather.ts'
 
 test('a lighting scene recalls the hour and automatic lights, weather alone keeps playback', () => {
   const clock = createClock()
@@ -100,6 +100,81 @@ test('links recall a viewpoint, forecast and display language', () => {
   assert.equal(startView('?scene=rain&view=8').viewpoint, 7)
   assert.equal(startView('?scene=snow&view=9').viewpoint, 8)
   assert.deepEqual(startView('?scene=invalid&view=12'), startView())
+})
+
+test('the shower can reverse, scrub and stop independently of the day and lamps', () => {
+  const clock = createClock(6.5, 'rain')
+  clock.setCityLights('off')
+  clock.key('KeyB')
+  clock.advance(clearingSeconds / 4)
+  assert.equal(clock.clearing, 0.25)
+  clock.key('KeyB')
+  clock.advance(clearingSeconds / 4)
+  assert.equal(clock.clearing, 0)
+  assert.equal(clock.clearingDirection, 0)
+  clock.key('KeyB')
+  for (let i = 0; i < clearingSeconds * 30; i++) clock.advance(1 / 30)
+  assert.equal(clock.clearing, 1)
+  assert.equal(clock.clearingDirection, 0)
+  assert.equal(clock.hour, 6.5)
+  assert.equal(clock.cityLights, 'off')
+  clock.toggle()
+  clock.key('KeyB')
+  clock.setClearing(0.46)
+  clock.advance(5)
+  assert.equal(clock.hour, 7.5)
+  assert.equal(clock.clearing, 0.46)
+  clock.setWeather('gold')
+  clock.key('KeyB')
+  assert.equal(clock.weather, 'rain')
+  clock.advance(clearingSeconds / 4)
+  assert.equal(clock.clearing, 0.75)
+  clock.recall(scenes[1])
+  assert.equal(clock.clearing, 0)
+  assert.equal(clock.clearingDirection, 0)
+})
+
+test('sunlight returns before the mist disperses, with wet paving and fixed shadow geometry', () => {
+  const scene = new T.Scene()
+  const m = new T.MeshStandardMaterial({ roughness: 0.4 })
+  const lights = createLighting(scene, new T.Group(), new T.Texture(), new T.Texture(), [], [], [{
+    material: m, base: m.color.clone(), roughness: 0.4, metalness: 0, normal: 1, puddle: false,
+  }])
+  const key = scene.children.find((node) => node instanceof T.DirectionalLight)
+  assert(key && scene.fog instanceof T.FogExp2)
+  const hour = 6 + 32 / 60
+  lights.setHour(hour, 'auto', 'gold')
+  const full = key.intensity
+  const clearFog = scene.fog.density
+  const direction = key.position.clone()
+  const fill = scene.environmentIntensity
+  const auto = lights.air.lampRadiance
+  key.shadow.needsUpdate = false
+  lights.setHour(hour, 'auto', 'rain')
+  assert.equal(key.intensity, 0)
+  const wet = m.roughness
+  const mist = scene.fog.density
+  assert(lights.air.lampRadiance > auto)
+  lights.setHour(hour, 'auto', 'rain', 0.77)
+  assert.equal(key.intensity, full)
+  assert(scene.fog.density > clearFog && scene.fog.density < mist)
+  lights.setHour(hour, 'auto', 'rain', 1)
+  assert.equal(scene.environmentIntensity, fill)
+  assert.equal(scene.fog.density, clearFog)
+  assert.equal(lights.air.lampRadiance, auto)
+  assert.equal(m.roughness, wet)
+  assert(key.position.equals(direction))
+  assert.equal(key.shadow.needsUpdate, false)
+  lights.setHour(hour, 'auto', 'snow', 1)
+  assert.equal(lights.air.clearing, 0)
+})
+
+test('rain links accept a fixed opening or playback and ignore unrelated inputs', () => {
+  assert.equal(startView('?scene=rain&clearing=play').clearing, 'play')
+  assert.equal(startView('?scene=rain&clearing=42').clearing, 0.42)
+  assert.equal(startView('?scene=rain&clearing=108').clearing, 1)
+  assert.equal(startView('?scene=rain&clearing=bad').clearing, 0)
+  assert.equal(startView('?scene=snow&clearing=play').clearing, 0)
 })
 
 test('a local time link keeps the forecast and its original scene button', () => {

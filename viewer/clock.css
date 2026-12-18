@@ -46,6 +46,9 @@
 #daylight.compact { width: max-content; padding: 6px 8px 6px 12px }
 #daylight.compact input, #daylight.compact nav, #daylight.compact .lamps { display: none }
 #daylight nav button { flex: 1 }
+#daylight .shower { margin: 6px 0 0 4px; color: #d4ccbf }
+#daylight .shower button { min-width: 62px; color: #ffdfac; background: #fcd09419 }
+#daylight .shower[hidden], #daylight.compact .shower { display: none }
 #daylight .lamps { margin-top: 7px; padding-top: 6px; border-top: 1px solid #ffffff20; gap: 3px }
 #daylight .lamps span { padding: 0 8px 0 4px; color: #d4ccbf }
 #daylight .lamps button { flex: 1; text-transform: none }
@@ -227,4 +230,20 @@ body.cinema #show-controls {
   #daylight.compact { width: min(326px, calc(100vw - 28px)); padding: 4px 6px }
   #daylight.compact input { display: block }
   body:has(#preview) #daylight.compact { bottom: max(88px, calc(80px + env(safe-area-inset-bottom))) }
+}
+
+/* Keep the live slider under the finger. The rest of the panel still
+   occupies the same space, so the thumb doesn't jump when released. */
+#daylight:has(input.scrubbing) {
+  background: transparent;
+  border-color: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#daylight:has(input.scrubbing) > :not(:has(input.scrubbing)),
+body:has(#daylight input.scrubbing) :is(#preview, #hint, #keys, #moments) { opacity: 0 }
+#daylight > div:has(input.scrubbing) {
+  background: #101317bb;
+  box-shadow: 0 0 0 5px #101317bb;
+  border-radius: 7px;
 }

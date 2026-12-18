@@ -26,11 +26,20 @@ The city is adapted from [Edinburgh Through the Lens](https://github.com/w1379/E
 
 Start in late afternoon outside St Giles’. Tap a scene along the bottom or press **G** to see rain at blue hour, morning mist, midnight snow, midday cloud and a clear moonlit sky from the same spot. Try **7** near the street lamps, then choose **Blue hour** to catch the reflections in the stone. **H** hides and restores the controls.
 
+- Press **Shift+B** for the morning shower on the pavement at **06:32**. Watch the sun catch the rain over the umbrellas and spread across the wet slabs. Press **B** to reverse at any point. In clear or rainy weather, drag the Rain–Clear slider to hold the light between the two. The slabs stay wet until you change the weather or recall another scene.
+- To open the shower directly in the local preview, append `?view=9&scene=rain&time=06:32&clearing=play`. Try `?view=4&scene=rain&time=17:14&clearing=45` to hold a break in the clouds at sunset. Set `clearing` from 0 to 100, or use `play` for the seven-second transition.
 - Press **V** or use the weather buttons below the clock to keep the current hour, playback and city lights.
 - **G** recalls the hour and weather together, pauses playback and resets the lights to Auto. Press **P** to watch a full day in one weather condition.
 - Append `?scene=gold&view=4` to the local preview URL for the sun through the branches or `?scene=rain&view=7` for the arcade. Try `?scene=moon&view=4` for the full moon above the wet paving. Choose from `gold`, `rain`, `mist`, `snow`, `cloud` and `moon` at views 1–9. Add `&time=23:45` to set the local time or `&lang=zh` for Chinese controls.
 
 These captures use the Mac hardware renderer. The raster preview estimates reflections from objects visible on screen. Turn the camera past a lamp and its reflection can disappear. The native renderer traces offscreen sources too.
+
+<details>
+<summary>Watch the morning shower clear at a fixed time and camera (native Hybrid)</summary>
+
+![A break in the clouds reveals a golden reflection under the pedestrians on the Royal Mile](docs/clearing.webp)
+
+</details>
 
 <table>
   <tr>
@@ -167,6 +176,7 @@ The remaining patches include [native time controls](https://github.com/meshy-de
 | **C** | Toggle obstacle collisions |
 | **R** · **Home** | Return to the start |
 | **G** · **V** · **H** | Recall a scene · change weather only · hide or show the controls |
+| **B** · **Shift+B** | Start or reverse the shower · jump to the morning shower at view 9 |
 | **N** · **T** | Switch between noon and midnight · next lighting preset |
 | **L** · **Shift+L** | Toggle city lights · restore automatic lighting |
 | **P** · **[ / ]** | Play or pause the cycle · step back or forward one hour |
