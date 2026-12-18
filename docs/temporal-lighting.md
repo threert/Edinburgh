@@ -41,6 +41,17 @@ All nine views improved on both MAE and SSIM. MAE fell on all eight light switch
 
 Apple M5, Metal, 512×288 output, 256×144 ray grid, two diffuse segments and eleven shadow lights. Both runs use the same offline reference PNGs with matching cameras, light states, exposure, HDR sky and AgX output. Each path image starts fresh at 2,048 samples per pixel and eight bounces without denoising. The [reference setup](lighting.md) omits the display effects. RGB errors use a 0–255 scale.
 
+## Day and night on screen
+
+The 128-frame display test ran on the same SDK for both viewer revisions. Each switch reset the lighting history, with no geometry rebuilds afterwards. Both repeats gave the same scores.
+
+| Mean absolute change between settled frames ↓ | Day | Night |
+| --- | ---: | ---: |
+| Earlier resolve | 0.325 | 0.290 |
+| New resolve | 0.269 | 0.210 |
+
+These values measure visible shimmer at a fixed camera in the graded viewer, including clouds and bloom. They are separate from the offline comparisons. A filter can lower frame changes by blurring the image, so the comparison also checks detail against the path tracer.
+
 ## Reproduce
 
 Use the [native build instructions](../README.md#native-hybrid-ray-tracing). To reproduce this exact SDK integration, merge these two additional ThreeRT revisions after the four listed there, before running `npm ci` in ThreeRT.
