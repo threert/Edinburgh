@@ -8,7 +8,7 @@ import {
   samplePreviousDepth,
 } from 'three/addons/tsl/utils/TAAUtils.js'
 import {
-  Fn, If, OnBeforeRenderPipeline, float, int, ivec2, max, mix, texture, uniform, uv, vec2, vec4,
+  Fn, If, OnBeforeRenderPipeline, float, int, ivec2, max, mix, smoothstep, texture, uniform, uv, vec2, vec4,
 } from 'three/tsl'
 import { PerspectiveCamera } from 'three/webgpu'
 import type { Node, NodeBuilder, NodeMaterial, RenderTarget, TextureNode } from 'three/webgpu'
@@ -66,8 +66,10 @@ const warmup = samples - initialSamples
 
 export class MotionTRAA extends TRAANode {
   private readonly age = uniform(0)
+  private readonly skyChanging = uniform(false)
 
-  beginFrame(cut: boolean) {
+  beginFrame(cut: boolean, skyChanging: boolean) {
+    this.skyChanging.value = skyChanging
     this.age.value = cut ? 0 : Math.min(warmup, this.age.value + 1)
   }
 
@@ -196,7 +198,16 @@ export class MotionTRAA extends TRAANode {
       const still = pixels.div(0.4).oneMinus().saturate()
       const clipped = clipAABB(mean.clamp(low, high), previous, low, high)
       const filtered = mix(clipped, previous, still.mul(0.85))
-      const resolved = flickerReduction(current, filtered, weight).toVar()
+      // The sky dome has no per-pixel motion for the sun or moon. During
+      // time playback a bright disk can move several pixels per draw.
+      // Trust the new radiance where it changes in open sky, keeping the
+      // usual antialiasing on masonry, branches and steady cloud detail.
+      const sky = this.skyChanging.and(closest.greaterThanEqual(0.999998))
+      const difference = current.g.sub(previous.g).abs()
+      const level = max(current.g, previous.g).add(0.25)
+      const reaction = smoothstep(level.mul(0.06), level.mul(0.3), difference)
+      const fresh = sky.select(max(weight, reaction), weight)
+      const resolved = flickerReduction(current, filtered, fresh).toVar()
       If(this.age.equal(0), () => {
         resolved.assign(firstFrame(this.beautyNode, at, size))
       })

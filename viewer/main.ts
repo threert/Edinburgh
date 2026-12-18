@@ -206,13 +206,14 @@ await renderer.setAnimationLoop(() => {
     strikeId = clock.strikeId
   }
   const relit = Math.abs(flash - lighting.air.flash) > 0.1
+  const skyChanging = lighting.hour !== clock.hour
   lighting.setHour(clock.hour, clock.cityLights, clock.weather, clock.clearing, flash, look.x < 0)
   test?.frameCamera?.(camera, origin)
   cut.value = detectCut(camera, lighting.hour) || switched || relit
   // A manual hour step can move a shadow across the street even when the
   // sun direction and energy change too little to trigger an automatic cut.
   if (cut.value) renderer.resetHybridHistory?.()
-  if (color instanceof MotionTRAA) color.beginFrame(cut.value)
+  if (color instanceof MotionTRAA) color.beginFrame(cut.value, skyChanging)
   renderer.toneMappingExposure = lighting.exposure
   if (test?.reference) useReferenceSky(scene)
   if (!test?.reference) {
