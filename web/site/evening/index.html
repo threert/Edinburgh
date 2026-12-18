@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e14">
+  <title>Last light on the Royal Mile · EdinburghRT</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="evening.css">
+</head>
+<body>
+  <main id="stage">
+    <div id="films" aria-hidden="true"></div>
+    <div id="seam" hidden>
+      <input type="range" min="0" max="100" value="50" step="0.1" aria-label="Weather split" data-label="天气分界线">
+      <div class="rule"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg></span></div>
+    </div>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 38 43" aria-hidden="true"><path d="M3 38V20Q3 10 19 2q16 8 16 18v18Zm0-9h32M8 29v-8l4 4V15l3 4 4-11 4 11 3-4v10l4-4v8M14 38v-5h10v5"/></svg>
+        <div>EdinburghRT<small data-zh="爱丁堡 · 皇家一英里">The Royal Mile</small></div>
+      </div>
+      <nav>
+        <button id="hide" class="icon" aria-label="Hide controls (H) · Tap to show" data-label="隐藏界面 (H)，轻触画面恢复">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-2 22 12 12 26 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="m4 3 16 18"/></svg>
+        </button>
+        <button id="full" class="icon" aria-label="Full screen" data-label="全屏">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+        </button>
+        <a id="walk" href="/play/">
+          <span data-zh="从这里漫游">Walk here</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+        </a>
+      </nav>
+    </header>
+    <div class="pair" hidden>
+      <span id="left"></span>
+      <button id="right" aria-label="Change right-hand weather" data-label="更换右侧天气"></button>
+    </div>
+    <div id="notice" role="status" hidden>
+      <span></span>
+      <button id="retry" data-zh="重试" hidden>Retry</button>
+    </div>
+    <section aria-label="Light controls" data-label="光照控制">
+      <div class="timeline">
+        <output for="time" id="clock">17:15</output>
+        <button id="play" class="icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="mark" d="M8 5v14l11-7Z"/></svg>
+        </button>
+        <div class="scrub">
+          <input id="time" type="range" min="0" max="450" value="0" aria-label="Time of day" data-label="拖动调整时间">
+          <div class="ticks" aria-hidden="true"><span>17:15</span><span data-zh="拖动调整时间">Drag through dusk</span><span>23:20</span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <div role="group" aria-label="Weather (V)" data-label="天气 (V)">
+          <button data-sky="gold">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+            <span data-zh="晴天">Clear</span>
+          </button>
+          <button data-sky="rain">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a4 4 0 0 1 1-8 6 6 0 0 1 11.1 1.4A3.5 3.5 0 0 1 19 14M9 13l-2 5m6-3-2 6m6-8-2 5"/></svg>
+            <span data-zh="细雨">Rain</span>
+          </button>
+          <button data-sky="snow">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-1-1-4m10 0-1 4 4 1m-16 2 4 1-1 4m10 0-1-4 4-1"/></svg>
+            <span data-zh="初雪">Snow</span>
+          </button>
+        </div>
+        <button id="compare" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H3v14h6m6-14h6v14h-6M12 2v20"/></svg>
+          <span data-zh="对照">Split</span>
+        </button>
+        <div role="group" class="views" aria-label="Camera" data-label="机位">
+          <button data-view="4"><kbd>4</kbd><span data-zh="长街">Street</span></button>
+          <button data-view="7"><kbd>7</kbd><span data-zh="拱廊">Arcade</span></button>
+        </div>
+      </div>
+      <div class="caption">
+        <span data-zh="ThreeRT 原生光追录制">Captured with ThreeRT Hybrid</span>
+        <span class="keys" data-zh="空格 播放　V 天气　C 对照　H 隐藏">Space Play　 V Weather　 C Split　 H Hide</span>
+      </div>
+    </section>
+    <noscript>Enable JavaScript to explore the evening. <a href="film/gold4.mp4">Watch the sunset</a>.</noscript>
+  </main>
+  <script type="module" src="player.js"></script>
+</body>
+</html>

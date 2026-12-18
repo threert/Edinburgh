@@ -157,6 +157,16 @@ All five images were captured in the native viewer. Select an image to view it a
 
 ## Quick start
 
+### Explore a recorded evening
+
+After `npm ci`, run `npm run preview` and open the **Evening preview** link. This page works in a browser with H.264 playback. It loads one 2–4 MB clip to start, captured with native ThreeRT Hybrid. Pick **Street** or **Arcade**, drag the clock and change the weather without losing the time. **Split** puts two forecasts side by side. Drag anywhere on the picture to move the divider or tap the right label to change the second forecast.
+
+![Clear sunset and evening rain at the same time on the Royal Mile](docs/evening-split.webp)
+
+**Space** plays or pauses. **V** changes weather, **C** toggles the split and **H** hides the controls. For a paused comparison, open `/evening/?scene=snow&compare=rain&view=7&time=19:30&paused=1`. **Walk here** opens the free WebGPU walk at the selected time, camera and left-hand weather. It downloads the full scene and uses rasterisation.
+
+### Walk in the browser
+
 For the **browser preview**, use Node.js 24 or newer and a WebGPU-capable browser. You can also [download the source ZIP](https://github.com/threert/EdinburghRT/archive/refs/heads/main.zip), extract it, then run the two npm commands in the project folder.
 
 ```sh
@@ -262,7 +272,9 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run compare:lighting -- --tour --adjacent` | Compare the RGB changes between consecutive frames in five camera moves. Replace `--tour` with `--cycle` to hold the camera still. See [frame-to-frame changes](docs/lighting.md#frame-to-frame-changes) |
 | `npm run test:tour` | Record five moving shots at 30 fixed steps per second, producing 900 native 1280×720 images |
 | `npm run gallery` | Five native captures in `out/`. Try `npm run gallery -- --hour 17.5 royal-mile` for dusk |
-| `npm run web` | Build edinburgh.threert.app in `web/dist`: the landing page and the browser viewer under `/play/` |
+| `npm run gallery:evening` | After a native build, record both views and all three forecasts in `out/evening/`. Requires FFmpeg with libx264. Append `-- gold4` to record one clip. |
+| `npm run web` | Build the homepage, `/evening/` and `/play/` in `web/dist` |
+| `npm run preview` | Build and serve the complete site locally with the verified scene files |
 | `npm run deploy` | Upload changed scene files to R2 and deploy the [Worker](web/worker.ts) (maintainers) |
 
 `test:native`, `test:stability`, `test:cycle`, `test:tour`, `compare:lighting` and `gallery` require a native build and a GPU with hardware ray queries.

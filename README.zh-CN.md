@@ -159,6 +159,16 @@
 
 ## 开始探索
 
+### 先看入夜光影
+
+执行 `npm ci` 后运行 `npm run preview`，打开终端里 **Evening preview** 的地址。支持 H.264 的浏览器就能看，首屏只载入一段约 2–4 MB 的 ThreeRT 原生光追录像。选「长街」或「拱廊」，拖动时间，再切换晴天、细雨或初雪。点「对照」后在画面上左右拖动，就能看同一时刻两种天气下的街景。点右侧天气标签可以更换对照组。
+
+![同一时刻的皇家一英里，左侧是晴朗落日，右侧是暮雨](docs/evening-split.webp)
+
+**空格** 播放或暂停，**V** 切天气，**C** 开关对照，**H** 隐藏界面。试试 `/evening/?scene=snow&compare=rain&view=7&time=19:30&paused=1&lang=zh`，从拱廊的雨雪对照开始。点「从这里漫游」进入 WebGPU 版，保留时间、机位和左侧的天气。漫游会载入完整场景，使用光栅化渲染。
+
+### 在浏览器里散步
+
 浏览器预览需要 Node.js 24 或更新版本，以及支持 WebGPU 的浏览器。也可以直接[下载源码 ZIP](https://github.com/threert/EdinburghRT/archive/refs/heads/main.zip)，解压后在项目根目录运行下面最后两条命令。
 
 ```sh
@@ -262,7 +272,9 @@ npm start
 | `npm run compare:lighting -- --tour --adjacent` | 逐帧对比 5 段镜头移动时的颜色变化。用 `--cycle` 替换 `--tour` 可固定镜头。见[连续帧误差说明](docs/lighting.md#frame-to-frame-changes) |
 | `npm run test:tour` | 以每秒 30 帧的固定步长录制 5 段移动镜头，原生输出共 900 张 1280×720 图像 |
 | `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/`。用 `npm run gallery -- --hour 17.5 royal-mile` 拍摄黄昏 |
-| `npm run web` | 在 `web/dist` 构建 edinburgh.threert.app：首页，以及 `/play/` 下的浏览器预览 |
+| `npm run gallery:evening` | 构建原生版后，录制两个机位、三种天气的入夜过程，输出到 `out/evening/`。需要支持 libx264 的 FFmpeg。追加 `-- gold4` 可单独录制长街晴天。 |
+| `npm run web` | 将首页、`/evening/` 光影体验和 `/play/` 漫游构建到 `web/dist` |
+| `npm run preview` | 构建并在本地预览整个站点，漫游使用本地已校验的场景文件 |
 | `npm run deploy` | 把有变化的场景文件上传到 R2，并部署 [Worker](web/worker.ts)（维护者使用） |
 
 `test:native`、`test:stability`、`test:cycle`、`test:tour`、`compare:lighting` 和 `gallery` 需要已构建的原生程序和支持硬件光线查询的显卡。

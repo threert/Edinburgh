@@ -23,7 +23,9 @@
     "test:cycle": "node tools/cycle.ts",
     "compare:lighting": "node tools/compare.ts",
     "gallery": "node tools/gallery.ts",
+    "gallery:evening": "node tools/evening.ts",
     "web": "npm run scene && node tools/web.ts build",
+    "preview": "npm run scene && node tools/web.ts preview",
     "deploy": "npm test && node tools/web.ts deploy"
   },
   "dependencies": {

@@ -5,11 +5,11 @@
 // R2 holds each .bin as the committed Brotli bytes (geometry/<name>.bin.br) with Content-Encoding: br; JPEG and JSON
 // files go up as they are. A file is sent again only when the live Worker reports a different size or MD5 for it.
 import { createHash } from 'node:crypto'
-import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, cpSync, createReadStream, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { brotliDecompressSync } from 'node:zlib'
-import { build } from 'vite'
+import { build, preview } from 'vite'
 import manifest from '../geometry/manifest.json' with { type: 'json' }
 
 const ORIGIN = 'https://edinburgh.threert.app'
@@ -41,6 +41,38 @@ async function site() {
     if (name.endsWith('.webp')) copyFileSync(join(root, 'docs', name), join(dist, 'media', name))
   }
   console.log('Site built in web/dist.')
+}
+
+// The real Worker reads the scene from R2. Serve the verified local files
+// for a walk launched from the preview page, without duplicating assets.
+async function serve() {
+  const server = await preview({
+    configFile: false,
+    root,
+    appType: 'mpa',
+    build: { outDir: dist },
+    preview: { host: '127.0.0.1' },
+    plugins: [{
+      name: 'local-scene',
+      configurePreviewServer(server) {
+        server.middlewares.use('/scene', (req, res, next) => {
+          const name = req.url?.slice(1).split('?')[0]
+          if ((req.method !== 'GET' && req.method !== 'HEAD') || !name || !Object.hasOwn(manifest, name))
+            return next()
+          const type = name.endsWith('.jpg') ? 'image/jpeg' :
+            name.endsWith('.json') ? 'application/json' : 'application/octet-stream'
+          res.setHeader('Content-Type', type)
+          res.setHeader('Content-Length', manifest[name as keyof typeof manifest].bytes)
+          if (req.method === 'HEAD') return res.end()
+          const stream = createReadStream(join(root, 'viewer', 'scene', name))
+          res.once('close', () => stream.destroy())
+          stream.on('error', next).pipe(res)
+        })
+      },
+    }],
+  })
+  server.printUrls()
+  console.log('Evening preview: ' + server.resolvedUrls?.local[0] + 'evening/')
 }
 
 function wrangler(...args: string[]) {
@@ -116,11 +148,12 @@ async function check() {
 }
 
 const [command] = process.argv.slice(2)
-if (command === 'build') {
+if (command === 'build' || command === 'preview') {
   await site()
+  if (command === 'preview') await serve()
 } else if (command === 'deploy') {
   await site()
   await upload()
   wrangler('deploy')
   await check()
-} else throw new Error('Expected build or deploy')
+} else throw new Error('Expected build, preview or deploy')
