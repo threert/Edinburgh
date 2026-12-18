@@ -106,7 +106,9 @@ These values measure visible shimmer at a fixed camera in the graded viewer, inc
 
 ## Reproduce
 
-Use the [native build instructions](../README.md#native-hybrid-ray-tracing) for the combined result. The preset uses two diffuse segments and one reflection segment. Eight street lights and the three primary lights cast shadows. To reproduce the intermediate steps, start each build in a fresh checkout.
+Use the [native build instructions](../README.md#native-hybrid-ray-tracing) for the combined result. The preset uses two diffuse segments and one reflection segment. Eight street lights and the three primary lights cast shadows. [The SDK setup](../tools/sdk.ts) pins the resulting Git tree as well as the individual revisions.
+
+For the original measurements before ThreeRT [split visibility into two passes](https://github.com/meshy-dev/ThreeRT/pull/442), use the [earlier manual instructions](https://github.com/threert/EdinburghRT/blob/661a53c/README.md#native-hybrid-ray-tracing). Build each variant in a fresh checkout and pass the path to `npm run build -- <path>`.
 
 - **Temporal resolve + #440** uses `d3e2a1227d7c92059048ac6707dd62fb50534503` for #436 in place of `7fffc885`. At one reflection segment this earlier revision leaves the second diffuse segment unchanged.
 - **Temporal resolve** also replaces `pull/440/head` with `pull/434/head` and checks out `46dd206c0bc35e3172a467c6ede076399f4a9251` before the same five merges. The first two rows of the image gallery use this configuration for the middle column.

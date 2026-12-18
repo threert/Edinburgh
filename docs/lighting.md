@@ -72,21 +72,14 @@ The static city uses precomputed bounding spheres. With those bounds already cac
 
 ## Reproduce
 
-First follow the [native build steps](../README.md#native-hybrid-ray-tracing). Use the hybrid revision linked there. For the path renderer, use a separate checkout with the [macOS MetalFX build fix](https://github.com/meshy-dev/ThreeRT/pull/422), the [linear texture fix](https://github.com/meshy-dev/ThreeRT/pull/429), [opacity on primary and secondary rays](https://github.com/meshy-dev/ThreeRT/pull/430) and the [offline capture option](https://github.com/meshy-dev/ThreeRT/pull/431). From the EdinburghRT directory, run the following in a POSIX shell.
+First follow the [native build steps](../README.md#native-hybrid-ray-tracing). Use the hybrid revision linked there. For the path renderer, use a separate checkout with the [macOS MetalFX build fix](https://github.com/meshy-dev/ThreeRT/pull/422), the [linear texture fix](https://github.com/meshy-dev/ThreeRT/pull/429), [opacity on primary and secondary rays](https://github.com/meshy-dev/ThreeRT/pull/430) and the [offline capture option](https://github.com/meshy-dev/ThreeRT/pull/431). `sdk:path` prepares the [pinned path renderer](../tools/sdk.ts) in its own directory under `.local/`, verifies the source tree and builds the native host. Run these commands from EdinburghRT.
 
 ```sh
-git -C ../ThreeRT fetch origin pull/422/head pull/429/head pull/430/head pull/431/head
-git -C ../ThreeRT worktree add --detach ../ThreeRT-path 4600ccf435973071e0a114660d217169413a92d8
-git -C ../ThreeRT-path merge --no-edit 1bf68deda8b5e795ef30be6256f46ee6d0a192c2
-git -C ../ThreeRT-path merge --no-edit 31354d146ee86e50ac4b6f248e4a6a6d9c23ddac
-git -C ../ThreeRT-path merge --no-edit 4ca62c0a65a283142f7e20fbf1bc269ad9a2d333
-npm --prefix ../ThreeRT-path ci
-npm --prefix ../ThreeRT-path run build -- --renderer path
-export THREERT_PATH_DIR=../ThreeRT-path
+npm run sdk:path
 npm run compare:lighting
 ```
 
-Use `THREERT_DIR` for a hybrid SDK outside `../ThreeRT`. If both renderers are built in one checkout, leave `THREERT_PATH_DIR` unset. On PowerShell, set `$env:THREERT_PATH_DIR = "../ThreeRT-path"` in place of the export.
+To use your own path renderer, set `THREERT_PATH_DIR` to its checkout. Without this override the comparison uses the pinned path build if present, then the same checkout as the hybrid build. On PowerShell use `$env:THREERT_PATH_DIR = "../ThreeRT-path"`.
 
 Open `out/lighting.html` to drag the divider between Hybrid and the path tracer. The report embeds the original PNGs and works offline. Select **RGB error ×4** for the absolute channel differences. Black pixels match. Point at a pixel, tap it or use the arrow keys to magnify the same patch on both images and read both colors and the unscaled error. Hold Shift with an arrow key to move eight pixels at a time. The selected position stays fixed when you switch modes. The run also writes the images, logs and `out/lighting.json`. To render just one pair, use `npm run compare:lighting -- royal-mile 17.5` or `npm run compare:lighting -- crown 6.5`. Save any results you want to keep before repeating a run. To reproduce all three columns and switch between the two hybrid methods in the report, run the commands below. Paired mode launches the same additive build twice per view and enables the traced sky on the second launch. Both captures use the same path reference. The offline comparison opens from `out/offline/lighting.html`. The last command restores the default viewer.
 

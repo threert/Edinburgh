@@ -1,7 +1,8 @@
 // A matched lighting comparison, independent of the post-processed gallery.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
+import { sdkDirectory } from './sdk.ts'
 import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 import { PNG } from 'pngjs'
@@ -26,15 +27,14 @@ const {
   playback, tour, switches, dayNight, paired, offline, adjacent, only, hour, directory, size, pathFrames, spp, bounces,
 } = comparison(process.argv.slice(2))
 const out = join(root, directory)
-const sdk = resolve(process.env.THREERT_DIR || join(root, '..', 'ThreeRT'))
-const pathSDK = resolve(process.env.THREERT_PATH_DIR || sdk)
+const pathSDK = sdkDirectory('path')
 const binary = 'threert-path-sample' + (process.platform === 'win32' ? '.exe' : '')
 const pathHost = join(pathSDK, 'path', 'target', 'release', binary)
 const runtime = join(pathSDK, 'out', 'path', 'runtime.js')
 const hybridFrames = playback ? cycleFrames : tour ? tourFrames : 13
 const timeout = offline ? 2400 : 240
 if (!existsSync(pathHost) || !existsSync(runtime))
-  throw new Error('Build the ThreeRT path renderer first. See README.md or set THREERT_PATH_DIR.')
+  throw new Error('Run npm run sdk:path or set THREERT_PATH_DIR to a built ThreeRT path renderer.')
 
 async function trace(
   name: string,

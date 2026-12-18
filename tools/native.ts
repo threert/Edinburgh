@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import manifest from '../threert.json' with { type: 'json' }
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
+import { sdkDirectory } from './sdk.ts'
 import { spawnSync, type SpawnSyncOptions } from 'node:child_process'
 
 const root = join(import.meta.dirname, '..')
@@ -15,11 +16,11 @@ function run(program: string, argv: string[], options: SpawnSyncOptions) {
 if (command === 'build') {
   const additive = args.includes('--additive')
   const checkout = args.find((arg) => arg !== '--additive')
-  const sdk = resolve(checkout || process.env.THREERT_DIR || join(root, '..', 'ThreeRT'))
+  const sdk = sdkDirectory('hybrid', checkout)
   const cli = join(sdk, 'cli', 'threert.ts')
   if (!existsSync(cli))
     throw new Error(
-      'Point THREERT_DIR at a ThreeRT checkout or pass its path to npm run build -- <path>. See README.md.',
+      'Run npm run sdk:hybrid, set THREERT_DIR or pass a ThreeRT checkout to npm run build -- <path>.',
     )
   const preset = manifest.hybrid
   // Older ThreeRT checkouts still run the clock using their additive sky.

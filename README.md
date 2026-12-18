@@ -86,25 +86,17 @@ All scene assets are in this repository. The first run restores seven Brotli-com
 
 ## Native hybrid ray tracing
 
-The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/9988913c2ea6a4e217451774ba0a82fb8699d59b/webgpu/HYBRID.md) for the platform requirements.
+The day/night controls have been tested on Apple M5 with Metal. On macOS, install Rust and Xcode Command Line Tools. On Windows, install Rust with the MSVC toolchain and Visual Studio Build Tools with **Desktop development with C++**. See [ThreeRT’s desktop guide](https://github.com/meshy-dev/ThreeRT/blob/ec02014fbab747b3a969fb857cdef7468797b9c9/webgpu/HYBRID.md) for the platform requirements.
 
-From the EdinburghRT folder, after `npm ci`, build with the tested [ThreeRT revision](https://github.com/meshy-dev/ThreeRT/commit/9988913c2ea6a4e217451774ba0a82fb8699d59b).
+After `npm ci`, run the commands below in EdinburghRT. The first command uses Git to assemble the [tested ThreeRT revisions](tools/sdk.ts) in `.local/`, verifies the resulting Git tree and installs dependencies. Run it once per SDK revision. Existing ThreeRT checkouts stay untouched.
 
 ```sh
-git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT fetch origin pull/440/head pull/427/head pull/428/head pull/432/head pull/436/head pull/437/head
-git -C ../ThreeRT checkout --detach 9988913c2ea6a4e217451774ba0a82fb8699d59b
-git -C ../ThreeRT merge --no-edit 2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a
-git -C ../ThreeRT merge --no-edit 9d89e20afc1ffe50980a11de59c084c785667665
-git -C ../ThreeRT merge --no-edit 0b97e24966e1526314c6ffd20c740d30ad0e20cc
-git -C ../ThreeRT merge --no-edit 7fffc885bc68e43027f579fdd7205c9effe871d6
-git -C ../ThreeRT merge --no-edit 3fafd074c893b7ba1956e24ebf89f29b27b68d21
-npm --prefix ../ThreeRT ci
+npm run sdk:hybrid
 npm run build
 npm start
 ```
 
-If you already have ThreeRT, use `npm run build -- <path-to-ThreeRT>` or set `THREERT_DIR`. The first native build fetches the toolchain dependencies and JavaScriptCore on Windows. Keep the executable in `dist/` beside its runtime and assets.
+To use your own SDK, pass `npm run build -- <path-to-ThreeRT>` or set `THREERT_DIR`. These take priority over the pinned checkout, followed by the original `../ThreeRT` fallback. The first native build fetches the toolchain dependencies and JavaScriptCore on Windows. Keep the executable in `dist/` beside its runtime and assets.
 
 Look for `hardware ray queries: true` on startup. The balanced preset uses Sobol sampling, temporal denoising and a ray grid at half the output width and height. The scene renders at the window resolution by default. The first frame can take longer while the GPU compiles the scene.
 

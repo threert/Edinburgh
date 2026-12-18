@@ -86,25 +86,17 @@ npm run dev
 
 ## 原生混合光追
 
-已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/9988913c2ea6a4e217451774ba0a82fb8699d59b/webgpu/HYBRID.md)。
+已在 Apple M5 上用 Metal 验证昼夜切换。macOS 需要 Rust 和 Xcode 命令行工具。Windows 请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/ec02014fbab747b3a969fb857cdef7468797b9c9/webgpu/HYBRID.md)。
 
-在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/9988913c2ea6a4e217451774ba0a82fb8699d59b)构建。
+在 EdinburghRT 根目录运行过 `npm ci` 后，用 Git 准备[已验证的 ThreeRT 版本](tools/sdk.ts)。这一步只需运行一次。它在 `.local/` 下合并指定的提交，校验合并后的 Git 树，然后安装依赖。已有的 ThreeRT 工作目录保持不变。
 
 ```sh
-git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT fetch origin pull/440/head pull/427/head pull/428/head pull/432/head pull/436/head pull/437/head
-git -C ../ThreeRT checkout --detach 9988913c2ea6a4e217451774ba0a82fb8699d59b
-git -C ../ThreeRT merge --no-edit 2dc8fa8edcc932a4cb1ed83a41fa4ff57715b74a
-git -C ../ThreeRT merge --no-edit 9d89e20afc1ffe50980a11de59c084c785667665
-git -C ../ThreeRT merge --no-edit 0b97e24966e1526314c6ffd20c740d30ad0e20cc
-git -C ../ThreeRT merge --no-edit 7fffc885bc68e43027f579fdd7205c9effe871d6
-git -C ../ThreeRT merge --no-edit 3fafd074c893b7ba1956e24ebf89f29b27b68d21
-npm --prefix ../ThreeRT ci
+npm run sdk:hybrid
 npm run build
 npm start
 ```
 
-已有 ThreeRT 源码时，可以设置 `THREERT_DIR`，或用 `npm run build -- <ThreeRT目录>` 指定路径。Windows 首次构建会下载编译依赖和 JavaScriptCore。运行时请保留 `dist/` 里的可执行文件、运行库和资源目录。
+也可直接使用自己的 ThreeRT 源码。构建时按顺序查找 `npm run build -- <ThreeRT目录>` 指定的路径、`THREERT_DIR`、上述已验证版本和 `../ThreeRT`。Windows 首次构建会下载编译依赖和 JavaScriptCore。运行时请保留 `dist/` 里的可执行文件、运行库和资源目录。
 
 启动日志中出现 `hardware ray queries: true` 表示显卡支持硬件光线查询。默认使用 balanced 档、Sobol 采样和时域降噪。光线网格的宽高各为输出的一半。默认按窗口分辨率渲染。首次进入时 GPU 需要编译管线，首帧可能慢一些。
 

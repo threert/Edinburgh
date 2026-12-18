@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "scene": "node tools/scene.ts",
     "dev": "npm run scene && vite viewer --host 127.0.0.1",
+    "sdk:hybrid": "node tools/sdk.ts hybrid",
+    "sdk:path": "node tools/sdk.ts path",
     "build": "npm run typecheck && npm run scene && node tools/native.ts build",
     "start": "node tools/native.ts start",
     "test": "npm run typecheck && npm run scene && node --test test/*.test.ts",
