@@ -1,5 +1,7 @@
 # Hybrid lighting against the path tracer
 
+For the current full-resolution temporal filter, see [Temporal lighting](temporal-lighting.md). The measurements below use the earlier resolve.
+
 These tables use the three-light build. See [Street lights](street-lights.md) for the eleven-light build and its matching path references. The native viewer follows the available shadow budget, including when recording a comparison.
 
 Across nine matched 512×288 views, the traced lighting preset reduced mean absolute RGB error by **64.6%**, from **9.16 to 3.24** levels per channel. Mean block SSIM rose from **0.7411 to 0.9078**. Both measures improved in all nine views. The reference uses offline path tracing at 2,048 samples per pixel. The wet street at noon has the largest remaining error. Fine edges are softer in Hybrid and the reflected sky spreads differently across the stones.

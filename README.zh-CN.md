@@ -117,6 +117,8 @@ npm start
 
 [ThreeRT #434](https://github.com/meshy-dev/ThreeRT/pull/434) 让 8 盏街灯也能投下光追阴影。按 **7** 走到拱廊，按 **N** 切到午夜，再按 **L** 比较开关灯的效果。原生版默认分配 11 个光追阴影名额，`npm start -- --shadow-lights 3` 可恢复原来的配置。网页版和旧 SDK 保留主光源和两盏泛光灯的阴影。详见[街灯对照](docs/street-lights.md)。
 
+全分辨率下，镜头停稳后，时域抗锯齿会保留更多石铺路面的高光和窗框细节。切换昼夜时，首帧只使用新光照。见[与离线路径追踪的逐机位对比](docs/temporal-lighting.md)。
+
 上面的合并命令引入[原生时间控件修复](https://github.com/meshy-dev/ThreeRT/pull/427)、[首帧网格加速](https://github.com/meshy-dev/ThreeRT/pull/428)和[射线起点精度修复](https://github.com/meshy-dev/ThreeRT/pull/432)。三灯版的实测结果见[对照说明](docs/lighting.md#tested-sdk)。
 
 [查看 9 组与全路径追踪的同机位对比和复现步骤](docs/lighting.md)。对照时共用 HDR 天空和 AgX，关闭雾效和后期调色，保留街灯、窗光和场景材质。
@@ -156,6 +158,7 @@ npm start
 | `npm run typecheck` | 检查查看器、工具和测试的类型，不生成文件 |
 | `npm test` | 运行类型检查，验证资源、几何布局、高度图与移动逻辑，无需 GPU |
 | `npm run test:native` | 运行 72 帧硬件光追测试，检查漫游、切换预设和播放暂停。加 `-- --scaled` 检查时域升频 |
+| `npm run test:stability` | 反复切换昼夜，检查显示画面，测量静止时的逐帧变化 |
 | `npm run test:cycle` | 回放完整昼夜，检查时钟、光照历史和几何结构。加 `-- --capture` 可保存 720 张 1280×720 的连续画面 |
 | `npm run compare:lighting` | 输出同机位图像、误差表与离线滑动对照页 `out/lighting.html`，需先构建[路径追踪器](docs/lighting.md) |
 | `npm run compare:lighting -- --offline` | 从零累积，每像素 2,048 次采样、最多 8 次反弹，关闭路径追踪降噪。打开 `out/offline/lighting.html` 查看 |
@@ -169,7 +172,7 @@ npm start
 | `npm run web` | 在 `web/dist` 构建 edinburgh.threert.app：首页，以及 `/play/` 下的浏览器预览 |
 | `npm run deploy` | 把有变化的场景文件上传到 R2，并部署 [Worker](web/worker.ts)（维护者使用） |
 
-`test:native`、`test:cycle`、`test:tour`、`compare:lighting` 和 `gallery` 需要已构建的原生程序和支持硬件光线查询的显卡。
+`test:native`、`test:stability`、`test:cycle`、`test:tour`、`compare:lighting` 和 `gallery` 需要已构建的原生程序和支持硬件光线查询的显卡。
 
 ## 署名
 

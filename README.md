@@ -117,6 +117,8 @@ The native viewer uses [ThreeRT #424](https://github.com/meshy-dev/ThreeRT/pull/
 
 [ThreeRT #434](https://github.com/meshy-dev/ThreeRT/pull/434) adds shadows for the eight street lanterns. Press **7**, then **N** for midnight and **L** to compare the lit and unlit arcade. The native build requests 11 shadow lights. Use `npm start -- --shadow-lights 3` to return to the original light budget. The web viewer and older SDKs keep the three primary shadow lights. See the [street lighting comparison](docs/street-lights.md).
 
+At full resolution, the temporal filter preserves more paving highlights and window detail as the camera settles. Day and night switches start with a fresh image. See the [per-view path tracing comparison](docs/temporal-lighting.md).
+
 The three merge commands add [native time controls](https://github.com/meshy-dev/ThreeRT/pull/427), [faster first-frame mesh preparation](https://github.com/meshy-dev/ThreeRT/pull/428) and [more precise ray origins](https://github.com/meshy-dev/ThreeRT/pull/432). The [comparison guide](docs/lighting.md#tested-sdk) lists the three-light baseline.
 
 [Compare nine views with full path tracing and reproduce the results](docs/lighting.md). The comparisons use a common HDR sky and AgX with fog and post grading disabled. Streetlights, emissive windows and scene materials stay in place.
@@ -156,6 +158,7 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run typecheck` | Check the viewer, tools and tests without emitting JavaScript |
 | `npm test` | Run type checking and validate assets, mesh layout, height grids and navigation without a GPU |
 | `npm run test:native` | A 72-frame hardware RT walk checking navigation, light changes, playback and pause. Add `-- --scaled` to check TAAU |
+| `npm run test:stability` | Check repeated day and night switches and measure changes between still frames |
 | `npm run test:cycle` | Replay a full day and check the clock, lighting history and geometry. Add `-- --capture` to save 720 frames at 1280×720 |
 | `npm run compare:lighting` | Save matched native frames, error metrics and an offline comparison slider in `out/lighting.html`. Build the [path renderer](docs/lighting.md) first |
 | `npm run compare:lighting -- --offline` | Retrace each scene from scratch at 2,048 samples per pixel and eight bounces, with no denoising. Open `out/offline/lighting.html` |
@@ -169,7 +172,7 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run web` | Build edinburgh.threert.app in `web/dist`: the landing page and the browser viewer under `/play/` |
 | `npm run deploy` | Upload changed scene files to R2 and deploy the [Worker](web/worker.ts) (maintainers) |
 
-`test:native`, `test:cycle`, `test:tour`, `compare:lighting` and `gallery` require a native build and a GPU with hardware ray queries.
+`test:native`, `test:stability`, `test:cycle`, `test:tour`, `compare:lighting` and `gallery` require a native build and a GPU with hardware ray queries.
 
 ## Credits
 

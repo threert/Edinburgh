@@ -55,7 +55,10 @@ function firstFrame(tex: TextureNode, at: UV, size: UV) {
   return tap(-1, -1).add(tap(1, -1)).add(tap(1, 1)).add(tap(-1, 1)).mul(0.25).pow2()
 }
 
-const warmup = 12
+// The first frame is a filtered estimate from a single draw. Give it the
+// weight of two samples and accumulate up to a twenty-sample window.
+const initialSamples = 2
+const warmup = 20 - initialSamples
 
 export class MotionTRAA extends TRAANode {
   private readonly age = uniform(0)
@@ -120,10 +123,9 @@ export class MotionTRAA extends TRAANode {
         .and(prev.lessThanEqual(1).all())
         .and(edge.or(closest.sub(depth).lessThanEqual(this.depthThreshold)))
       const speed = motion.mul(size)
-      const rate = at.sub(prev).mul(size).length().div(this.maxVelocityLength).saturate()
-      // Start with the spatial estimate. Give the next few samples more
-      // influence until we reach the usual 1/20 minimum current weight.
-      const minimum = this.age.add(8).reciprocal().toVar()
+      const pixels = speed.length()
+      const rate = pixels.div(this.maxVelocityLength).saturate()
+      const minimum = this.age.add(initialSamples).reciprocal().toVar()
       if (this.useSubpixelCorrection) {
         const phase = speed.fract().abs()
         const axis = max(phase, phase.oneMinus())
@@ -165,7 +167,7 @@ export class MotionTRAA extends TRAANode {
       // inside this per-pixel branch, where screen derivatives are undefined.
       const previous = vec4(0).toVar()
       If(valid, () => {
-        If(speed.length().greaterThan(0.001), () => {
+        If(pixels.greaterThan(0.001), () => {
           previous.assign(catmullRom(history, prev, size))
         }).Else(() => {
           previous.assign(history.sample(prev))
@@ -173,8 +175,13 @@ export class MotionTRAA extends TRAANode {
       })
       const low = mean.sub(spread)
       const high = mean.add(spread)
+      // A single jittered sample can miss a narrow highlight on the paving
+      // or the edge of a window. Keep some history outside the current box
+      // near rest. Restore the full clip by 0.4 pixels of motion per frame.
+      const still = pixels.div(0.4).oneMinus().saturate()
       const clipped = clipAABB(mean.clamp(low, high), previous, low, high)
-      const resolved = flickerReduction(current, clipped, weight).toVar()
+      const filtered = mix(clipped, previous, still.mul(0.85))
+      const resolved = flickerReduction(current, filtered, weight).toVar()
       If(this.age.equal(0), () => {
         resolved.assign(firstFrame(this.beautyNode, at, size))
       })

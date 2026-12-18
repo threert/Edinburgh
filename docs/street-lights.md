@@ -1,5 +1,7 @@
 # Street lights
 
+For the current full-resolution temporal filter, see [Temporal lighting](temporal-lighting.md). The measurements below use the earlier resolve.
+
 Press **7** to visit the arcade or **5** for the doorway, then press **N** for midnight. **L** switches the city lights with the clock and camera held still. **Shift+L** returns to the automatic schedule. Try **P** to watch the lights fade during sunrise and sunset.
 
 ## Shadow budget
