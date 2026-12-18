@@ -77,3 +77,4 @@ The table uses traced sky with two diffuse segments. The ray grid is half the im
 | 512×288 | Fixed views | 9 | 3.27 | 6.56 | 0.9044 |
 | 512×288 | Light switches | 8 | 2.78 | 5.89 | 0.9185 |
 | 512×288 | Walking tour | 15 | 3.26 | 7.02 | 0.9066 |
+| 512×288 | Continuous day | 12 | 3.04 | 6.16 | 0.9191 |
