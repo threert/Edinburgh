@@ -96,3 +96,22 @@ With eleven lights and a 640×360 ray grid, tracing the sky lowered RGB MAE by *
 | **Mean** | | **8.69** | **2.74** | **0.7403** | **0.9184** |
 
 Use `npm run build -- --additive`, then `npm run compare:lighting -- --offline --paired --hd`. Open `out/offline/hd/lighting.html` and switch between the two Hybrid estimates. Run `npm run build` to restore the traced preset.
+
+## Consecutive frames
+
+Each replay includes five short windows with seven consecutive frames. The change error compares signed RGB differences between successive frames in Hybrid and path tracing on a 0–255 scale. It averages 30 pairs, excluding transitions between windows. Each midpoint also occurs in the sparse captures above. In both renderers those five PNGs matched byte for byte across the two runs.
+
+| Sequence | Frames | MAE | RMSE | SSIM | Change error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Walking tour | 985 | 3.149 | 6.709 | 0.9111 | 2.2769 |
+
+Add `--adjacent` to the 512×288 offline tour or cycle command to reproduce these windows. Open `out/offline/tour/adjacent/lighting.html` or `out/offline/playback/adjacent/lighting.html`.
+
+## Live path reference
+
+Omit `--offline` to compare against the denoised path renderer at 512×288. It accumulates 16 frames of eight samples each with up to five bounces. This gives a faster estimate with a different noise and filtering profile. All 34 Hybrid PNGs in the completed comparisons below, including first frames and the additive baseline where applicable, matched the offline runs byte for byte.
+
+| Sequence | Observations | MAE | RMSE | SSIM |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed views | 9 | 3.76 | 6.68 | 0.9029 |
+| Light switches | 8 | 3.09 | 5.71 | 0.9171 |
