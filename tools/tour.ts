@@ -66,7 +66,7 @@ const duration = 6 * 30
 const stride = warmup + duration + 1
 export const tourFrames = shots.length * stride
 
-export function tourFrame(t: number, size: Resolution) {
+export function tourFrame(t: number, size: Resolution, adjacent = false) {
   const shot = Math.floor(t / stride)
   const take = shots[shot]
   if (!take || !Number.isInteger(t)) throw new RangeError('Invalid tour frame')
@@ -80,7 +80,7 @@ export function tourFrame(t: number, size: Resolution) {
     hour: Math.round((take.hour + step / 150) * 1e6) / 1e6,
     view,
     index: i >= 0 && i < duration ? shot * duration + i : -1,
-    observe: i === 30 || i === 90 || i === 150,
+    observe: adjacent ? Math.abs(i - 90) <= 3 : i === 30 || i === 90 || i === 150,
   }
 }
 
@@ -130,10 +130,10 @@ function replay(
   }
 }
 
-export function captureTour(size: Resolution, out: string, reference: boolean) {
+export function captureTour(size: Resolution, out: string, reference: boolean, adjacent = false) {
   mkdirSync(out, { recursive: true })
   const files: Record<number, string> = {}
-  const frames = Array.from({ length: tourFrames }, (_, t) => tourFrame(t, size))
+  const frames = Array.from({ length: tourFrames }, (_, t) => tourFrame(t, size, adjacent))
   for (const [t, frame] of frames.entries()) {
     if (reference && frame.observe) {
       files[t] = join(out, frame.name + '-' + frame.hour + 'h-hybrid.png')

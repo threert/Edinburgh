@@ -13,6 +13,7 @@
   select, button { font:inherit; padding:7px 10px; background:#222830; border:1px solid #495260; border-radius:6px; max-width:100% }
   nav { margin:22px 0 12px }
   button { cursor:pointer }
+  button:disabled { cursor:default; opacity:.5 }
   button[aria-pressed=true] { background:#f2c287; border-color:#f2c287; color:#211912 }
   canvas { background:#080b10; width:100%; image-rendering:pixelated }
   #errors { position:absolute; inset:0; height:100%; cursor:crosshair }
@@ -45,6 +46,7 @@
   <select id="view" aria-label="View and time"></select>
   <select id="mode" aria-label="Hybrid lighting mode"></select>
   <button id="difference" type="button" aria-pressed="false" aria-controls="errors">RGB error ×4</button>
+  <button hidden id="temporal" type="button" aria-pressed="false" aria-controls="errors">Change error ×4</button>
 </nav>
 <figure>
   <img id="right" alt="Path-traced reference">
@@ -62,6 +64,8 @@
 </div>
 <section id="scores" aria-live="polite"><span id="current"></span><strong id="mean"></strong></section>
 <p><span id="help">Drag across the image or use the arrow keys.</span> Lower MAE and RMSE indicate smaller RGB errors (0–255). Higher SSIM indicates closer luminance structure.</p>
+<p hidden id="changes">Change MAE compares the signed RGB change since the previous frame in each renderer.
+  A lower value means closer motion and lighting changes. The first frame of each sequence has no pair.</p>
 <footer id="settings"></footer>
 <script>
 const data = /* CAPTURES */
@@ -69,16 +73,22 @@ const get = id => document.getElementById(id)
 const view = get('view'), mode = get('mode'), range = document.querySelector('input')
 const figure = document.querySelector('figure')
 const toggle = get('difference'), canvas = get('errors'), pixel = get('pixel')
+const temporal = get('temporal')
+const adjacent = data.change !== undefined
+temporal.hidden = get('changes').hidden = !adjacent
 const context = canvas.getContext('2d', { willReadFrequently:true })
 const detail = get('detail')
 const crops = [get('detailLeft'), get('detailRight')].map(c => c.getContext('2d'))
 if (data.size === '1280x720') document.body.style.maxWidth = '1280px'
 let revision = 0, samples, cursor
-const stamp = hour => new Date(Math.floor(hour * 60 + 1e-8) * 60000).toISOString().slice(11,16)
+const stamp = hour => adjacent
+  ? new Date(Math.round(hour * 3600) * 1000).toISOString().slice(11,19)
+  : new Date(Math.floor(hour * 60 + 1e-8) * 60000).toISOString().slice(11,16)
 data.rows.forEach((row,i) => {
   const label = row.name.replaceAll('-', ' ') + '  ·  ' + stamp(row.hour)
   view.add(new Option(label + (row.lights ? '  ·  Lights ' + row.lights : ''), i))
 })
+if (adjacent && data.rows[1]?.change !== undefined) view.selectedIndex = 1
 const hybrid = data.quality.tracedSky ? 'Traced sky · ' + data.quality.diffuseBounces + (data.quality.diffuseBounces === 1 ? ' diffuse segment' : ' diffuse segments') : 'Additive sky'
 mode.add(new Option(data.first ? 'Frame ' + data.hybridFrames + ' after switch' : hybrid,'hybrid'))
 if (data.first) mode.add(new Option('First frame after switch','baseline'))
@@ -94,9 +104,9 @@ function inspect(x, y) {
   const offset = 4 * (y * canvas.width + x)
   const rgb = data => data.slice(offset, offset + 3)
   const a = rgb(samples.left), b = rgb(samples.right)
-  const diff = a.map((v, i) => Math.abs(v - b[i]))
-  const kind = mode.value === 'baseline' ? (data.first ? 'First frame ' : 'Additive ') : 'Hybrid '
-  pixel.textContent = [x + ', ' + y, kind + a.join(' '), 'Path ' + b.join(' '), '|Δ| ' + diff.join(' ')].join('   ·   ')
+  const diff = Array.from(a, (v, i) => Math.abs(v - b[i]))
+  const kind = samples.change ? 'Hybrid Δ ' : mode.value === 'baseline' ? (data.first ? 'First frame ' : 'Additive ') : 'Hybrid '
+  pixel.textContent = [x + ', ' + y, kind + a.join(' '), (samples.change ? 'Path Δ ' : 'Path ') + b.join(' '), '|Δ| ' + diff.join(' ')].join('   ·   ')
   // Preserve alignment at the image boundary. Outside pixels stay blank.
   detail.hidden = false
   get('detailLabel').textContent = get('label').textContent
@@ -121,11 +131,14 @@ canvas.onkeydown = e => {
 }
 async function difference() {
   const request = ++revision
-  const visible = toggle.getAttribute('aria-pressed') === 'true'
+  const change = temporal.getAttribute('aria-pressed') === 'true'
+  const visible = change || toggle.getAttribute('aria-pressed') === 'true'
   range.hidden = visible
   canvas.hidden = pixel.hidden = !visible
   figure.classList.toggle('error', visible)
-  get('help').textContent = visible
+  get('help').textContent = change
+    ? 'The map shows four times the absolute difference in RGB changes. The probe shows signed changes. Both crops show the current frame.'
+    : visible
     ? 'Black means a match. The image shows four times each absolute channel difference, clipped at 255. Point, tap or use the arrow keys to inspect the original values.'
     : 'Drag across the image or use the arrow keys.'
   samples = undefined
@@ -135,8 +148,17 @@ async function difference() {
   context.clearRect(0, 0, canvas.width, canvas.height)
   pixel.textContent = 'Loading comparison…'
   const left = get('left'), right = get('right')
+  const images = [left, right]
+  if (change) {
+    const previous = data.rows[view.selectedIndex - 1]
+    for (const src of [previous.hybrid, previous.path]) {
+      const image = new Image()
+      image.src = src
+      images.push(image)
+    }
+  }
   try {
-    await Promise.all([left.decode(), right.decode()])
+    await Promise.all(images.map(img => img.decode()))
   } catch {
     if (request === revision) pixel.textContent = 'Could not decode the capture.'
     return
@@ -147,7 +169,16 @@ async function difference() {
     context.drawImage(img, 0, 0)
     return context.getImageData(0, 0, w, h).data
   }
-  samples = { left:read(left), right:read(right) }
+  function values(i) {
+    const current = read(images[i])
+    if (!change) return current
+    const before = read(images[i + 2])
+    // The signed change can reach ±255, and the two changes can differ by 510.
+    const delta = new Int16Array(current.length)
+    for (let j = 0; j < delta.length; j++) delta[j] = current[j] - before[j]
+    return delta
+  }
+  samples = { left:values(0), right:values(1), change }
   const image = context.createImageData(w, h)
   for (let i = 0; i < image.data.length; i++) {
     image.data[i] = i % 4 === 3 ? 255 : Math.abs(samples.left[i] - samples.right[i]) * 4
@@ -156,13 +187,18 @@ async function difference() {
   if (cursor && cursor.x < w && cursor.y < h) inspect(cursor.x, cursor.y)
   else inspect(Math.floor(w / 2), Math.floor(h / 2))
 }
-toggle.onclick = () => {
-  toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'))
-  difference()
+for (const button of [toggle, temporal]) {
+  button.onclick = () => {
+    const enable = button.getAttribute('aria-pressed') !== 'true'
+    for (const el of [toggle, temporal]) el.setAttribute('aria-pressed', String(el === button && enable))
+    difference()
+  }
 }
 function show() {
   const i = view.selectedIndex, row = data.rows[i], baseline = mode.value === 'baseline'
   get('count').textContent = 'View ' + (i+1) + ' of ' + data.rows.length
+  temporal.disabled = row.change === undefined
+  if (temporal.disabled) temporal.setAttribute('aria-pressed', 'false')
   get('right').src = row.path
   get('left').src = row[mode.value]
   difference()
@@ -171,6 +207,10 @@ function show() {
   get('label').textContent = data.first ? 'Hybrid RT · Frame ' + frame : additive ? 'Additive sky' : data.tour ? 'Hybrid RT · Moving' : data.playback ? 'Hybrid RT · Playing' : 'Hybrid RT'
   get('current').textContent = describe(baseline ? row.first || row.additive : row)
   get('mean').textContent = 'Mean   ·   ' + describe(baseline ? data.first || data.additive : data.average)
+  if (adjacent) {
+    get('current').textContent += row.change === undefined ? '   ·   First frame' : '   ·   Change MAE ' + row.change.toFixed(2)
+    get('mean').textContent += '   ·   Change MAE ' + data.change.toFixed(2)
+  }
   const sequence = data.first ? 'Lights ' + row.lights + ', frame ' + frame : data.tour ? 'Moving camera and clock' : data.playback ? 'Continuous 24-hour playback' : data.hybridFrames + ' hybrid frames'
   const reference = data.offline
     ? 'Offline path tracing, ' + data.spp + ' spp, denoiser off'

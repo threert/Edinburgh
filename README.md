@@ -159,6 +159,7 @@ The scene has **3.95 million triangles** in **133 mesh groups**. The camera uses
 | `npm run compare:lighting -- --cycle` | Compare 12 instants without pausing the clock. Open `out/playback/lighting.html` |
 | `npm run compare:lighting -- --lights` | Switch city lights at four fixed cameras. Compare the first and thirteenth frames with the path tracer in `out/lights/lighting.html` |
 | `npm run compare:lighting -- --tour` | Compare 15 frames while the camera and clock move together. Open `out/tour/lighting.html` |
+| `npm run compare:lighting -- --tour --adjacent` | Compare the RGB changes between consecutive frames in five camera moves. Replace `--tour` with `--cycle` to hold the camera still. See [frame-to-frame changes](docs/lighting.md#frame-to-frame-changes) |
 | `npm run test:tour` | Record five moving shots at 30 fixed steps per second, producing 900 native 1280×720 images |
 | `npm run gallery` | Five native captures in `out/`. Try `npm run gallery -- --hour 17.5 royal-mile` for dusk |
 | `npm run web` | Build edinburgh.threert.app in `web/dist`: the landing page and the browser viewer under `/play/` |

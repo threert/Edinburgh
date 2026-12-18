@@ -11,6 +11,7 @@ export type LightingRow = Score & {
   additive?: Score
   lights?: ManualLights
   first?: Score
+  change?: number
 }
 
 export function captureName(name: string, hour: number, lights?: ManualLights) {
@@ -29,6 +30,7 @@ export function writeReport(
   result: {
     rows: LightingRow[]
     average: Score
+    change?: number
     additive?: Score
     first?: Score
     quality: { tracedSky: boolean; diffuseBounces: number }

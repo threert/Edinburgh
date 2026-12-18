@@ -4,9 +4,7 @@ interface Image {
   data: Uint8Array
 }
 
-// Display-referred RGB error and non-overlapping 8×8 luminance SSIM.
-// Compare every pixel, including silhouettes and the visible sky.
-export function imageError(a: Image, b: Image) {
+function checkPair(a: Image, b: Image) {
   const { width, height } = a
   const length = 4 * width * height
   if (
@@ -17,6 +15,30 @@ export function imageError(a: Image, b: Image) {
     b.data.length !== length
   )
     throw new Error('Expected two equal-sized RGBA images')
+}
+
+// Compare signed frame-to-frame changes. A static color offset cancels,
+// while a missed transition and a change in the wrong direction both count.
+export function changeError(before: Image, after: Image, pathBefore: Image, pathAfter: Image) {
+  checkPair(before, after)
+  checkPair(pathBefore, pathAfter)
+  checkPair(after, pathAfter)
+  let total = 0
+  for (let i = 0; i < after.data.length; i += 4) {
+    for (let j = i; j < i + 3; j++) {
+      const hybrid = after.data[j]! - before.data[j]!
+      const reference = pathAfter.data[j]! - pathBefore.data[j]!
+      total += Math.abs(hybrid - reference)
+    }
+  }
+  return total / (3 * after.width * after.height)
+}
+
+// Display-referred RGB error and non-overlapping 8×8 luminance SSIM.
+// Compare every pixel, including silhouettes and the visible sky.
+export function imageError(a: Image, b: Image) {
+  checkPair(a, b)
+  const { width, height } = a
   const luma = (p: Uint8Array, i: number) =>
     0.2126 * p[i]! + 0.7152 * p[i + 1]! + 0.0722 * p[i + 2]!
   let absolute = 0,

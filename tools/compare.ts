@@ -7,7 +7,7 @@ import { build } from 'esbuild'
 import { PNG } from 'pngjs'
 import { capture } from './offscreen.ts'
 import { comparison } from './compare-options.ts'
-import { imageError } from './image-error.ts'
+import { changeError, imageError } from './image-error.ts'
 import manifest from '../threert.json' with { type: 'json' }
 import {
   captureName,
@@ -18,12 +18,12 @@ import {
 } from './lighting-report.ts'
 import { captureLights } from './city-lights.ts'
 import { frame, views, type View } from './views.ts'
-import { captureDay, cycleFrames, dayTick } from './cycle.ts'
+import { captureDay, cycleFrames, dayObservations, dayTick } from './cycle.ts'
 import { captureTour, tourFrames } from './tour.ts'
 
 const root = join(import.meta.dirname, '..')
 const {
-  playback, tour, switches, paired, offline, only, hour, directory, size, pathFrames, spp, bounces,
+  playback, tour, switches, paired, offline, adjacent, only, hour, directory, size, pathFrames, spp, bounces,
 } = comparison(process.argv.slice(2))
 const out = join(root, directory)
 const sdk = resolve(process.env.THREERT_DIR || join(root, '..', 'ThreeRT'))
@@ -177,7 +177,7 @@ if (playback) {
   const camera = only ?? 'royal-mile'
   const view = views[camera]
   if (!Object.hasOwn(views, camera) || !view) throw Error('Unknown view ' + camera)
-  const hours = [5.5, 6, 6.5, 8, 12, 16, 17.5, 18, 18.5, 20, 0, 5]
+  const hours = dayObservations(adjacent)
   mkdirSync(out, { recursive: true })
   const shots: Record<number, string> = {}
   for (const hour of hours) {
@@ -188,7 +188,7 @@ if (playback) {
   }
   continuous = qualityOf(captureDay(view, size, shots, out))
 } else if (tour) {
-  const { log, observations } = captureTour(size, out, true)
+  const { log, observations } = captureTour(size, out, true, adjacent)
   continuous = qualityOf(log)
   for (const { name, hour, view } of observations) entries.push([name, hour, view])
 } else if (switches) {
@@ -208,6 +208,7 @@ if (playback) {
 }
 let quality: ReturnType<typeof hybrid> | undefined
 const rows: LightingRow[] = []
+let previous: { name: string; tick: number; hybrid: PNG; reference: PNG } | undefined
 for (const [name, hour, pose, lights] of entries) {
   const view = pose ?? views[name]
   if (!Object.hasOwn(views, name) || !view || !(hour >= 0 && hour < 24))
@@ -233,11 +234,20 @@ for (const [name, hour, pose, lights] of entries) {
     PNG.sync.read(readFileSync(join(out, base + '-' + suffix + '.png')))
   const reference = read('path')
   assert.equal(reference.width + 'x' + reference.height, size, 'Unexpected reference resolution')
-  const metrics = imageError(read('hybrid'), reference)
+  const current = read('hybrid')
+  const metrics = imageError(current, reference)
+  let change: number | undefined
+  if (adjacent) {
+    const tick = dayTick(hour)
+    if (previous?.name === name && tick === previous.tick + 1)
+      change = changeError(previous.hybrid, current, previous.reference, reference)
+    previous = { name, tick, hybrid: current, reference }
+  }
   rows.push({
     name,
     hour,
     ...metrics,
+    ...(change !== undefined ? { change } : {}),
     ...(pose ? { pose } : {}),
     ...(lights ? { lights, first: imageError(read('first'), reference) } : {}),
     ...(paired ? { additive: imageError(read('additive'), reference) } : {}),
@@ -246,8 +256,11 @@ for (const [name, hour, pose, lights] of entries) {
 }
 assert(quality)
 const average = meanScore(rows)
+const changes = rows.flatMap((row) => (row.change === undefined ? [] : [row.change]))
+if (adjacent) assert.equal(changes.length, 5 * 6, 'Expected five sequences of seven consecutive frames')
 const result = {
   size,
+  ...(adjacent ? { change: changes.reduce((a, b) => a + b, 0) / changes.length } : {}),
   quality,
   hybridFrames,
   ...(playback ? { playback: true } : {}),
@@ -264,6 +277,7 @@ const result = {
 writeFileSync(join(out, 'lighting.json'), JSON.stringify(result, null, 2) + '\n')
 writeReport(out, result)
 console.log('Average', average)
+if (adjacent) console.log('Mean frame-to-frame RGB change error', result.change)
 if (result.additive) console.log('Additive average', result.additive)
 if (result.first) console.log('First frame after a switch', result.first)
 console.log('Open', join(out, 'lighting.html'), 'for the interactive comparison.')

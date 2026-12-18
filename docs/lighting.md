@@ -164,6 +164,21 @@ The replay checks that lighting history resets at the five take boundaries and a
 
 For a video with the viewer's fog, sky and post effects, run `npm run test:tour`. The command saves all 900 frames to a new `out/tour-*` directory. Inside that directory, use the FFmpeg command below with `tour.mp4` as the output filename. The resulting 30-second recording uses fixed time steps and excludes the warm-up before each take.
 
+## Frame-to-frame changes
+
+Run either comparison with the traced build.
+
+| Command | Frames | Report |
+| --- | --- | --- |
+| `npm run compare:lighting -- --offline --tour --adjacent` | Seven consecutive frames around the midpoint of each of five moving shots | `out/offline/tour/adjacent/lighting.html` |
+| `npm run compare:lighting -- --offline --cycle --adjacent` | Seven consecutive frames centered on 06:00, 06:30, 17:30, 18:00 and 00:00 at a fixed camera | `out/offline/playback/adjacent/lighting.html` |
+
+Both replays advance the clock by 24 scene seconds per frame at 30 steps per second. The comparison keeps the original history between observations. The path tracer renders a fresh reference at all 35 poses and times. Omit `--offline` for the quicker denoised reference or add `--hd` for 720p.
+
+**Change MAE** measures how closely Hybrid follows the path tracer from one frame to the next. For each RGB channel, compute `abs((hybridNow - hybridBefore) - (pathNow - pathBefore))`. Average over the image, then over the 30 adjacent pairs. The first frame of each group has no predecessor. The report also shows the regular image scores for all 35 frames.
+
+Select **Change error ×4** for a magnified error map. The pixel probe shows both signed RGB changes and their absolute difference. A constant color offset cancels. A moving edge, lagging shadow or sudden change in a reflection can all raise this score. Reference noise also affects it. Check the image error alongside the change error when judging flicker.
+
 ## Playback and frame time
 
 Run `npm run test:cycle` with the default traced build. The replay presses P at 05:00, advances the two-minute day in 3,600 equal steps and presses P again. It checks the clock, hardware ray tracing, lighting and TRAA history and the static geometry after every frame. The default 256×144 run keeps the test small.

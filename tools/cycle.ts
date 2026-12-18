@@ -25,6 +25,18 @@ export function dayTick(hour: number) {
   return Math.round(((elapsed || 24) * steps) / 24)
 }
 
+// Each seven-frame window runs without stopping the clock. Preserve the
+// order across midnight, when the hour wraps but the tick still increases.
+export function dayObservations(adjacent = false) {
+  if (!adjacent) return [5.5, 6, 6.5, 8, 12, 16, 17.5, 18, 18.5, 20, 0, 5]
+  return [6, 6.5, 17.5, 18, 0].flatMap((hour) =>
+    Array.from({ length: 7 }, (_, i) => {
+      const tick = dayTick(hour) + i - 3
+      return Math.round(((start + (24 * tick) / steps) % 24) * 1e6) / 1e6
+    }),
+  )
+}
+
 type Shots = Record<number, string>
 
 function replay(

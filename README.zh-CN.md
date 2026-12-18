@@ -159,6 +159,7 @@ npm start
 | `npm run compare:lighting -- --cycle` | 在时钟连续运行时截取 12 个时刻，与全路径追踪逐一对比。打开 `out/playback/lighting.html` 查看 |
 | `npm run compare:lighting -- --lights` | 在四个固定机位开关城市照明，对比切换后第 1 帧、第 13 帧和路径追踪结果。打开 `out/lights/lighting.html` 查看 |
 | `npm run compare:lighting -- --tour` | 让镜头和时间一起变化，截取 15 个画面，逐帧对齐路径追踪机位。打开 `out/tour/lighting.html` 查看 |
+| `npm run compare:lighting -- --tour --adjacent` | 逐帧对比 5 段镜头移动时的颜色变化。用 `--cycle` 替换 `--tour` 可固定镜头。见[连续帧误差说明](docs/lighting.md#frame-to-frame-changes) |
 | `npm run test:tour` | 以每秒 30 帧的固定步长录制 5 段移动镜头，原生输出共 900 张 1280×720 图像 |
 | `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/`。用 `npm run gallery -- --hour 17.5 royal-mile` 拍摄黄昏 |
 | `npm run web` | 在 `web/dist` 构建 edinburgh.threert.app：首页，以及 `/play/` 下的浏览器预览 |

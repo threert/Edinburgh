@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import test from 'node:test'
 import { comparison } from '../tools/compare-options.ts'
+import { dayObservations, dayTick } from '../tools/cycle.ts'
+import { tourFrame, tourFrames } from '../tools/tour.ts'
 
 test('the live and offline references keep separate sample budgets and output folders', () => {
   for (const [flags, folder, size, frames, samples, bounces] of [
@@ -32,4 +34,33 @@ test('reject incompatible replays, unknown views and invalid hours before loadin
     ['rain', '24'], ['rain', 'NaN'], ['rain', '0', '12'], ['--offlne'],
   ])
     assert.throws(() => comparison(args))
+})
+
+test('adjacent frames require a continuous replay and keep their own output', () => {
+  for (const args of [[], ['--lights'], ['--paired'], ['rain', '12']])
+    assert.throws(() => comparison(['--adjacent', ...args]), /--tour or --cycle/)
+  for (const [flag, dir] of [['--tour', 'tour'], ['--cycle', 'playback']] as const) {
+    const c = comparison(['--adjacent', '--offline', '--hd', flag])
+    assert.equal(c.directory, join('out', 'offline', 'hd', dir, 'adjacent'))
+    assert.equal(c.spp, 2048)
+  }
+})
+
+test('each replay takes five groups of seven successive frames, including midnight', () => {
+  const tour = Array.from({ length: tourFrames }, (_, i) => tourFrame(i, '512x288', true))
+    .filter((frame) => frame.observe)
+  const day = dayObservations(true)
+  assert.deepEqual(day.filter((_, i) => i % 7 === 3), [6, 6.5, 17.5, 18, 0])
+  assert.deepEqual(tour.filter((_, i) => i % 7 === 3).map((f) => f.hour), [6.1, 12.6, 18.1, 0.6, 1.8])
+  for (const times of [day, tour.map((f) => f.hour)]) {
+    assert.equal(times.length, 35)
+    const ticks = times.map(dayTick)
+    for (let i = 1; i < ticks.length; i++)
+      assert.equal(ticks[i]! - ticks[i - 1]! === 1, i % 7 !== 0)
+  }
+  for (let i = 1; i < tour.length; i++) {
+    if (i % 7 === 0) continue
+    assert.equal(tour[i]!.name, tour[i - 1]!.name)
+    assert.equal(tour[i]!.index, tour[i - 1]!.index + 1)
+  }
 })
