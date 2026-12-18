@@ -15,17 +15,20 @@ import type { Node, NodeBuilder, NodeMaterial, RenderTarget, TextureNode } from 
 
 type UV = Node<'vec2'>
 
+// Keys cubic reconstruction with a = -0.65. Slightly stronger negative
+// lobes preserve fine stonework over successive fractional reprojections.
 // Hardware linear interpolation combines the two middle taps on each axis.
 // Skip the four corners and normalize the remaining cross for constant HDR.
-function catmullRom(tex: TextureNode, coord: UV, extent: UV) {
+function cubicHistory(tex: TextureNode, coord: UV, extent: UV) {
   const position = coord.mul(extent)
   const center = position.sub(0.5).floor().add(0.5)
   const f = position.sub(center)
   const g = f.oneMinus()
-  const left = f.mul(g).mul(g).mul(-0.5)
-  const right = f.mul(f).mul(g).mul(-0.5)
+  const a = -0.65
+  const left = f.mul(g).mul(g).mul(a)
+  const right = f.mul(f).mul(g).mul(a)
   const middle = left.add(right).oneMinus()
-  const w2 = g.mul(g).mul(g.mul(1.5).sub(2.5)).add(1)
+  const w2 = g.mul(g).mul(g.mul(2 + a).sub(3 + a)).add(1)
   const mid = center.add(w2.div(middle)).div(extent)
   const lo = center.sub(1).div(extent)
   const hi = center.add(2).div(extent)
@@ -58,7 +61,8 @@ function firstFrame(tex: TextureNode, at: UV, size: UV) {
 // The first frame is a filtered estimate from a single draw. Give it the
 // weight of two samples and accumulate up to a twenty-sample window.
 const initialSamples = 2
-const warmup = 20 - initialSamples
+const samples = 20
+const warmup = samples - initialSamples
 
 export class MotionTRAA extends TRAANode {
   private readonly age = uniform(0)
@@ -125,7 +129,14 @@ export class MotionTRAA extends TRAANode {
       const speed = motion.mul(size)
       const pixels = speed.length()
       const rate = pixels.div(this.maxVelocityLength).saturate()
-      const minimum = this.age.add(initialSamples).reciprocal().toVar()
+      // Once the camera moves by a pixel per frame, give the new
+      // sample more weight to avoid dragging old edges along.
+      const movement = pixels.saturate()
+      const minimum = this.age
+        .add(initialSamples)
+        .reciprocal()
+        .max(mix(1 / samples, 0.08, movement))
+        .toVar()
       if (this.useSubpixelCorrection) {
         const phase = speed.fract().abs()
         const axis = max(phase, phase.oneMinus())
@@ -156,7 +167,10 @@ export class MotionTRAA extends TRAANode {
       const mean = total.div(9)
       // A wider initial clip box keeps the filtered edges from snapping
       // back to a single jittered sample as soon as the camera is still.
-      const width = mix(1.5, 1, this.age.div(warmup))
+      // Gentle motion still has subpixel detail from earlier draws.
+      // The rate term below tightens the box again at high velocity.
+      const stationaryWidth = mix(1.5, 1, this.age.div(warmup))
+      const width = mix(stationaryWidth, 1.35, movement)
       const spread = squared
         .div(9)
         .sub(mean.pow2())
@@ -168,7 +182,7 @@ export class MotionTRAA extends TRAANode {
       const previous = vec4(0).toVar()
       If(valid, () => {
         If(pixels.greaterThan(0.001), () => {
-          previous.assign(catmullRom(history, prev, size))
+          previous.assign(cubicHistory(history, prev, size))
         }).Else(() => {
           previous.assign(history.sample(prev))
         })

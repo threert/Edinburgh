@@ -93,6 +93,40 @@ The table gives RGB MAE against the path image **before** and **after** the cloc
 
 Run `npm run compare:lighting -- --offline --day-night` and open `out/offline/day-night/lighting.html`. Choose either frame in the comparison menu. Add `--hd` to render at 1280×720.
 
+## Detail in motion
+
+The five camera moves each have a short stationary lead-in. At slow walking speeds, repeated resampling can soften the crown steeple and stone trim. A cubic kernel with coefficient −0.65 preserves more detail during reprojection. The number of texture reads stays the same. At one pixel of motion per frame the minimum current weight rises from 5% to 8% and the clipping width approaches 1.35 standard deviations. The existing speed term still tightens the bounds on faster motion.
+
+Each replay advances both the camera and the clock over 985 frames. The first set takes three observations per shot. The second takes seven consecutive frames around each midpoint, so five images appear in both sets. The change column measures errors in signed RGB differences over the 30 within-shot pairs. It excludes camera cuts.
+
+| Observations | Revision | MAE ↓ | RMSE ↓ | SSIM ↑ | Change ↓ |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 5 × 3 poses | Street lights (#7) | 3.264 | 7.022 | 0.9066 | – |
+| 5 × 3 poses | Earlier temporal resolve | 3.234 | 6.968 | 0.9096 | – |
+| 5 × 3 poses | Revised reprojection | 3.189 | 6.852 | 0.9123 | – |
+| 5 × 7 frames | Street lights (#7) | 3.149 | 6.709 | 0.9111 | 2.2769 |
+| 5 × 7 frames | Earlier temporal resolve | 3.121 | 6.666 | 0.9137 | 2.2565 |
+| 5 × 7 frames | Revised reprojection | 3.071 | 6.536 | 0.9164 | 2.2353 |
+
+The new filter reduced MAE and RMSE and increased SSIM in **all 35 consecutive frames** and at all 15 tour poses compared with the earlier temporal resolve. Against #7, 7 of the 35 frames still had higher MAE. These comparisons use the same 512×288 path captures at 2,048 samples per pixel with eight bounces and no denoising.
+
+### Where the image changed
+
+| Seven-frame segment | Earlier MAE | Revised MAE | Earlier SSIM | Revised SSIM | Earlier change | Revised change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Entrance at dawn | 2.5237 | 2.4504 | 0.9303 | 0.9346 | 1.5407 | 1.5162 |
+| Crown steeple at noon | 2.7164 | 2.6728 | 0.9456 | 0.9486 | 2.6321 | 2.6317 |
+| Royal Mile at dusk | 2.9888 | 2.9719 | 0.9162 | 0.9167 | 2.0557 | 2.0514 |
+| Arcade at night | 2.4447 | 2.3976 | 0.9373 | 0.9397 | 1.6781 | 1.6416 |
+| Wet paving at night | 4.9295 | 4.8611 | 0.8393 | 0.8421 | 3.3758 | 3.3356 |
+
+To compare, build this branch and the [earlier resolve](https://github.com/threert/EdinburghRT/commit/099e992) with the same pinned SDK. Save the outputs from each build separately. The slider and magnifier in each report compare the rendered frame with its corresponding path reference.
+
+```sh
+npm run compare:lighting -- --offline --tour
+npm run compare:lighting -- --offline --tour --adjacent
+```
+
 ## Day and night on screen
 
 The 128-frame display test ran on the same SDK for both viewer revisions. Each switch reset the lighting history, with no geometry rebuilds afterwards. Both repeats gave the same scores.
