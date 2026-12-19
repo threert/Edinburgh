@@ -1,6 +1,7 @@
 import { MathUtils } from 'three/webgpu'
 import { parseGrid, read, type HeightGrid } from './assets.ts'
 import { furnished } from './forecourt.ts'
+import { courtFloor, passageOpen } from './close-grade.ts'
 
 type Anchor = { origin: readonly [number, number, number]; holding?: number }
 export type District = ReturnType<typeof survey>
@@ -16,6 +17,8 @@ export function survey(
   if (block.width * block.height !== barriers.length || grid.width * grid.height !== heights.length)
     throw new Error('Invalid city collision field')
   function elevation(x: number, y: number) {
+    const floor = courtFloor(x, y)
+    if (floor !== undefined) return floor
     const i = (x - grid.ox) * grid.scale,
       j = (y - grid.oy) * grid.scale
     const a = Math.floor(i),
@@ -49,6 +52,8 @@ export function survey(
       }
   }
   function clear(x: number, y: number) {
+    const passage = passageOpen(x, y)
+    if (passage !== undefined) return passage
     const i = Math.round((x - block.ox) * block.scale),
       j = Math.round((y - block.oy) * block.scale)
     return (

@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import footprints from './scene/surroundings.json' with { type: 'json' }
+import { close } from './close.ts'
 import type { Practical } from './arcade.ts'
 import { sashUV } from './drapery.ts'
 import { Elevation, furnishings, installFrontages } from './millwork.ts'
@@ -63,6 +64,7 @@ export async function skyline(
     dark = new Batch()
   const lit = lightPalette.map(() => new Batch())
   const street = furnishings()
+  close(street)
   landmarks(street)
   courtReturn(street)
   streetFurniture(city, street)

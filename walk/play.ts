@@ -20,6 +20,7 @@ const stops: Stop[] = [
   { x: -42.4, y: 315.97, yaw: 3.427, angle: 0.431, pitch: 0.218, distance: 4.51 },
   { x: -39.82, y: 315.92, yaw: 0.036, angle: 2.816, pitch: 0.083, distance: 4.21 },
   { x: 44.91, y: 311.2, yaw: -0.213, angle: 2.77, pitch: 0.108, distance: 4.268 },
+  { x: -45.26, y: 326.58, yaw: Math.PI / 2, angle: Math.PI / 2, pitch: -0.124, distance: 3.54, side: 0.297 },
 ]
 export const locationCount = stops.length
 type Obstructed = (x: number, y: number, clearance: number) => boolean
@@ -43,6 +44,7 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
     stage = 0
   let boom = initial.distance
   let eyeLevel = street.elevation(body.x, body.y)
+  let lift = 0
   let targetRange = initial.distance
   let lastSpeed = 0
   let recentre = 0
@@ -271,7 +273,13 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
     const depth = max(0.105, reach * boom + 0.11 * cos(body.yaw - angle))
     const above = floor + 1.975 + depth * (0.458 - min(0, pitch + 0.15))
     const eye = lerp(head - boom * sin(pitch), above, tight)
-    const h = max(street.elevation(cx, cy) + 0.247, eye)
+    // Looking down a flight of steps, the tread under the camera can
+    // occlude the feet. Ease the boom up with the grade while keeping
+    // its focus on the player. Ignore kerbs and ordinary street slopes.
+    const behind = street.elevation(cx, cy)
+    const rise = max(0, behind - floor - 0.265) * wide * 0.85
+    lift = instant ? rise : lerp(lift, rise, 1 - exp(-dt * (rise > lift ? 11 : 5)))
+    const h = max(behind + 0.247, eye + lift * wide)
     const bob = 0.008 * sin(body.cycle * 4 * Math.PI + 0.372) * smoothstep(body.speed, 0, walkingSpeed)
     camera.position.set(cx - origin[0], h + bob - origin[2], origin[1] - cy)
     const tilt = pitch - 0.137 * tight - atan2(h - eye, max(0.11, reach * boom))

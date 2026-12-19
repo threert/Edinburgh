@@ -58,6 +58,17 @@ const bank: House = {
   arches: true,
   attic: true,
 }
+const guild: House = {
+  ...bank,
+  stone: 0x968576,
+  trim: 0xc2af94,
+  frame: 0x54463b,
+  bays: 5,
+  floors: 1,
+  shops: [],
+  attic: false,
+}
+const rear: House = { ...bank, stone: 0x78675b, trim: 0x9b8565, bays: 4, floors: 4, shops: [], attic: false }
 const parcels: Record<string, House> = {
   '290684078': bank,
   '42438191': { stone: 0xb7ad98, trim: 0xd5c6ab, frame: putty, floors: 4, bays: 3, shops: [1] },
@@ -262,7 +273,7 @@ function bankingHall(
     const a = u - radius,
       b = u + radius,
       step = ground(u) + 0.148
-    const door = returnWall ? i === 3 : i === Math.floor(h.bays / 2) || i === h.bays - 1
+    const door = returnWall ? i === Math.floor(h.bays / 2) : i === Math.floor(h.bays / 2) || i === h.bays - 1
     // Fill just the spandrels above each arch, leaving through-depth reveals.
     for (let s = 0; s < 16; s++) {
       const t0 = (Math.PI * (s + 1)) / 16,
@@ -331,6 +342,7 @@ function bankingHall(
       f.block(m.metal, iron, a, b, step + 0.946, step + 0.99, 0.225, 0.303)
     }
   }
+  if (!h.shops.length) return
   const row = returnWall ? 13 : 0
   f.block(m.timber, 0x2b201e, w * 0.5 - 2.27, w * 0.5 + 2.27, top - 0.23, top + 0.362, 0.165, 0.334)
   f.face(m.sign, 0xffffff, w * 0.5 - 2.227, w * 0.5 + 2.227, top - 0.211, top + 0.346, 0.345, 1, board(row))
@@ -430,10 +442,9 @@ function chimney(f: Elevation, m: StreetMaterials, h: House, x: number, eaves: n
     )
   }
 }
-function dormer(f: Elevation, m: StreetMaterials, h: House, x: number, z: number, seed: number) {
+function dormer(f: Elevation, m: StreetMaterials, h: House, x: number, z: number, seed: number, d = -0.366) {
   const a = x - 0.754,
-    b = x + 0.754,
-    d = -0.366
+    b = x + 0.754
   f.block(m.slate, 0x43403a, a, b, z - 0.433, z + 1.408, -2.161, d, 0.84, true)
   f.face(m.shade, 0x52483e, a + 0.143, b - 0.143, z + 0.043, z + 1.288, d + 0.023, 1, seed)
   f.face(m.glass, 0xbac3cb, a + 0.143, b - 0.143, z + 0.041, z + 1.29, d + 0.032)
@@ -472,16 +483,22 @@ export function tenement(
   ridge: number,
   extension?: House,
 ) {
-  const h = extension ?? parcels[id]
+  const hall = id === 'r9376435-0' && f.dx > 0.99 && f.y > 367 && f.y < 368
+  const lane = id === '42407066' && f.dy > 0.99 && f.x > -47
+  const h = extension ?? (hall ? guild : lane ? { ...rear, bays: Math.round(width / 3.14) } : parcels[id])
   if (!h || width < 5) return false
   const end = id === '290684078' && f.x > -47 && f.dy > 0.98
   if (
     !extension &&
+    !hall &&
+    !lane &&
     !end &&
     !(Math.abs(f.dx) > 0.924 && (f.dx > 0 ? Math.abs(f.y - 333.49) < 0.79 : Math.abs(f.y - 309) < 2.03))
   )
     return false
   function ground(u: number) {
+    if (hall) return 86.08
+    if (lane) return 83.184 - 0.045 * (f.y + u * f.dy - 355)
     return highStreet(f.x + u * f.dx) - (end ? 0.123 * u : 0)
   }
   const near = f.x > -101
@@ -493,7 +510,7 @@ export function tenement(
   // survey line and close the returns so the cavities work from either side.
   f.face(m.wall, h.stone, 0, width, base, eaves, -0.639)
   for (const x of [0, width]) f.turn(x, 0).face(m.wall, h.stone, -0.65, 0, base, eaves, 0)
-  if (h.arches) bankingHall(f, m, h, width, ground, top, end)
+  if (h.arches) bankingHall(f, m, h, width, ground, top, end || hall || lane)
   else {
     const unit = width / h.shops.length
     for (const [i, row] of h.shops.entries()) {
@@ -522,7 +539,7 @@ export function tenement(
         r = Math.min(width, (i + 0.5) * span - half)
       f.block(front, col, l, r, sill, lintel, -0.475, 0, shade)
       if (i === h.bays) continue
-      const seed = Math.imul(Number(id) + 199 * i + 2137 * row, 0x45d9f3b) >>> 0
+      const seed = Math.imul((hall ? 9376435 : Number(id)) + 199 * i + 2137 * row, 0x45d9f3b) >>> 0
       windowBay(f, m, h, span * (i + 0.5), sill, lintel, half, seed, near)
     }
     if (row === 0 || h.arches) {
@@ -597,6 +614,42 @@ export function tenement(
       chimney(f, m, h, x, eaves, ridge + 0.724 + 0.719 * Math.abs(Math.sin(x + f.x)))
     if (h.attic)
       for (let i = 1; i < h.bays; i += 2) dormer(f, m, h, (i + 0.5) * span, eaves + 0.236, i * 723 + Number(id))
+  }
+  if (hall) {
+    // Dormers sit forward of the steep hipped roof. A pediment and
+    // raised centre bay face the upper square across the stairwell.
+    const u = width * 0.5
+    for (const k of [0, 1, 3, 4]) dormer(f, m, h, span * (k + 0.5), eaves + 0.611, 1123 + 127 * k, 0.096)
+    for (const sign of [-1, 1]) {
+      const v = u + sign * (span * 0.65)
+      f.block(m.dress, h.trim, v - 0.139, v + 0.139, top + 0.083, eaves - 0.214, -0.101, 0.169, 0.88)
+      for (const z of [top + 0.185, eaves - 0.623])
+        f.block(m.dress, h.trim, v - 0.208, v + 0.208, z, z + 0.232, 0.09, 0.248)
+      f.strip(m.dress, h.trim, u, eaves + 1.94, u + sign * 2.426, eaves + 0.234, 0.236, 0.531)
+      f.strip(m.dress, h.stone, u, eaves + 2.084, u + sign * 2.457, eaves + 0.382, 0.067, 0.535)
+      for (const k of [0, 1, 2]) {
+        const a = u + sign * (0.263 + k * 0.82)
+        f.block(m.metal, iron, a - 0.02, a + 0.02, top + 0.021, top + 0.853, 0.626, 0.667)
+      }
+    }
+    f.block(m.dress, h.trim, u - 2.142, u + 2.142, top - 0.106, top + 0.081, -0.12, 0.739)
+    f.block(m.metal, iron, u - 1.967, u + 1.967, top + 0.809, top + 0.86, 0.604, 0.682)
+    for (let j = -12; j <= 12; j++) {
+      const a = u + j * 0.154
+      f.face(m.metal, iron, a - 0.011, a + 0.011, top + 0.047, top + 0.834, 0.648)
+    }
+    f.block(m.dress, h.trim, u - 2.351, u + 2.351, eaves + 0.043, eaves + 0.227, 0.039, 0.532)
+    f.quad(
+      m.dress,
+      h.stone,
+      [u - 2.351, eaves + 0.179, 0.321],
+      [u + 2.351, eaves + 0.179, 0.321],
+      [u + 0.022, eaves + 1.947, 0.321],
+      [u - 0.022, eaves + 1.947, 0.321],
+      0.76,
+      [0, 0, 2, 0.72],
+    )
+    f.arch(m.dress, h.trim, u, eaves + 0.816, 0.311, 0.082, 0.309, 0.429, 24, Math.PI * 2)
   }
   return true
 }

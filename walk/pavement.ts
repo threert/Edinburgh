@@ -15,6 +15,7 @@ import type { RainField } from './rain.ts'
 import type { Moment } from './relight.ts'
 import { origin } from './scene.ts'
 import { rainfall } from './rainfall.ts'
+import { courtSamples } from './close-grade.ts'
 
 // Measure local depressions in the paving. Symmetric differences cancel
 // the slope of a whole street. Bound both scales so that a raised kerb
@@ -37,6 +38,9 @@ export function retention(p: Uint16Array, stride: number, i: number, scale: numb
 async function catchments(field: RainField) {
   const grid = parseGrid(await read('paving-height.json'))
   const heights = new Uint16Array(await read('paving-height.bin'))
+  courtSamples(grid, 0, (i, z) => {
+    heights[i] = Math.round(1000 * (z - 70))
+  })
   const { width, height, scale, ox, oy } = shelterGrid
   const bytes = new Uint8Array(width * height * 2)
   const ground = new Float32Array(width * height)

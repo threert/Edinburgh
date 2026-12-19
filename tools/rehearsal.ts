@@ -7,6 +7,18 @@ type Recording = { seconds: number; keys: Keyframe[] }
 // override any camera, lighting, animation or history state between shots.
 export const recordings: Record<string, Recording> = {
   passage: { seconds: duration, keys: [[0, 'KeyM']] },
+  close: {
+    seconds: 16,
+    keys: [
+      [0, 'Digit9'],
+      [0.12, 'Tab'],
+      [0.21, 'Digit4'],
+      [1.12, 'KeyW', 10.66],
+      [7.37, 'Digit5'],
+      [10.14, 'Digit6'],
+      [12.22, 'ArrowLeft', 1.76],
+    ],
+  },
   shelter: {
     seconds: 24,
     keys: [

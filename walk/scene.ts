@@ -1,5 +1,6 @@
 import { cityCab, type VehiclePose } from './cab.ts'
 import { smoothStone } from './masonry.ts'
+import { cutClose } from './close-cut.ts'
 import { installSky, outlets, splitFixtures, type Atmosphere, type Practical } from './arcade.ts'
 import { roomRecesses, type Display } from './rooms.ts'
 import type { RainField } from './rain.ts'
@@ -142,6 +143,7 @@ export async function buildScene(
         offset += 4 * count * width
       }
 
+      if (extend && (tag === 'flags' || (tag === 'plain' && r === 0.4 && m === 0))) cutClose(g)
       if (tag === 'plain' && Math.abs(m - 2 / 3) < 1e-4) removeParasols(g)
       if (tag === 'stone')
         smoothStone(g.getAttribute('position').array as Float32Array, g.getAttribute('normal').array as Float32Array)

@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { courtSamples } from './close-grade.ts'
 import {
   Fn,
   If,
@@ -40,6 +41,9 @@ export async function rainField() {
   const { width, height, scale, ox, oy } = shelterGrid
   const heights = new Uint16Array(await read('shelter.bin'))
   if (heights.length !== width * height) throw Error('Invalid roof height field')
+  courtSamples(shelterGrid, 0.5, (i, z) => {
+    if (T.DataUtils.fromHalfFloat(heights[i]!) < 86.85) heights[i] = T.DataUtils.toHalfFloat(z)
+  })
   const roof = new T.DataTexture(heights, width, height, T.RedFormat, T.HalfFloatType)
   roof.needsUpdate = true
   function ceiling(world: T.Node<'vec3'>) {

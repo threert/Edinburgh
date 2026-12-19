@@ -25,6 +25,42 @@ import { rainfall } from '../walk/rainfall.ts'
 import { DataUtils } from 'three/webgpu'
 import { play, locationCount } from '../walk/play.ts'
 import { courier, motor, roadCentre, taxi } from '../walk/traffic.ts'
+import { court, level, runs } from '../walk/close-grade.ts'
+
+test('walk and run down the close, stop at the gate and climb back to the square', () => {
+  for (const fast of [false, true]) {
+    const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+    game.key('Digit9')
+    game.key('Tab')
+    if (fast) game.key('ShiftLeft')
+    const start = game.body.y
+    for (const [code, dir] of [
+      ['KeyW', 1],
+      ['KeyS', -1],
+    ] as const) {
+      game.key(code)
+      const steps = new Set<number>()
+      for (let i = 0; i < 22 * 30; i++) {
+        const { body, view } = game.advance(1 / 30)
+        assert.ok(street.inside(body.x, body.y, 0.41))
+        assert.ok(street.clear(view.x, view.y))
+        if (body.y >= court.start) {
+          const z = street.elevation(body.x, body.y)
+          assert.equal(z, level(body.y))
+          steps.add(z)
+        }
+        if (dir < 0 && body.y < start) break
+      }
+      assert.equal(
+        steps.size,
+        runs.reduce((n, r) => n + r.count, 1),
+      )
+      if (dir > 0) assert.ok(game.body.y < court.gate - 0.4 && game.body.y > court.gate - 0.75)
+      else assert.ok(game.body.y <= start)
+      game.release(code)
+    }
+  }
+})
 
 test('the three landmark keys preserve weather and leave both lanes clear', () => {
   const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))

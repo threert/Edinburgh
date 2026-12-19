@@ -101,6 +101,16 @@ if (scene === 'controls') {
   assert.ok(states[7].rain > 0.5 && states[8].lamp && !states[10].lamp, 'Shower, night and lights')
   assert.ok(!states[13].gi && states[14].gi, 'Indirect light toggle')
 }
+if (scene === 'close') {
+  assert.ok(poses.every((p) => p.tour === -1))
+  assert.ok(poses[1].body.y < 328 && poses[8].body.y > 334 && poses[12].body.y > 339)
+  assert.ok(poses[7].view.eye > poses[11].view.eye + 0.76)
+  // W is released at 11.78 s, so the first sample can include deceleration.
+  assert.ok(poses[12].body.speed < poses[11].body.speed)
+  assert.ok(poses.slice(13).every((p) => p.body.speed === 0 && p.body.y === poses[13].body.y))
+  assert.ok(Math.abs(poses[15].view.yaw - poses[12].view.yaw) > 2.5)
+  assert.ok(states[4].street === 0 && states[12].street > 0.92)
+}
 if (scene === 'mile') {
   assert.ok(poses.every((p) => p.tour === -1))
   assert.ok(poses[1].body.speed > 0 && poses[4].view.pitch > 0.1 && poses[9].view.yaw > 2.5)

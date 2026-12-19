@@ -24,7 +24,7 @@ npm run walk:start
 | Walk, run | WASD, hold Shift |
 | Look around | Drag or use arrow keys. Click for mouse look where supported. Escape releases the pointer. |
 | Change distance, re-centre | Wheel, Q/E or F. Press C to centre behind the character. |
-| Return to the opening view, start at shoulder height, cycle eight locations | R, Home, Tab |
+| Return to the opening view, start at shoulder height, cycle nine locations | R, Home, Tab |
 | Face St Giles’ Cathedral, look down High Street towards the Tron Kirk, look back along the cathedral | 7, 8, 9 |
 | Walk the route, run the clock alone | M, Enter |
 | Pause time and traffic, resume | Space or P |
@@ -38,6 +38,8 @@ npm run walk:start
 
 Press **4** and **7** to see the cathedral in the low sun. Start walking to ease the camera up to shoulder height. Turning or zooming by hand gives you control. Press **8** and **3** to watch headlights approach in the rain. Move from **5** to **6**, let the sky settle and press **Space**. Try **B** with the sun, traffic and pose frozen. Check the lit rooms, lanterns, paving and armour as you orbit. The location keys preserve the weather.
 
+Press **9** then **Tab** to face the stone passage by the red kiosk. Walk down both flights with **W**. The iron gate closes the lower end. Use **S** to retrace your steps before turning the camera. Try **6**, then **B** to compare the wall lanterns on and off. The stair, railings and detailed upper storeys are architectural interpretations built into the terrain.
+
 For a sheltered lighting check, press **R**, **Tab** and **6**. Let the sky settle, then press **Space**. Toggle **0** while watching the helmet, stone and wet paving. Restore the lamp and toggle **G** to isolate the bounced diffuse contribution. Orbit the camera and try the same test facing out of the arch. Use **I** to check the view-dependent reflection separately. Each key toggles the corresponding contribution back on.
 
 ## Reproduce the capture
@@ -49,9 +51,10 @@ npm run walk:record -- passage 1280x720 30
 npm run walk:record -- shelter 1280x720 30
 npm run walk:record -- controls 1280x720 30
 npm run walk:record -- mile 1280x720 24
+npm run walk:record -- close 1280x720 24
 ```
 
-`passage` follows the walk. `shelter` isolates weather, lamp and indirect-light switches under the arch. `controls` covers walking, sprinting, orbit, zoom and changing location from the shoulder-height start. `mile` visits the three landmarks over 24 seconds. At 17 and 19 seconds compare the street lights off and on with the same camera and frozen simulation. The recorder rejects raster fallback, missing geometry and pending textures.
+`passage` follows the walk. `shelter` isolates weather, lamp and indirect-light switches under the arch. `controls` covers walking, sprinting, orbit, zoom and changing location from the shoulder-height start. `mile` visits the three landmarks over 24 seconds. At 17 and 19 seconds compare the street lights off and on with the same camera and frozen simulation. `close` follows the descent to the first landing and orbits the armour as the lanterns come on. The recorder rejects raster fallback, missing geometry and pending textures.
 
 ## Compare light transport
 
@@ -63,7 +66,7 @@ npm run walk:reference -- --both arch-off arch-on sunset
 npm run walk:reference -- --resolved mile crown
 ```
 
-The eight views are `arch-off`, `arch-on`, `stroll`, `sunset`, `windows`, `display`, `mile` and `crown`. The last two cover the distant belfry at dusk and the backlit cathedral. The output under `out/walk-reference/` contains ungraded comparisons with a fixed exposure and common AgX tone mapping. Both renderers use the same scene state, pose, camera and environment. The script checks the input records, mesh counts and geometry totals. The path run uses four bounces and disables the denoiser. The default is 96 samples at 640 × 360. Use `THREERT_REFERENCE_SPP=192` and `THREERT_REFERENCE_SIZE=896x504` for a larger comparison.
+The nine views are `arch-off`, `arch-on`, `stroll`, `sunset`, `windows`, `display`, `mile`, `crown` and `close`. The last three cover the distant belfry at dusk, the backlit cathedral and the lanterns along the lower passage. The output under `out/walk-reference/` contains ungraded comparisons with a fixed exposure and common AgX tone mapping. Both renderers use the same scene state, pose, camera and environment. The script checks the input records, mesh counts and geometry totals. The path run uses four bounces and disables the denoiser. The default is 96 samples at 640 × 360. Use `THREERT_REFERENCE_SPP=192` and `THREERT_REFERENCE_SIZE=896x504` for a larger comparison.
 
 The paired test uses the intersection of the two shading paths. A continuous wet film and shared normal maps replace the live puddle cutouts and procedural rain normals on both sides. View the moving raindrops, ripples, local exposure and camera handling in the native recording. The route and inspection cameras live in the project. The renderer only receives geometry, materials, lights, camera matrices and generic render settings.
 
@@ -75,6 +78,7 @@ The paired test uses the intersection of the two shading paths. A continuous wet
 - **WASD** 行走，**Shift** 跑，拖动鼠标或用方向键环看，**F** 切换距离，**C** 回正。
 - **1–6** 依次选择午后、阴天、阵雨、雨后夕照、暮色和入夜。**X** 保持时间切换天气，**J / K** 连续调整时间。
 - **7** 正对圣吉尔斯教堂，**8** 从高街看向特隆教堂钟楼，**9** 回望教堂侧面。试试 **7 → 4** 看夕照，**8 → 3** 看阵雨，再按 **5 → 6** 入夜。等天空稳定后按空格定住时间和车流，按 **B** 单独开关街灯和沿街门窗照明。按空格继续。行走会将低视角平滑抬到肩后，手动转动和缩放优先。
-- **R** 恢复开场视角，**Home** 从原肩后视角起步，**Tab** 轮换八个位置。按 **R → Tab → 6** 进入夜间拱廊。用 **0** 单独开关头顶的灯，**L** 切换街道和拱廊照明。分别用 **G** 和 **I** 检查漫反射间接光和反射。
+- **R** 恢复开场视角，**Home** 从原肩后视角起步，**Tab** 轮换九个位置。按 **R → Tab → 6** 进入夜间拱廊。用 **0** 单独开关头顶的灯，**L** 切换街道和拱廊照明。分别用 **G** 和 **I** 检查漫反射间接光和反射。
+- **9 → Tab** 到红色电话亭旁的石巷，按住 **W** 可以下两段共 15 级石阶，到铁门前停下。保持朝向，按住 **S** 原路返回。按 **6** 等入夜，再用 **B** 开关壁灯。石阶、栏杆和部分楼层细节按街区风格补建，未逐项实测。上面的 `close` 命令可以录制一段走到平台后环看的回放。
 - 可玩版使用一套白甲角色和四套市民模型，街区有 16 名步行者和两名驾驶员。角色由成品 GLB 导入，授权和来源见[资产说明](notices/character/README.md)。
 - 上面的 `mile` 命令用按键回放录制 24 秒街景。第 17 秒和第 19 秒可对照关灯和开灯。视频按固定步长录制，交互帧率需在原生窗口内单独测量。

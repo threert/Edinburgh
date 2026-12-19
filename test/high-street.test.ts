@@ -11,6 +11,76 @@ import { setts } from '../walk/setts.ts'
 import { parts } from '../walk/cab.ts'
 import { dippedPair } from '../walk/headlamps.ts'
 import { Stonework } from '../walk/millwork.ts'
+import { sconces } from '../walk/close.ts'
+import { court, level, runs, courtSamples } from '../walk/close-grade.ts'
+import { cutClose } from '../walk/close-cut.ts'
+
+test('the survey cut preserves interpolated paving outside the stairwell', () => {
+  const { x0, x1, start, end } = court
+  const left = x0 - 1,
+    right = x1 + 1,
+    bottom = start - 1,
+    top = end + 1
+  const pts = [
+    [left, bottom],
+    [right, bottom],
+    [right, top],
+    [left, bottom],
+    [right, top],
+    [left, top],
+  ]
+  const g = new T.BufferGeometry()
+  g.setAttribute(
+    'uv',
+    new T.Float32BufferAttribute(
+      pts.flatMap(([x, y]) => [x! - left, y! - bottom]),
+      2,
+    ),
+  )
+  g.setAttribute(
+    'position',
+    new T.Float32BufferAttribute(
+      pts.flatMap(([x, y]) => [x!, y!, 85]),
+      3,
+    ),
+  )
+  cutClose(g)
+  const p = g.getAttribute('position'),
+    uv = g.getAttribute('uv')
+  let area = 0
+  for (let i = 0; i < p.count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((j) => new T.Vector3().fromBufferAttribute(p, i + j)) as [
+      T.Vector3,
+      T.Vector3,
+      T.Vector3,
+    ]
+    const n = b.sub(a).cross(c.sub(a)).z
+    assert.ok(n > 0)
+    area += n / 2
+  }
+  assert.ok(Math.abs(area - ((right - left) * (top - bottom) - (x1 - x0) * (end - start))) < 0.001)
+  for (let k = 0; k < uv.count; k++) {
+    assert.ok(Math.abs(p.getX(k) - left - uv.getX(k)) < 0.0001)
+    assert.ok(Math.abs(p.getY(k) - bottom - uv.getY(k)) < 0.0001)
+  }
+})
+test('the stair stones, rain cells and walkable grade agree on both flights', async () => {
+  const city = await street()
+  const grid = { ox: -46.26, oy: 331, width: 16, height: 208, scale: 8 }
+  const floors = new Map<number, number>()
+  courtSamples(grid, 0, (index, height) => floors.set(index, height))
+  for (const r of runs)
+    for (let j = 0; j < r.count; j++) {
+      const i = Math.round((r.at + (j + 0.5) * r.step - grid.oy) * grid.scale)
+      const y = grid.oy + i / grid.scale
+      const z = level(y)
+      assert.equal(floors.get(i * grid.width + 8), z)
+      const ray = new T.Raycaster(new T.Vector3(-45.26, y, z + 2), new T.Vector3(0, 0, -1), 0, 3)
+      const hits = ray.intersectObjects(city.children)
+      assert.ok(hits.length > 0 && Math.abs(hits[0]!.point.z - z) < 0.005)
+      assert.ok(hits[0]!.object.castShadow)
+    }
+})
 
 async function street() {
   const root = new T.Group()
@@ -114,12 +184,14 @@ test('the tower clears the ridge, its two clock hands advance at different rates
   }
   const circuit = lanterns(city)
   const lights = city.children.filter((o): o is T.PointLight => o instanceof T.PointLight)
-  assert.equal(lights.length, lamps.length)
+  assert.equal(lights.length, lamps.length + sconces.length)
   circuit(1)
   for (const light of lights) {
     assert.ok(light.intensity > 0 && light.castShadow)
     const { x, y, z } = light.position
-    assert.ok(Math.abs(z - highStreet(x) - 4.18) < 1e-5 && lamps.some((p) => p.x === x && p.y === y))
+    const mount = sconces.find((p) => p.x === x && p.y === y)
+    if (mount) assert.equal(z, mount.z)
+    else assert.ok(Math.abs(z - highStreet(x) - 4.18) < 1e-5 && lamps.some((p) => p.x === x && p.y === y))
   }
   circuit(0)
   assert.ok(lights.every((l) => l.intensity === 0))

@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import { bin, lamps, pavementSigns, phone } from './forecourt.ts'
 import { Elevation, Stonework, type StreetMaterials } from './millwork.ts'
 import { board, highStreet } from './tenements.ts'
+import { sconces } from './close.ts'
 
 const black = 0x232729,
   patina = 0x32433e,
@@ -281,6 +282,26 @@ export function lanterns(city: T.Group) {
     city.add(lamp)
     return lamp
   })
+  const brackets = sconces.map(({ x, y, z }) => {
+    new Elevation(x, y).turnPost(
+      warm,
+      0xfff6df,
+      0,
+      0,
+      [
+        [z - 0.215, 0.102],
+        [z + 0.207, 0.186],
+      ],
+      6,
+    )
+    const bulb = new T.PointLight(0xffb870, 0, 8.6, 2)
+    bulb.position.set(x, y, z)
+    bulb.shadow.autoUpdate = false
+    bulb.castShadow = true
+    bulb.userData.radius = 0.071
+    city.add(bulb)
+    return bulb
+  })
   const diffusers = [warm, cool].map((mesh, i) => {
     const material = new T.MeshStandardMaterial({
       emissive: i ? 0xffd1a6 : 0xffb870,
@@ -298,6 +319,7 @@ export function lanterns(city: T.Group) {
   return (street: number) => {
     const on = T.MathUtils.smoothstep(street, 0.14, 0.42)
     for (const bulb of bulbs) bulb.intensity = on * 96
+    for (const bulb of brackets) bulb.intensity = on * 38
     for (const mat of diffusers) mat.emissiveIntensity = on * 9.12
   }
 }

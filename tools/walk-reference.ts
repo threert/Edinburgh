@@ -70,6 +70,14 @@ export const looks: Look[] = [
     seconds: 4.877,
     wet: 0.837,
   },
+  {
+    name: 'close',
+    position: [-45.26, 340.7, Math.PI / 2],
+    orbit: [Math.PI / 2, 3.6, 1.56, 1.195],
+    hour: 19.78,
+    seconds: 12.92,
+    wet: 0.83,
+  },
 ]
 
 // Compare transport on the intersection of the two native shading models.
