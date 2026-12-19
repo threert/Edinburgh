@@ -9,6 +9,7 @@
   <a href="https://edinburgh.threert.app/"><strong>Play</strong></a> &nbsp;·&nbsp;
   <a href="#quick-start">Start</a> &nbsp;·&nbsp;
   <a href="#native-hybrid-ray-tracing">Native</a> &nbsp;·&nbsp;
+  <a href="WALK.md">Third-person walk</a> &nbsp;·&nbsp;
   <a href="#controls">Controls</a> &nbsp;·&nbsp;
   <a href="https://github.com/w1379/Edinburgh-Through-the-Lens">Original</a> &nbsp;·&nbsp;
   <a href="README.zh-CN.md">中文</a>

@@ -5,6 +5,7 @@
 /viewer/.vite/
 /viewer/.threert/
 /dist/
+/dist-walk/
 /web/dist/
 .wrangler/
 /.local/
@@ -18,3 +19,4 @@
 .env*
 .DS_Store
 Thumbs.db
+__pycache__/

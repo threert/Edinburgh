@@ -9,6 +9,7 @@
   <a href="https://edinburgh.threert.app/"><strong>在线体验</strong></a> &nbsp;·&nbsp;
   <a href="#开始探索">快速开始</a> &nbsp;·&nbsp;
   <a href="#原生混合光追">原生版</a> &nbsp;·&nbsp;
+  <a href="WALK.md#中文">第三人称漫步</a> &nbsp;·&nbsp;
   <a href="#操作">操作</a> &nbsp;·&nbsp;
   <a href="https://github.com/w1379/Edinburgh-Through-the-Lens">原作</a> &nbsp;·&nbsp;
   <a href="README.md">English</a>

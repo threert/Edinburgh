@@ -2,7 +2,7 @@
   "name": "edinburghrt",
   "version": "1.0.0",
   "private": true,
-  "description": "A TypeScript walkthrough of St Giles’ Cathedral and the Royal Mile with Three.js and ThreeRT.",
+  "description": "A TypeScript walkthrough of St Giles\u2019 Cathedral and the Royal Mile with Three.js and ThreeRT.",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -13,11 +13,16 @@
     "dev": "npm run scene && vite viewer --host 127.0.0.1",
     "build": "npm run typecheck && npm run scene && node tools/native.ts build",
     "start": "node tools/native.ts start",
-    "test": "npm run typecheck && npm run scene && node --test test/*.test.ts",
+    "test": "npm run typecheck && npm run walk:scene && node --test test/*.test.ts",
     "test:native": "node tools/smoke.ts",
     "gallery": "node tools/gallery.ts",
     "web": "npm run scene && node tools/web.ts build",
-    "deploy": "npm test && node tools/web.ts deploy"
+    "deploy": "npm test && node tools/web.ts deploy",
+    "walk:build": "npm run typecheck && npm run walk:scene && node tools/native.ts walk-build",
+    "walk:start": "node tools/native.ts walk-start",
+    "walk:record": "node tools/record-walk.ts",
+    "walk:reference": "node tools/check-walk.ts --path",
+    "walk:scene": "npm run scene && node tools/walk-scene.ts"
   },
   "dependencies": {
     "three": "0.187.0"

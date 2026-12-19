@@ -1,0 +1,221 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { cast, pathOf } from '../walk/footpath.ts'
+import { survey } from '../walk/district.ts'
+import { actors } from '../walk/walkers.ts'
+import { promenade } from '../walk/promenade.ts'
+import { parseGrid } from '../walk/assets.ts'
+const base = join(import.meta.dirname, '../walk/scene')
+const grid = (name: string) => parseGrid(JSON.parse(readFileSync(join(base, name + '.json'), 'utf8')))
+const buf = (name: string) => new Uint8Array(readFileSync(join(base, name + '.bin'))).buffer
+const street = survey(
+  grid('ground'),
+  new Float32Array(buf('ground')),
+  grid('paving-height'),
+  new Uint16Array(buf('paving-height')),
+  actors,
+)
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { PerspectiveCamera } from 'three/webgpu'
+import { duration, forecast, passage } from '../walk/forecast.ts'
+import { altitude, site, solarVector, streetPower } from '../walk/daylight.ts'
+import { retention } from '../walk/pavement.ts'
+import { rainfall } from '../walk/rainfall.ts'
+import { DataUtils } from 'three/webgpu'
+import { play } from '../walk/play.ts'
+import { courier, motor, roadCentre, taxi } from '../walk/traffic.ts'
+
+test('the complete walk, all alternate stops and occupied footways stay on traversable paving', () => {
+  for (let i = 0; i <= duration * 60; i++) {
+    const { x, y } = promenade(i / 60)
+    assert.ok(street.inside(x, y, 0.174), 'blocked entrance at ' + i / 60)
+    assert.ok(street.elevation(x, y) > 80)
+  }
+  const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+  for (let i = 0; i < 5; i++) {
+    const { body, view } = game.advance(0.01)
+    assert.ok(street.inside(body.x, body.y, 0.168), 'bad spawn ' + i)
+    assert.ok(street.clear(view.x, view.y), 'view behind wall ' + i)
+    game.key('Tab')
+  }
+  for (const [i, person] of cast.entries()) {
+    const meeting = { side: 0 }
+    let last
+    for (let f = 0; f < 240 * 30; f++) {
+      const t = f / 30,
+        hero = promenade(t)
+      const p = pathOf(person, t, hero, street, meeting)
+      if (Math.abs(p.x) < 59) assert.ok(street.inside(p.x, p.y, 0.17), i + ' blocked at ' + t)
+      if (last) assert.ok(Math.hypot(last.x - p.x, last.y - p.y) < 0.095, 'jump on ' + i + ' at ' + t)
+      assert.ok(Math.hypot(p.x - hero.x, p.y - hero.y) > 0.52, 'collision at ' + t)
+      last = p
+    }
+  }
+})
+
+test('the orbit retracts over the helmet at a wall and recovers on the open side', () => {
+  const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+  let retracted = 0,
+    extended = 0
+  for (let site = 0; site < 5; site++)
+    for (let heading = 0; heading < 16; heading++) {
+      game.key('Home')
+      for (let i = 0; i < site; i++) game.key('Tab')
+      game.advance(0)
+      game.lens.angle = game.body.yaw = (heading * Math.PI) / 8
+      game.key('KeyW')
+      for (let i = 0; i < 100; i++) game.advance(0.035)
+      game.release('KeyW')
+      for (let i = 0; i < 25; i++) game.advance(0.035)
+      const { x, y } = game.body
+      for (let i = 0; i < 72; i++) {
+        game.lens.angle = (i * Math.PI) / 36
+        const view = game.place(0.035, true)
+        assert.ok(street.inside(view.x, view.y, 0.065), 'camera outside paving at ' + [site, heading, i])
+        if (view.range < 0.36) {
+          assert.ok(view.eye > street.elevation(x, y) + 1.98, 'camera inside helmet')
+          retracted++
+        }
+        if (view.range > 3) extended++
+      }
+    }
+  assert.ok(retracted > 0 && extended > 0)
+})
+
+test('vehicle clearance during the walk and on the next circuit', () => {
+  for (const hz of [10, 30, 60]) {
+    const weather = forecast()
+    weather.start()
+    const cars = [motor(street, taxi, 80 - weather.state.traffic * taxi.cruise), motor(street, courier, -124)]
+    for (let i = 0; i < 65 * hz; i++) {
+      const p = promenade((i + 1) / hz)
+      for (const car of cars) {
+        const at = car.advance(1 / hz, p)
+        assert.ok(at.z > 72 && at.z < 100, 'lost road at ' + at.x)
+        assert.ok(!car.obstructed(p.x, p.y, 0.281), 'collision at ' + i / hz + ' ' + JSON.stringify(at))
+      }
+    }
+  }
+})
+
+test('a stopped player gets the right of way, a driver moves again once clear', () => {
+  for (const truck of [taxi, courier]) {
+    const sign = truck.direction
+    const car = motor(street, truck, -sign * 25)
+    const player = { x: 0, y: roadCentre(0) + sign * 1.94 }
+    for (let i = 0; i < 192; i++) {
+      car.advance(1 / 30, player)
+      assert.ok(!car.obstructed(player.x, player.y, 0.38))
+    }
+    const stopped = car.advance(0.03, player)
+    assert.ok(stopped.braking && Math.abs(stopped.x) < 3.6)
+    assert.equal(car.advance(0.2, player).x, stopped.x)
+    player.y += sign * 4
+    for (let i = 0; i < 120; i++) car.advance(1 / 30, player)
+    assert.ok(car.advance(0.01, player).x * sign > 5)
+  }
+})
+
+test('pause freezes the rig in mid-stride, free input retakes the camera and stops the sun', () => {
+  const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+  game.key('KeyM')
+  for (let i = 0; i < 70; i++) game.advance(1 / 30)
+  game.key('Space')
+  const paused = structuredClone(game.advance(0.08))
+  const frozen = game.advance(0.08)
+  assert.ok(paused.body.speed > 1)
+  assert.deepEqual(frozen.body, paused.body)
+  assert.equal(frozen.tour, paused.tour)
+  assert.equal(frozen.s.seconds, paused.s.seconds)
+  game.key('Space')
+  game.look(233, -18)
+  assert.equal(game.sky.elapsed, -1)
+  game.key('KeyW')
+  for (let i = 0; i < 32; i++) game.advance(1 / 30)
+  assert.ok(Math.hypot(game.body.x - paused.body.x, game.body.y - paused.body.y) > 0.9)
+  assert.equal(game.sky.state.hour, paused.s.hour)
+  game.release('KeyW')
+  for (let i = 0; i < 25; i++) game.advance(1 / 30)
+  assert.equal(game.body.speed, 0)
+  game.key('KeyM')
+  game.advance(0.1)
+  game.key('Digit3')
+  assert.equal(game.advance(0.11).tour, -1)
+  game.key('KeyM')
+  for (let i = 0; i < duration * 30 + 2; i++) game.advance(1 / 30)
+  assert.equal(game.advance(0.01).tour, -1)
+  assert.equal(game.sky.elapsed, -1)
+  assert.ok(game.sky.state.lamp)
+})
+
+test('a paused arch lamp comparison keeps the idle pose and camera fixed, then permits free movement', () => {
+  const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+  game.key('Tab')
+  game.key('Digit6')
+  for (let i = 0; i < 240; i++) game.advance(1 / 24)
+  game.key('Space')
+  const before = structuredClone(game.advance(1 / 24))
+  game.key('Digit0')
+  for (let i = 0; i < 48; i++) game.advance(1 / 24)
+  assert.deepEqual(game.advance(1 / 24), { ...before, s: { ...before.s, lamp: false } })
+  game.key('KeyW')
+  for (let i = 0; i < 24; i++) game.advance(1 / 24)
+  assert.ok(game.body.seconds > before.body.seconds)
+  assert.equal(game.sky.state.seconds, before.s.seconds)
+  assert.ok(Math.hypot(game.body.x - before.body.x, game.body.y - before.body.y) > 0.6)
+})
+
+test('sky direction, lamps, weather and passenger controls are independent', () => {
+  for (let i = 0; i <= 96; i++) {
+    const h = i / 4
+    const a = solarVector(site.latitude, site.declination, h, undefined, site.heading)
+    assert.ok(Math.abs(a.length() - 1) < 1e-6)
+    assert.equal(a.y.toFixed(7), altitude(h).toFixed(7))
+    assert.ok(streetPower(h) >= 0 && streetPower(h) <= 1)
+  }
+  let last = 0
+  for (let i = 0; i <= duration * 20; i++) {
+    const { hour, cover, rain, wet } = passage(i / 20)
+    assert.ok(hour >= last && [cover, rain, wet].every((x) => x >= 0 && x <= 1))
+    last = hour
+  }
+  const f = forecast()
+  f.key('Space')
+  f.key('Digit6')
+  const before = structuredClone(f.advance(0.032))
+  f.key('KeyL')
+  const after = f.advance(0.032)
+  assert.deepEqual({ ...before, lamp: false, street: 0 }, after)
+  f.key('KeyX')
+  assert.equal(f.advance(0.03).hour, before.hour)
+  assert.equal(f.state.wet, 0)
+  f.key('KeyN')
+  assert.ok(f.advance(0).hour < 16)
+  assert.ok(!f.state.lamp)
+})
+
+test('accumulated water has an edge under an awning and ignores thin aerial wires', () => {
+  const n = 65
+  const floor = new Float32Array(n * n).fill(80)
+  const roof = new Uint16Array(n * n).fill(DataUtils.toHalfFloat(80))
+  for (let i = 0; i < n * n; i++) {
+    if (i % n < 20) roof[i] = DataUtils.toHalfFloat(83)
+    if (i % n === 48) roof[i] = DataUtils.toHalfFloat(89)
+  }
+  const field = rainfall(n, n, 8, roof, floor)
+  const at = (x: number) => field[32 * n + x]!
+  assert.equal(at(3), 0)
+  assert.ok(at(19) > 0 && at(19) < at(20) && at(20) < 255)
+  assert.equal(at(32), 255)
+  assert.ok(at(48) > 246)
+})
+
+test('water first collects in hollows and a planar slope has no artificial basins', () => {
+  const grid = Uint16Array.from({ length: 21 * 21 }, (_, i) => 2300 + 2 * (i % 21) + Math.floor(i / 21) * 4)
+  assert.equal(retention(grid, 21, 220, 8), 0.5)
+  grid[220]! -= 12
+  assert.ok(retention(grid, 21, 220, 8) > 0.89)
+  grid[220]! += 24
+  assert.ok(retention(grid, 21, 220, 8) < 0.11)
+})
