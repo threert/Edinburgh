@@ -1,16 +1,17 @@
-// edinburgh.threert.app: `node tools/web.ts build` writes the site to web/dist (the landing page from web/site and
-// docs/*.webp, the browser viewer from viewer/ under /play/). `node tools/web.ts deploy` builds, puts every scene file
-// the live site does not already serve into the R2 bucket, then deploys the Worker (web/wrangler.jsonc).
-//
-// R2 holds each .bin as the committed Brotli bytes (geometry/<name>.bin.br) with Content-Encoding: br; JPEG and JSON
-// files go up as they are. A file is sent again only when the live Worker reports a different size or MD5 for it.
+// The Worker and the two playable browser entries are published together with
+// the native shell. Both renderers stream the same verified assets from R2.
 import { createHash } from 'node:crypto'
-import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { brotliDecompressSync } from 'node:zlib'
 import { build } from 'vite'
-import manifest from '../geometry/manifest.json' with { type: 'json' }
+import shared from '../geometry/manifest.json' with { type: 'json' }
+import walk from '../walk/geometry/manifest.json' with { type: 'json' }
+import project from '../threert.json' with { type: 'json' }
+import film from '../web/film.json' with { type: 'json' }
+
+const manifest = { ...shared, ...walk }
 
 const ORIGIN = 'https://edinburgh.threert.app'
 const BUCKET = 'edinburghrt'
@@ -22,25 +23,59 @@ const hash = (algorithm: 'md5' | 'sha256', bytes: Uint8Array) =>
   createHash(algorithm).update(bytes).digest('hex')
 
 async function site() {
+  const movie = readFileSync(join(web, 'site', film.path))
+  if (movie.length !== film.bytes || hash('sha256', movie) !== film.sha256)
+    throw new Error('The film changed. Update web/film.json before packaging the site.')
   rmSync(dist, { recursive: true, force: true })
-  await build({
-    configFile: false,
-    root: join(root, 'viewer'),
-    base: '/play/',
-    logLevel: 'warn',
-    build: {
-      outDir: join(dist, 'play'),
-      emptyOutDir: true,
-      target: 'es2022',
-      chunkSizeWarningLimit: 4096,
-    },
-  })
+  for (const [entry, route] of [['viewer', 'classic'], ['walk', 'play']] as const) {
+    await build({
+      configFile: false,
+      root: join(root, entry),
+      base: '/' + route + '/',
+      logLevel: 'warn',
+      build: {
+        outDir: join(dist, route),
+        emptyOutDir: true,
+        target: 'es2022',
+        chunkSizeWarningLimit: 4096,
+      },
+    })
+  }
   cpSync(join(web, 'site'), dist, { recursive: true })
   mkdirSync(join(dist, 'media'), { recursive: true })
   for (const name of readdirSync(join(root, 'docs'))) {
     if (name.endsWith('.webp')) copyFileSync(join(root, 'docs', name), join(dist, 'media', name))
   }
   console.log('Site built in web/dist.')
+}
+
+function shell() {
+  const sdk = resolve(process.env.THREERT_DIR ??
+    (existsSync(join(root, '..', 'ThreeRT', 'cli')) ? join(root, '..', 'ThreeRT') : join(root, '..', 'engine')))
+  const cli = join(sdk, 'cli', 'threert.ts')
+  if (!existsSync(cli)) throw new Error('Point THREERT_DIR at a ThreeRT checkout to build the native package.')
+  const pack = spawnSync(process.execPath, [cli, 'package', '--project', root], { cwd: root, stdio: 'inherit' })
+  if (pack.status !== 0) throw pack.error ?? new Error('ThreeRT package build failed')
+  const dir = join(root, '.threert', 'package')
+  const plan = JSON.parse(readFileSync(join(dir, 'files.json'), 'utf8')) as {
+    version: string
+    files: Record<string, { bytes: number; sha256: string }>
+  }
+  // Only the three shell files go in static assets. Binaries and textures must
+  // already be accounted for by the same manifest as the Worker and uploader.
+  if (plan.version !== project.version || Object.keys(plan.files).length !== Object.keys(manifest).length + 2)
+    throw new Error('Unexpected ThreeRT package layout')
+  for (const [name, meta] of Object.entries(manifest)) {
+    const file = plan.files['scene/' + name]
+    if (file?.sha256 !== meta.sha256 || file.bytes !== meta.bytes) throw new Error('Package mismatch for ' + name)
+  }
+  mkdirSync(join(dist, '_package'), { recursive: true })
+  for (const name of ['files.json', 'game.js', 'index.html']) {
+    const source = join(dir, name)
+    if (name !== 'files.json' && hash('sha256', readFileSync(source)) !== plan.files[name]?.sha256)
+      throw new Error('Package mismatch for ' + name)
+    copyFileSync(source, join(dist, '_package', name + '.data'))
+  }
 }
 
 function wrangler(...args: string[]) {
@@ -56,28 +91,30 @@ function wrangler(...args: string[]) {
 
 /** True when the live site already serves exactly these bytes for scene/<name>. */
 async function stored(name: string, bytes: Uint8Array): Promise<boolean> {
-  try {
-    const response = await fetch(`${ORIGIN}/scene/${name}`, {
-      method: 'HEAD',
-      // The edge compresses JSON for a client that accepts it and then sends no Content-Length; the geometry is
-      // stored compressed and keeps its length only when Brotli is accepted.
-      headers: { 'accept-encoding': name.endsWith('.bin') ? 'br' : 'identity' },
-      signal: AbortSignal.timeout(15000),
-    })
-    if (!response.ok || Number(response.headers.get('content-length')) !== bytes.length)
-      return false
-    // An object put in one piece has its MD5 as its ETag; one put in parts has "<hash>-<parts>".
-    const md5 = /^"?([0-9a-f]{32})"?$/.exec(response.headers.get('x-object-etag') ?? '')?.[1]
-    return !md5 || md5 === hash('md5', bytes)
-  } catch {
-    return false
-  }
+  const response = await fetch(`${ORIGIN}/scene/${name}`, {
+    method: 'HEAD',
+    headers: { 'accept-encoding': name.endsWith('.bin') ? 'br' : 'identity' },
+    signal: AbortSignal.timeout(20000),
+  })
+  if (response.status === 404) return false
+  if (!response.ok) throw new Error(`Cannot check ${name} before uploading (HTTP ${response.status}).`)
+  const md5 = /^"?([0-9a-f]{32})"?$/.exec(response.headers.get('x-object-etag') ?? '')?.[1]
+  if (md5 && md5 === hash('md5', bytes)) return true
+  // A multipart ETag does not identify the data. Never replace a shared scene
+  // object merely because its compressed size or transport headers changed.
+  const data = await fetch(`${ORIGIN}/scene/${name}`, { signal: AbortSignal.timeout(180000) })
+  if (data.ok && hash('sha256', new Uint8Array(await data.arrayBuffer())) === manifest[name as keyof typeof manifest].sha256)
+    return true
+  throw new Error(`A different object already exists at scene/${name}. Use a new filename for changed assets.`)
 }
 
 async function upload() {
   for (const [name, { bytes, sha256 }] of Object.entries(manifest)) {
     const geometry = name.endsWith('.bin')
-    const file = geometry ? join(root, 'geometry', name + '.br') : join(root, 'viewer', 'scene', name)
+    const folder = Object.hasOwn(walk, name) ? 'walk' : ''
+    const file = geometry
+      ? join(root, folder, 'geometry', name + '.br')
+      : join(root, folder || 'viewer', 'scene', name)
     const data = readFileSync(file)
     if (await stored(name, data)) {
       console.log(`scene/${name}: up to date`)
@@ -107,20 +144,39 @@ async function upload() {
 }
 
 async function check() {
-  for (const path of ['/', '/play/', '/scene/city.json']) {
-    const response = await fetch(ORIGIN + path, { signal: AbortSignal.timeout(15000) })
+  for (const path of ['/', '/play/', '/classic/', '/scene/city.json', '/scene/fronts.jpg', film.path, '/media/after-the-rain.vtt']) {
+    const response = await fetch(ORIGIN + path, { signal: AbortSignal.timeout(20000) })
     console.log(`${response.status} ${ORIGIN}${path}`)
     await response.body?.cancel()
-    if (!response.ok) process.exitCode = 1
+    if (!response.ok) throw new Error('Published site check failed for ' + path)
+  }
+  const clip = readFileSync(join(dist, film.path))
+  const probe = await fetch(ORIGIN + film.path, {
+    headers: { range: 'bytes=16-47' }, signal: AbortSignal.timeout(20000),
+  })
+  if (probe.status !== 206 || probe.headers.get('content-range') !== 'bytes 16-47/' + clip.length ||
+      !Buffer.from(await probe.arrayBuffer()).equals(clip.subarray(16, 48)))
+    throw new Error('Published film does not support seeking')
+  for (const prefix of [project.package, ORIGIN + '/threert/']) {
+    for (const name of ['files.json', 'game.js', 'index.html']) {
+      const response = await fetch(prefix + name, { redirect: 'error', signal: AbortSignal.timeout(20000) })
+      const data = Buffer.from(await response.arrayBuffer())
+      if (!response.ok || !data.equals(readFileSync(join(dist, '_package', name + '.data'))))
+        throw new Error('Published package differs at ' + prefix + name)
+      console.log(`Verified ${prefix}${name}`)
+    }
   }
 }
 
 const [command] = process.argv.slice(2)
-if (command === 'build') {
+if (command === 'build' || command === 'package' || command === 'deploy') {
   await site()
-} else if (command === 'deploy') {
-  await site()
-  await upload()
-  wrangler('deploy')
-  await check()
-} else throw new Error('Expected build or deploy')
+  if (command !== 'build') shell()
+  if (command === 'deploy') {
+    await upload()
+    wrangler('deploy')
+    await check()
+  }
+} else if (command === 'upload') await upload()
+else if (command === 'check') await check()
+else throw new Error('Expected build, package, upload, check or deploy')

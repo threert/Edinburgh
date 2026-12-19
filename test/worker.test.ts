@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import worker, { objectKey, type Bucket, type Env } from '../web/worker.ts'
 import manifest from '../geometry/manifest.json' with { type: 'json' }
+import film from '../web/film.json' with { type: 'json' }
 
 const root = join(import.meta.dirname, '..')
 
@@ -138,7 +140,7 @@ test('the ThreeRT package shares the scene objects and 404s cleanly until it is 
   )
   assert.equal(again.status, 304)
 
-  const missing = await worker.fetch(new Request('https://x/threert/files.json'), e)
+  const missing = await worker.fetch(new Request('https://x/threert/classic/files.json'), e)
   assert.equal(missing.status, 404)
   assert.equal(missing.headers.get('access-control-allow-origin'), '*')
   assert.deepEqual(reads, [
@@ -169,5 +171,80 @@ test('threert.json points at files in this repository and at the live site', () 
     assert(typeof path === 'string' && existsSync(join(root, path)), key)
   }
   assert.equal(app.web, 'https://edinburgh.threert.app/play/')
-  assert.equal(app.package, 'https://edinburgh.threert.app/threert/')
+  assert.equal(app.package, 'https://edinburgh.threert.app/threert/v2/')
+  assert.equal(app.entry, 'walk/walk.ts')
+  assert.equal(app.assets, 'walk/scene')
+})
+
+test('existing and new clients load the same release atomically, classic stays pinned to R2', async () => {
+  for (const prefix of ['/threert/', '/threert/v2/']) {
+    for (const [name, type] of [['files.json', 'application/json'], ['game.js', 'text/javascript'], ['index.html', 'text/html']] as const) {
+      const r = await request(prefix + name)
+      assert.equal(await r.text(), 'asset /_package/' + name + '.data')
+      assert.equal(r.headers.get('content-type')?.split(';')[0], type)
+      assert.match(r.headers.get('cache-control')!, /must-revalidate/)
+      const head = await request(prefix + name, { method: 'HEAD' })
+      assert.equal(await head.text(), '')
+    }
+    assert.equal(objectKey(prefix + 'scene/space-marine.bin'), 'scene/space-marine.bin')
+    assert.equal(objectKey(prefix + 'scene/hidden/.file'), null)
+  }
+  assert.equal(objectKey('/threert/classic/files.json'), 'threert/files.json')
+  assert.equal(objectKey('/threert/classic/scene/city.json'), 'scene/city.json')
+  const e = env({ 'scene/space-marine.bin': { data: new Uint8Array([0]) } }).env
+  const r = await worker.fetch(new Request('https://x/threert/v2/scene/space-marine.bin'), e)
+  assert.match(r.headers.get('etag')!, /^"[0-9a-f]{64}"$/)
+})
+
+test('the English film, captions and deployed range metadata agree', () => {
+  const dir = join(root, 'web', 'site')
+  const video = readFileSync(join(dir, film.path))
+  assert.equal(video.length, film.bytes)
+  assert.equal(createHash('sha256').update(video).digest('hex'), film.sha256)
+  assert.ok(video.length < 25_000_000)
+  assert.ok(video.indexOf('moov') > 0 && video.indexOf('moov') < video.indexOf('mdat'))
+  const captions = readFileSync(join(dir, film.path.replace(/\.mp4$/, '.vtt')), 'utf8')
+  assert.match(captions, /^WEBVTT/)
+  assert.doesNotMatch(captions, /\p{Script=Han}/u)
+  const html = readFileSync(join(dir, 'index.html'), 'utf8')
+  assert.ok(html.includes('src="' + film.path + '"'))
+  assert.match(html, /<track kind="captions"[^>]*srclang="en"/)
+})
+
+test('a static host that ignores Range still supports video scrubbing across chunks', async () => {
+  const e = env({}).env
+  const input = '0123456789'
+  const url = 'https://x' + film.path
+  e.ASSETS.fetch = async (req) => new Response(req.method === 'HEAD' ? null : new ReadableStream({
+    start(controller) {
+      for (const part of ['012', '3456', '789']) controller.enqueue(new TextEncoder().encode(part))
+      controller.close()
+    },
+  }), { headers: { 'content-length': '10', 'content-type': 'video/mp4', etag: '"clip"' } })
+  const get = (range: string, extra = {}) =>
+    worker.fetch(new Request(url, { headers: { range, ...extra } }), e)
+  for (const [range, start, end] of [
+    ['0-1', 0, 1], ['1-7', 1, 7], ['3-6', 3, 6], ['0-', 0, 9], ['8-', 8, 9],
+    ['-3', 7, 9], ['6-99', 6, 9], ['-50', 0, 9],
+  ] as const) {
+    const reply = await get('bytes=' + range)
+    assert.equal(reply.status, 206)
+    assert.equal(reply.headers.get('content-type'), 'video/mp4')
+    assert.equal(reply.headers.get('content-range'), 'bytes ' + start + '-' + end + '/10')
+    assert.equal(Number(reply.headers.get('content-length')), end + 1 - start)
+    assert.equal(await reply.text(), input.slice(start, end + 1))
+  }
+  for (const range of ['10-', '9-8', '-0']) {
+    const reply = await get('bytes=' + range)
+    assert.equal(reply.status, 416)
+    assert.equal(reply.headers.get('content-range'), 'bytes */10')
+  }
+  assert.equal(await (await get('bytes=2-4', { 'if-range': '"old"' })).text(), input)
+  assert.equal(await (await get('bytes=2-4', { 'if-range': '"clip"' })).text(), '234')
+  assert.equal(await (await get('bytes=1-2,4-7')).text(), input)
+  const head = await worker.fetch(new Request(url, { method: 'HEAD' }), e)
+  assert.equal(head.headers.get('accept-ranges'), 'bytes')
+  assert.equal(await head.text(), '')
+  e.ASSETS.fetch = async () => new Response('partial', { status: 206 })
+  assert.equal(await (await get('bytes=2-4')).text(), 'partial')
 })

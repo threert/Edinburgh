@@ -1,21 +1,41 @@
 {
   "name": "EdinburghRT",
   "id": "app.threert.edinburgh",
-  "version": "1.0.0",
-  "build": 1,
-  "description": "Walk the Royal Mile past St Giles' Cathedral, ray traced: 3.95 million triangles of Edinburgh's Old Town with hardware ray-traced shadows, reflections and indirect light.",
-  "root": "viewer",
-  "entry": "viewer/main.ts",
-  "html": "viewer/threert.html",
-  "assets": "viewer/scene",
+  "version": "2.0.0",
+  "build": 2,
+  "description": "Walk Edinburgh’s Royal Mile in a white spacesuit. Follow the afternoon crowd past St Giles’, cross a rain-swept High Street and light the Old Town after dark. Press M for the guided walk or move freely.",
+  "root": "walk",
+  "entry": "walk/walk.ts",
+  "html": "walk/threert.html",
+  "assets": "walk/scene",
   "renderer": "hybrid",
-  "hybrid": { "quality": "balanced", "effects": "world", "raySampling": "sobol", "denoiser": "temporal", "renderScale": 0.75 },
-  "resolution": 1080,
-  "poster": "docs/royal-mile.webp",
+  "hybrid": {
+    "quality": "balanced",
+    "effects": "world",
+    "raySampling": "sobol",
+    "denoiser": "temporal",
+    "renderScale": 0.75,
+    "coverageRepair": true,
+    "maxShadowLights": 11,
+    "reflectionBounces": 2,
+    "diffuseBounces": 2
+  },
+  "resolution": 900,
+  "poster": "docs/after-rain.webp",
   "web": "https://edinburgh.threert.app/play/",
-  "package": "https://edinburgh.threert.app/threert/",
+  "package": "https://edinburgh.threert.app/threert/v2/",
   "input": {
-    "touch": { "needs": ["input.touch"], "controls": "page" },
-    "keyboard": { "needs": ["input.text", "input.pointer"] }
+    "touch": {
+      "needs": [
+        "input.touch"
+      ],
+      "controls": "page"
+    },
+    "keyboard": {
+      "needs": [
+        "input.text",
+        "input.pointer"
+      ]
+    }
   }
 }

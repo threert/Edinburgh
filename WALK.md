@@ -2,7 +2,7 @@
 
 [中文](#中文) · [Character credits](notices/character/README.md) · [Art sources](art/README.md)
 
-Edinburgh Walk is a separate native third-person entry. Launch into free play on the Royal Mile. Press **M** for one uninterrupted 57-second walk. Cross the road, take cover under the arcade, turn towards the rain, follow the setting sun along the wet pavement and walk back past the lit windows. Move or look around to take over at any point.
+Edinburgh Walk is the third-person entry for [WebGPU](https://edinburgh.threert.app/play/) and native ThreeRT. Launch into free play on the Royal Mile. Press **M** for one uninterrupted 57-second walk. Cross the road, take cover under the arcade, turn towards the rain, follow the setting sun along the wet pavement and walk back past the lit windows. Move or look around to take over at any point.
 
 ## Run on desktop
 
@@ -15,7 +15,7 @@ npm run walk:build
 npm run walk:start
 ```
 
-`walk:build` verifies the shared survey and eight Walk assets, restores the compressed geometry and writes `dist-walk/`. Keep the included credits, sources and licence notices with the desktop build. The standard `npm run build`, `npm start`, browser preview and hosted launch manifest still use the original viewer. No art service or API key is required.
+`walk:build` verifies the shared survey and eight Walk assets, restores the compressed geometry and writes `dist-walk/`. Keep the included credits, sources and licence notices with the desktop build. The standard `npm run build`, `npm start`, [browser preview](https://edinburgh.threert.app/play/) and hosted launch manifest now use the walk. The [original first-person viewer](https://edinburgh.threert.app/classic/) has separate `classic:build` and `classic:start` commands. No art service or API key is required.
 
 ## Controls
 
@@ -41,6 +41,8 @@ Press **4** and **7** to see the cathedral in the low sun. Start walking to ease
 Press **9** then **Tab** to face the stone passage by the red kiosk. Walk down both flights with **W**. The iron gate closes the lower end. Use **S** to retrace your steps before turning the camera. Try **6**, then **B** to compare the wall lanterns on and off. The stair, railings and detailed upper storeys are architectural interpretations built into the terrain.
 
 For a sheltered lighting check, press **R**, **Tab** and **6**. Let the sky settle, then press **Space**. Toggle **0** while watching the helmet, stone and wet paving. Restore the lamp and toggle **G** to isolate the bounced diffuse contribution. Orbit the camera and try the same test facing out of the arch. Use **I** to check the view-dependent reflection separately. Each key toggles the corresponding contribution back on.
+
+On the web, press **?** for help. On a touchscreen drag on the left to walk and on the right to look. Tap top left for day or night, top right for weather, bottom left for the tour or bottom right for the next location. Hold to toggle lights. F6 in the desktop sample switches between raster and hybrid rendering. The GI, reflection and local exposure controls require the corresponding native features.
 
 ## Reproduce the capture
 
@@ -72,7 +74,7 @@ The paired test uses the intersection of the two shading paths. A continuous wet
 
 ## 中文
 
-这是单独的原生第三人称入口。准备好支持硬件光追的 ThreeRT 桌面开发环境，在本仓库旁放置 ThreeRT，或设置 `THREERT_DIR`。依次执行上面的 `npm ci`、`npm run walk:build` 和 `npm run walk:start`。已有浏览器预览、线上场景包和默认原生入口保持独立。
+这是网页版和原生 ThreeRT 共用的第三人称漫游。准备好支持硬件光追的 ThreeRT 桌面开发环境，在本仓库旁放置 ThreeRT，或设置 `THREERT_DIR`。依次执行上面的 `npm ci`、`npm run walk:build` 和 `npm run walk:start`。[网页版](https://edinburgh.threert.app/play/)、原生启动包和默认构建均进入漫游。[经典第一人称](https://edinburgh.threert.app/classic/)仍可独立使用。
 
 - **M** 播放 57 秒连续漫步。移动或转动视角可以随时接管。**Enter** 只推进天气和时间。
 - **WASD** 行走，**Shift** 跑，拖动鼠标或用方向键环看，**F** 切换距离，**C** 回正。
