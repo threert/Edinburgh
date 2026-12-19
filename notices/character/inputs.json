@@ -1,0 +1,32 @@
+[
+  {
+    "path": "walkers/business-woman.glb",
+    "source": "https://grab3d.com/dl/business-woman-rigged/business-woman-rigged.glb",
+    "sha256": "56b7f7e3917760cb7b86aa8ef4011940431fd8d379264472955f47b45d2cff0a"
+  },
+  {
+    "path": "walkers/fisherman.glb",
+    "source": "https://grab3d.com/dl/fisherman-rigged/fisherman-rigged.glb",
+    "sha256": "3986f102ad6828cd1b54c24cfda640dbab4b55d577f2c13eb4967bf8830b387a"
+  },
+  {
+    "path": "walkers/man-in-t-shirt.glb",
+    "source": "https://grab3d.com/dl/man-in-t-shirt-rigged/man-in-t-shirt-rigged.glb",
+    "sha256": "fd28741177f5dda9942aa444b3035d11d07d80f7b70044445ececb1586d98d5f"
+  },
+  {
+    "path": "walkers/teacher.glb",
+    "source": "https://grab3d.com/dl/teacher-rigged/teacher-rigged.glb",
+    "sha256": "c4af74d248629be783bd3a28500f4ac693cbfbe1e71934dbbb6805d564bf772a"
+  },
+  {
+    "path": "gear/space-marine.glb",
+    "source": "https://grab3d.com/dl/space-marine/space-marine.glb",
+    "sha256": "d5ecdf98e6eb0082e16c997329f3f6fb72fd2ddf1f22a9086c712c424c0d9a76"
+  },
+  {
+    "path": "gear/space-marine-rigged.glb",
+    "source": "https://grab3d.com/dl/space-marine-rigged/space-marine-rigged.glb",
+    "sha256": "1759fb552665110961d1e960dd4b24819962c47a7c0e4a733372d80f3561e023"
+  }
+]
