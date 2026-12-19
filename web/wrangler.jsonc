@@ -11,10 +11,10 @@
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
-    // The scene and the ThreeRT package come from R2; everything else is a static file.
-    "run_worker_first": ["/scene/*", "/threert/*"]
+    // R2 scene, versioned package and single byte ranges for video seeking.
+    "run_worker_first": ["/scene/*", "/threert/*", "/media/after-the-rain.mp4"]
   },
-  // The scene, stored once and served at /scene/ and /threert/viewer/scene/. Created with
+  // The scene, stored once and served at /scene/ and the ThreeRT aliases. Created with
   //   npx wrangler r2 bucket create edinburghrt
   "r2_buckets": [{ "binding": "SCENE", "bucket_name": "edinburghrt" }],
   // The custom domain holds the hostname's DNS record and certificate. Workers on routes run before a custom domain's

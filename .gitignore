@@ -5,12 +5,14 @@
 /viewer/.vite/
 /viewer/.threert/
 /dist/
+/dist-walk/
 /web/dist/
 .wrangler/
 /.local/
 /out/
 *.log
 *.mp4
+!/web/site/media/after-the-rain.mp4
 *.mov
 *.mkv
 *.avi
@@ -18,3 +20,8 @@
 .env*
 .DS_Store
 Thumbs.db
+__pycache__/
+
+/.threert/
+/walk/.vite/
+/walk/node_modules/

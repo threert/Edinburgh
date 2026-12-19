@@ -1,0 +1,34 @@
+{
+  "business-woman.bin": {
+    "bytes": 2260216,
+    "sha256": "57491cfeef4c348b2dab9c2a00e9618dde8d89ff30c874ffa856ec733ad3c6c0"
+  },
+  "fisherman.bin": {
+    "bytes": 2341740,
+    "sha256": "d23f5bb6396dc22ddfc33196c03fea430b4163cecc7f8b3b4167fae01a25dc02"
+  },
+  "fronts.jpg": {
+    "bytes": 568456,
+    "sha256": "47a54c78ab1df28756e7451d51fda7e90290718f6280915104fdff12ed318d20"
+  },
+  "man-in-t-shirt.bin": {
+    "bytes": 2112324,
+    "sha256": "0182cb8d5f553c592f7ee7183884aa8363bfbde9d4ea02189b7f437b6eb0a675"
+  },
+  "shelter.bin": {
+    "bytes": 2129920,
+    "sha256": "31066af5d4efbb64a6ba207cefe0bcb61578f49da1b316fd477460498c18f085"
+  },
+  "space-marine.bin": {
+    "bytes": 19865752,
+    "sha256": "4a1ab2390188d78025529055fc3c34c12ed2b14a095cbf3772ed233b116c26a9"
+  },
+  "surroundings.json": {
+    "bytes": 47255,
+    "sha256": "5bfd57b95cf764631943870632402b5edbc8ace5d56bf4a82f090dd065dd2491"
+  },
+  "teacher.bin": {
+    "bytes": 2583676,
+    "sha256": "1acdd81e5f170bfadbbe1ce5303f13a66c2b34318a7de36413c81cef8c3166b9"
+  }
+}

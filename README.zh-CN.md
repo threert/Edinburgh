@@ -1,51 +1,47 @@
-<h1 align="center">EdinburghRT</h1>
+<h1 align="center">EdinburghRT · 雨后爱丁堡</h1>
 
 <p align="center">
-  <strong>Three.js + Hybrid RT Renderer (Live)</strong><br>
-  用 <a href="https://github.com/meshy-dev/ThreeRT"><strong>ThreeRT</strong></a> 漫步爱丁堡皇家一英里。
-</p>
-
-<p align="center">
-  <a href="https://edinburgh.threert.app/"><strong>在线体验</strong></a> &nbsp;·&nbsp;
-  <a href="#开始探索">快速开始</a> &nbsp;·&nbsp;
-  <a href="#原生混合光追">原生版</a> &nbsp;·&nbsp;
-  <a href="#操作">操作</a> &nbsp;·&nbsp;
-  <a href="https://github.com/w1379/Edinburgh-Through-the-Lens">原作</a> &nbsp;·&nbsp;
+  <a href="https://edinburgh.threert.app/play/"><strong>在线漫游</strong></a> &nbsp;·&nbsp;
+  <a href="https://edinburgh.threert.app/#film">观看短片</a> &nbsp;·&nbsp;
+  <a href="https://edinburgh.threert.app/#light">对比光照</a> &nbsp;·&nbsp;
+  <a href="WALK.md#中文">操作和录制</a> &nbsp;·&nbsp;
   <a href="README.md">English</a>
 </p>
 
-<a href="docs/royal-mile.webp"><img src="docs/royal-mile.webp" width="100%" alt="雨后的皇家一英里，圣吉尔斯大教堂、石柱与街道在同一画面中"></a>
+<a href="https://edinburgh.threert.app/"><img src="docs/after-rain.webp" width="100%" alt="雨后的石板路上，白甲旅人在圣吉尔斯大教堂前驻足"></a>
 
-从市集十字碑旁出发，沿雨后的石板路向前走。按 **5** 看雕花尖拱，按 **7** 转到街道对面的拱廊。原生版里按 **F6**，可以在同一机位对比光追开关前后的光照。
+从圣吉尔斯大教堂出发，穿过街道，走进拱廊避雨。等夕阳落下，再从红色电话亭旁的石阶走进小巷。按 **M** 开始 57 秒自动漫游，随时移动或转动镜头都能接管角色。网页和原生 [ThreeRT](https://github.com/meshy-dev/ThreeRT) 共用同一个 Three.js 场景。
 
-街景改编自 **w1379** 的 [Edinburgh Through the Lens](https://github.com/w1379/Edinburgh-Through-the-Lens)。原生版将 Three.js 的 WebGPU 场景交给 [ThreeRT](https://github.com/meshy-dev/ThreeRT)，用硬件光线查询处理阴影、反射和间接光。
+| [阵雨中的高街](docs/high-street.webp) | [夜幕下的电话亭](docs/booth.webp) |
+|:--|:--|
+| ![远处的钟楼和雨中的石板路](docs/high-street.webp) | ![街灯映在电话亭和湿石板上](docs/booth.webp) |
 
-## 在浏览器中体验
+## 直接体验
 
-**[edinburgh.threert.app](https://edinburgh.threert.app/)** 提供可在浏览器中运行的预览版：[直接开始](https://edinburgh.threert.app/play/)。预览版由 Three.js 通过 WebGPU 绘制，没有光线追踪。请使用支持 WebGPU 的桌面浏览器，例如 Chrome 或 Edge。场景下载量约 190 MB。
+- **[网页版](https://edinburgh.threert.app/play/)** 使用 WebGPU 光栅渲染和太阳阴影贴图。首次下载约 200 MB，还需要等待本机编译着色器。也可以进入[经典第一人称版](https://edinburgh.threert.app/classic/)。
+- **[ThreeRT](https://threert.dev/download/)** 在受支持的设备上使用硬件光追计算阴影、反射和间接光。安装后在[首页](https://edinburgh.threert.app/)点「在 ThreeRT 中打开」，或访问 `threert://github.com/threert/EdinburghRT`。[启动清单](threert.json) 指向 v2 第三人称包。旧版客户端可能缺少新加入的运动重建和曝光功能。下方的桌面构建使用完整渲染功能。
 
-## 在 ThreeRT 中打开
+## 操作
 
-[ThreeRT](https://threert.dev/download/) 的 macOS、Windows 和 iPhone 版都可以直接打开这个仓库，并用 GPU 的光追硬件计算阴影、反射和间接光。安装后，在 [edinburgh.threert.app](https://edinburgh.threert.app/) 点击 **Open in ThreeRT**，或打开 `threert://github.com/threert/EdinburghRT`。ThreeRT 通过 [threert.json](threert.json) 找到入口、场景和托管的资源包。
+| 操作 | 按键 |
+|---|---|
+| 行走、奔跑 | WASD，按住 Shift 奔跑 |
+| 环看、调整距离 | 拖动鼠标或方向键，滚轮缩放，C 回正 |
+| 午后、阴天、阵雨、雨后夕照、暮色、入夜 | 1–6 |
+| 正对教堂、眺望高街、回望教堂侧面 | 7、8、9 |
+| 切换地点、回到起点 | Tab、R |
+| 自动漫游、仅播放天气和时间变化 | M、Enter |
+| 暂停时间和车流、连续调整时刻 | 空格、J / K |
+| 街灯、第一盏拱廊灯、全部灯光 | B、0、L |
+| 原生桌面程序的光追开关 | F6 |
 
-## 街景
+触屏时左半屏拖动行走，右半屏拖动环看。轻点左上切换昼夜，右上切换天气，左下启停自动漫游，右下切换地点。长按开关灯。网页里的 **?** 可以打开操作说明。
 
-<table>
-  <tr>
-    <td width="50%"><a href="docs/rain.webp"><img src="docs/rain.webp" alt="湿路上的伞与行人"></a><br><strong>雨中行人</strong><br><sub>皇家一英里</sub></td>
-    <td width="50%"><a href="docs/crown.webp"><img src="docs/crown.webp" alt="从扶壁下仰望教堂的石质塔冠"></a><br><strong>仰望塔冠</strong><br><sub>圣吉尔斯大教堂</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><a href="docs/entrance.webp"><img src="docs/entrance.webp" alt="两盏灯之间的雕花门廊"></a><br><strong>雕花门廊</strong><br><sub>石材与风化痕迹</sub></td>
-    <td width="50%"><a href="docs/arcade.webp"><img src="docs/arcade.webp" alt="石砌拱廊下的暖色街灯"></a><br><strong>拱廊灯影</strong><br><sub>街道对面的砂岩立面</sub></td>
-  </tr>
-</table>
-
-以上画面均来自原生 Viewer。点击可看大图。
+按 **7 → 4** 看教堂逆光，按 **8 → 3** 看雨中的高街。试试 **9 → Tab → 6**，沿着夜间亮灯的石阶向下走。可玩范围是老城的一段街区，石阶和部分楼层按当地建筑风格补建。街区边界以外和建筑内部仍有空缺。
 
 ## 开始探索
 
-浏览器预览需要 Node.js 24 或更新版本，以及支持 WebGPU 的浏览器。也可以直接[下载源码 ZIP](https://github.com/threert/EdinburghRT/archive/refs/heads/main.zip)，解压后在项目根目录运行下面最后两条命令。
+使用 Node.js 22.18 或更新版本和支持 WebGPU 的浏览器。
 
 ```sh
 git clone https://github.com/threert/EdinburghRT.git
@@ -54,64 +50,43 @@ npm ci
 npm run dev
 ```
 
-打开 Vite 在终端输出的本地网址。这个入口使用浏览器的 WebGPU 渲染器。要体验 ThreeRT 硬件光追，请按下一节构建原生版。
-
-仓库包含所需的全部场景资源。首次运行会自动解压 7 个 Brotli 文件，并校验 32 份资源的 SHA-256。还原后场景占约 583 MiB，构建原生版还需要一份场景副本。无需安装 Blender 或 Git LFS。
+首次启动会解压几何数据并校验 40 个文件。每份解压后的场景需预留约 615 MiB，原生构建还会复制一份。无需账号、Blender 或 Git LFS。
 
 ## 原生混合光追
 
-已在 Windows x64、Vulkan、NVIDIA GeForce RTX 5070 Laptop GPU 上验证。请安装 Rust 的 MSVC 工具链，并在 Visual Studio Build Tools 中选择「使用 C++ 的桌面开发」。其他平台可参阅 [ThreeRT 的桌面构建说明](https://github.com/meshy-dev/ThreeRT/blob/91df81979cbcbb5569b6996ca5324fc1a580da40/webgpu/HYBRID.md)。
-
-在 EdinburghRT 根目录运行过 `npm ci` 后，使用[本项目验证过的 ThreeRT 版本](https://github.com/meshy-dev/ThreeRT/commit/91df81979cbcbb5569b6996ca5324fc1a580da40)构建。
+需要支持硬件光线查询的 GPU、Rust 和 [ThreeRT 桌面编译环境](https://github.com/meshy-dev/ThreeRT/blob/b4a25c3cbb7b4b6187e603b474ee161a5e06fee5/webgpu/HYBRID.md)。已在 Apple M5 的 Metal 和 NVIDIA GeForce RTX 5070 Laptop GPU 的 Vulkan 上运行过这个场景。执行 `npm ci` 后，在仓库旁放置以下 ThreeRT 版本，或通过 `THREERT_DIR` 指向已有的 SDK。
 
 ```sh
 git clone https://github.com/meshy-dev/ThreeRT.git ../ThreeRT
-git -C ../ThreeRT checkout 91df81979cbcbb5569b6996ca5324fc1a580da40
+git -C ../ThreeRT checkout b4a25c3cbb7b4b6187e603b474ee161a5e06fee5
 npm --prefix ../ThreeRT ci
 npm run build
+npm run test:native
 npm start
 ```
 
-已有 ThreeRT 源码时，可以设置 `THREERT_DIR`，或用 `npm run build -- <ThreeRT目录>` 指定路径。Windows 首次构建会下载编译依赖和 JavaScriptCore。运行时请保留 `dist/` 里的可执行文件、运行库和资源目录。
-
-启动日志中出现 `hardware ray queries: true` 表示显卡支持硬件光线查询。默认渲染比例为 0.75，采用 Sobol 采样和时域降噪。首次进入时 GPU 需要编译管线，首帧可能慢一些。
-
-## 操作
-
-| 按键 | 功能 |
-| --- | --- |
-| **W A S D** · **Shift** | 行走，按住 Shift 加速 |
-| **鼠标拖动** · **方向键** | 转动视角。支持指针锁定的环境下可单击锁定鼠标 |
-| **1 – 7** | 跳到七个街景机位 |
-| **F** · **E / Q** | 切换飞行，升高或降低 |
-| **C** | 开关障碍物碰撞 |
-| **R** · **Home** | 回到起点 |
-| **F6** | 原生版切换混合光追和光栅 |
-| **Esc** | 释放已锁定的鼠标，或退出原生窗口 |
-| **触屏**：屏幕左侧三分之一 · 其他位置 | 拇指推向哪里就往哪里走（推到边缘加速）· 拖动环顾四周；双击切换到下一个视角 |
-
-默认可自由穿行。脚下会跟随道路和台阶起伏，栏杆与墙壁不会挡路。模型覆盖圣吉尔斯大教堂外部和皇家一英里沿街的一段，行人是静态模型。进入建筑内部或走出建模区域时可能看到空白，按 **R** 即可返回。
+请保留 `dist-walk/` 下的运行时、场景和授权说明。启动日志应出现 `hardware ray queries: true`。原生配置使用 0.75 渲染比例、Sobol 采样、两次反射反弹、两次漫反射反弹、覆盖修复和时序重建。[漫游指南](WALK.md) 包含固定步长录制和九组全路径追踪对照的复现说明。
 
 ## 项目结构
 
-查看器、构建工具和测试都使用 **TypeScript**，并开启严格类型检查。Vite 加载[浏览器入口](viewer/browser.ts)，ThreeRT 将同一套[渲染代码](viewer/main.ts)打包为桌面应用。Node.js 直接运行工具和测试的 `.ts` 文件。
+[共享渲染流程](walk/start.ts) · [街区](walk/world.ts) · [天气](walk/forecast.ts) · [行走与相机](walk/play.ts) · [角色来源](notices/character/README.md)
 
-[几何与材质](viewer/scene.ts) · [行走与飞行](viewer/navigation.ts) · [场景格式](viewer/assets.ts) · [场景文件校验值](geometry/manifest.json)
+| 命令 | 用途 |
+|---|---|
+| `npm test` | 类型检查、恢复资源和运行 CPU 测试 |
+| `npm run test:native` | 在硬件光追下验证行走、阵雨、入夜和点灯 |
+| `npm run web` | 构建首页、第三人称和经典版到 `web/dist/` |
+| `npm run web:package` | 同时使用 SDK 构建原生包并校验 |
+| `npm run deploy` | 有 Cloudflare 权限的维护者可以核对已有资源，上传新增文件，发布 [Worker](web/worker.ts) 和静态站点 |
+| `npm run dev:classic` | 本地运行经典第一人称网页 |
+| `npm run classic:build` · `npm run classic:start` | 构建并运行 `dist/` 下的经典桌面版 |
+| `npm run classic:test` · `npm run gallery` | 经典版的原生测试和五个机位的截图 |
 
-街景含 **395 万个三角形**，分为 **133 个网格组**。相机使用局部原点，减少远处建筑细节抖动。路面高度和障碍物碰撞采用独立的高度图，因此穿过栏杆后仍能沿地面行走。
-
-| 命令 | 功能 |
-| --- | --- |
-| `npm run typecheck` | 检查查看器、工具和测试的类型，不生成文件 |
-| `npm test` | 运行类型检查，验证资源、几何布局、高度图与移动逻辑，无需 GPU |
-| `npm run test:native` | 运行 72 帧硬件光追测试，检查输入、碰撞、飞行和机位 |
-| `npm run gallery` | 按上面五个机位生成原生截图，输出到 `out/` |
-| `npm run web` | 在 `web/dist` 构建 edinburgh.threert.app：首页，以及 `/play/` 下的浏览器预览 |
-| `npm run deploy` | 把有变化的场景文件上传到 R2，并部署 [Worker](web/worker.ts)（维护者使用） |
-
-后两条命令需要已构建的原生程序和支持硬件光线查询的显卡。
+[短片](https://edinburgh.threert.app/#film)和[对比滑块](https://edinburgh.threert.app/#light)分开展示两种对照。第一组对比普通 WKWebView 和原生 ThreeRT，两端的曝光与时序重建也有差异。第二组在原生 ThreeRT 内切换光追。单独开关灯时始终保留光追。录制按每帧 1/30 秒推进模拟，交互性能需要另行测量。
 
 ## 署名
+
+白甲、行人和角色动作改编自 [Grab3D 的 CC0 资产](notices/character/README.md)。
 
 [ThreeRT 原仓库](https://github.com/meshy-dev/ThreeRT) · [Three.js](https://github.com/mrdoob/three.js) · [w1379 的场景原作](https://github.com/w1379/Edinburgh-Through-the-Lens)
 

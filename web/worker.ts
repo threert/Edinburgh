@@ -4,12 +4,16 @@
 //   /scene/<file>                 -> scene/<file>     the browser viewer (viewer/assets.ts reads '/scene/' + name)
 //   /threert/scene/<file>         -> scene/<file>     the ThreeRT client package reuses the same scene bytes
 //   /threert/viewer/scene/<file>  -> scene/<file>     (files.json lists them relative to /threert/)
-//   /threert/<path>               -> threert/<path>   the rest of the package (files.json, app.json, game.js)
+//   /threert/v2/scene/<file>      -> scene/<file>     current clients
+//   /threert/classic/<path>       -> threert/<path>   original package in R2
+//   /threert/{v2/,}{files.json,game.js,index.html}    current shell, deployed with /play/
 //
 // Each .bin is stored Brotli-compressed (the committed geometry/<name>.bin.br bytes) with Content-Encoding: br and
 // is passed through untouched; the browser decodes it. Its ETag is the SHA-256 of the decoded file from
 // geometry/manifest.json. JPEG and JSON files are stored as they are.
 import manifest from '../geometry/manifest.json' with { type: 'json' }
+import actors from '../walk/geometry/manifest.json' with { type: 'json' }
+import film from './film.json' with { type: 'json' }
 
 interface StoredObject {
   size: number
@@ -31,7 +35,7 @@ export interface Env {
 /** Workers-only: `manual` sends an already encoded body as it is. */
 type WorkerResponseInit = ResponseInit & { encodeBody?: 'automatic' | 'manual' }
 
-const checksums: Readonly<Record<string, { sha256: string } | undefined>> = manifest
+const checksums: Readonly<Record<string, { sha256: string } | undefined>> = { ...manifest, ...actors }
 const sceneFile = /^[a-z0-9-]+\.(?:bin|jpg|json)$/
 // Path segments of letters, digits, '_', '-' and '.', never starting with a dot.
 const packagePath = /^(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$/
@@ -40,6 +44,7 @@ const types: Record<string, string> = {
   jpg: 'image/jpeg',
   json: 'application/json; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
+  html: 'text/html; charset=utf-8',
   mjs: 'text/javascript; charset=utf-8',
   wasm: 'application/wasm',
   png: 'image/png',
@@ -53,11 +58,18 @@ const cors = {
 
 /** The bucket key a request path reads, or null when the Worker does not serve that path. */
 export function objectKey(pathname: string): string | null {
-  for (const prefix of ['/scene/', '/threert/scene/', '/threert/viewer/scene/']) {
+  for (const prefix of [
+    '/scene/', '/threert/scene/', '/threert/viewer/scene/', '/threert/v2/scene/',
+    '/threert/classic/scene/', '/threert/classic/viewer/scene/',
+  ]) {
     if (pathname.startsWith(prefix)) {
       const name = pathname.slice(prefix.length)
       return sceneFile.test(name) ? 'scene/' + name : null
     }
+  }
+  if (pathname.startsWith('/threert/classic/')) {
+    const path = pathname.slice('/threert/classic/'.length)
+    return packagePath.test(path) ? 'threert/' + path : null
   }
   if (pathname.startsWith('/threert/')) {
     const path = pathname.slice('/threert/'.length)
@@ -66,8 +78,48 @@ export function objectKey(pathname: string): string | null {
   return null
 }
 
-function served(pathname: string) {
-  return pathname.startsWith('/scene/') || pathname.startsWith('/threert/')
+// Some static asset servers answer a Range request with the whole MP4.
+// Chrome cannot seek on that response until the full film has downloaded.
+// Pass through native ranges and stream missing ones with bounded memory.
+declare const FixedLengthStream: new (length: number) => TransformStream<Uint8Array, Uint8Array>
+
+async function movie(request: Request, env: Env): Promise<Response> {
+  const asset = await env.ASSETS.fetch(request)
+  if (asset.status !== 200) return asset
+  // The ASSETS binding can omit Content-Length even on an identity response.
+  const size = Number(asset.headers.get('content-length') ?? film.bytes)
+  if (!Number.isSafeInteger(size) || size <= 0) return asset
+  const headers = new Headers(asset.headers)
+  headers.set('accept-ranges', 'bytes')
+  const range = /^bytes=(\d*)-(\d*)$/i.exec(request.headers.get('range') ?? '')
+  const validator = request.headers.get('if-range')
+  if (!asset.body || request.method !== 'GET' || !range || (!range[1] && !range[2]) ||
+      (validator && validator !== headers.get('etag')))
+    return new Response(asset.body, { headers })
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
+  const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1
+  if (start > end) {
+    await asset.body.cancel()
+    return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + size } })
+  }
+  const length = end - start + 1
+  headers.set('content-range', 'bytes ' + start + '-' + end + '/' + size)
+  headers.set('content-length', String(length))
+  let offset = 0
+  let body: ReadableStream<Uint8Array> = asset.body
+  if (length !== size) {
+    body = body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, control) {
+        const next = offset + chunk.byteLength
+        if (next > start) control.enqueue(chunk.subarray(Math.max(0, start - offset), end + 1 - offset))
+        if (next > end) control.terminate()
+        offset = next
+      },
+    }))
+    // Workers infer Content-Length from the stream, ignoring a manual header.
+    if (typeof FixedLengthStream !== 'undefined') body = body.pipeThrough(new FixedLengthStream(length))
+  }
+  return new Response(body, { status: 206, headers })
 }
 
 function sameTag(header: string | null, etag: string) {
@@ -89,7 +141,7 @@ async function serve(request: Request, env: Env, key: string): Promise<Response>
   const condition = request.headers.get('if-none-match')
   const headers = new Headers({
     ...cors,
-    // The scene changes only with a new release of the repository; package files change with every client build.
+    // The scene is shared across releases. The legacy package has a shorter TTL.
     'cache-control': scene ? 'public, max-age=2592000' : 'public, max-age=300',
     'x-content-type-options': 'nosniff',
   })
@@ -133,10 +185,28 @@ async function serve(request: Request, env: Env, key: string): Promise<Response>
   return new Response(body, init)
 }
 
+// Keep the shell in one Worker deployment. A client verifies every byte of it against
+// files.json. The .data suffix prevents a redirect or HTML normalization of index.html.
+async function client(request: Request, env: Env, name: string) {
+  const url = new URL('/_package/' + name + '.data', request.url)
+  const conditional = request.headers.get('if-none-match')
+  const headers = new Headers({ 'accept-encoding': 'identity' })
+  if (conditional) headers.set('if-none-match', conditional)
+  const asset = await env.ASSETS.fetch(new Request(url, { method: request.method, headers }))
+  if (!asset.ok && asset.status !== 304) return notFound()
+  const response = new Response(request.method === 'HEAD' ? null : asset.body, asset)
+  for (const [key, value] of Object.entries(cors)) response.headers.set(key, value)
+  response.headers.set('content-type', types[name.split('.').pop()!]!)
+  response.headers.set('cache-control', 'no-cache, must-revalidate')
+  response.headers.set('x-content-type-options', 'nosniff')
+  return response
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url)
-    if (!served(pathname)) return env.ASSETS.fetch(request)
+    if (pathname !== film.path && !pathname.startsWith('/scene/') && !pathname.startsWith('/threert/'))
+      return env.ASSETS.fetch(request)
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
@@ -154,6 +224,9 @@ export default {
         headers: { ...cors, allow: 'GET, HEAD, OPTIONS' },
       })
     }
+    if (pathname === film.path) return movie(request, env)
+    const shell = /^\/threert\/(?:v2\/)?(files\.json|game\.js|index\.html)$/.exec(pathname)
+    if (shell) return client(request, env, shell[1]!)
     const key = objectKey(pathname)
     return key ? serve(request, env, key) : notFound()
   },

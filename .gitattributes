@@ -2,6 +2,8 @@
 *.jpg binary
 *.webp binary
 *.png binary
+*.mp4 binary
 *.br binary
 viewer/scene/*.json -text
+walk/scene/*.json -text
 *.cmd text eol=crlf

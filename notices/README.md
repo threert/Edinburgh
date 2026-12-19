@@ -14,6 +14,14 @@ This viewer extracts the streets around St Giles’ Cathedral, groups triangles 
 - [Scottish Public Sector LiDAR](https://remotesensingdata.gov.scot/about), NT27SE, Phase 5, 0.5 m. Contains Scottish Government data © Crown copyright. Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 - [OSTN15 via PROJ](https://cdn.proj.org/uk_os_README.txt). Contains OS data © Crown copyright and database right. © Copyright and database rights Ordnance Survey Limited 2016. All rights reserved. [BSD 2-Clause notice](OSTN15-BSD-2-Clause.txt).
 
+Edinburgh Walk adapts the surveyed street plate and window recesses, adds furnished displays and extends the street silhouette. The additional footprint and elevation table [surroundings.json](../walk/scene/surroundings.json) is available under ODbL 1.0 with the source credits above. [footprints.py](../art/city/footprints.py) describes the extraction, simplification and height estimates. Shop interiors and roof details are illustrative.
+
+The High Street extension uses the same sources for its road centreline, elevations and building outlines. The stonework, shop fronts, signs, street furniture and working clock are artistic reconstructions. The shop names are fictional. [The sign generator](../art/city/lettering.py) uses [Cinzel](fonts/Carved-OFL.txt) and EB Garamond in [roman](fonts/Roman-OFL.txt) and [italic](fonts/Italic-OFL.txt).
+
+## People and movement
+
+[Character credits and source inventory](character/README.md) covers the Grab3D characters, materials and motion clips used for the walking experience.
+
 ## Materials and typography
 
 [Poly Haven](https://polyhaven.com/license) provides the original texture scans and skies under CC0. The [upstream material manifest](materials.json) records authors, original source URLs and checksums. The upstream lettering uses fonts under the SIL Open Font License, with [notices preserved here](fonts/).
