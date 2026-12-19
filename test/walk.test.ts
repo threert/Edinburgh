@@ -23,8 +23,44 @@ import { altitude, site, solarVector, streetPower } from '../walk/daylight.ts'
 import { retention } from '../walk/pavement.ts'
 import { rainfall } from '../walk/rainfall.ts'
 import { DataUtils } from 'three/webgpu'
-import { play } from '../walk/play.ts'
+import { play, locationCount } from '../walk/play.ts'
 import { courier, motor, roadCentre, taxi } from '../walk/traffic.ts'
+
+test('the three landmark keys preserve weather and leave both lanes clear', () => {
+  const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
+  game.key('Space')
+  game.key('Digit3')
+  const rain = game.advance(0.04).s
+  const hour = rain.hour
+  assert.ok(rain.rain > 0.8)
+  const views = new Set<number>()
+  for (const key of ['Digit7', 'Digit8', 'Digit9']) {
+    game.key(key)
+    const { body, s: state, view } = game.advance(0.03)
+    views.add(body.x)
+    assert.equal(state.hour, hour)
+    assert.ok(state.rain > 0.8)
+    assert.ok(view.pitch > 0 && street.clear(view.x, view.y))
+    for (const vehicle of [taxi, courier]) {
+      const car = motor(street, vehicle, body.x - vehicle.direction * 22)
+      for (let j = 0; j < 180; j++) {
+        const at = car.advance(1 / 30, body)
+        assert.ok(!at.braking, key + ' blocked a lane at ' + at.x)
+        assert.ok(!car.obstructed(body.x, body.y, 0.38))
+      }
+    }
+  }
+  assert.equal(views.size, 3)
+  game.key('Home')
+  const home = game.advance(0).view
+  game.key('KeyR')
+  const start = game.advance(0).view
+  assert.ok(home.pitch < 0 && start.pitch > 0)
+  game.key('Space')
+  game.key('KeyW')
+  for (let i = 0; i < 75; i++) game.advance(1 / 30)
+  assert.ok(game.lens.pitch < 0 && game.body.speed > 1)
+})
 
 test('the complete walk, all alternate stops and occupied footways stay on traversable paving', () => {
   for (let i = 0; i <= duration * 60; i++) {
@@ -33,7 +69,7 @@ test('the complete walk, all alternate stops and occupied footways stay on trave
     assert.ok(street.elevation(x, y) > 80)
   }
   const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < locationCount; i++) {
     const { body, view } = game.advance(0.01)
     assert.ok(street.inside(body.x, body.y, 0.168), 'bad spawn ' + i)
     assert.ok(street.clear(view.x, view.y), 'view behind wall ' + i)
@@ -58,7 +94,7 @@ test('the orbit retracts over the helmet at a wall and recovers on the open side
   const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))
   let retracted = 0,
     extended = 0
-  for (let site = 0; site < 5; site++)
+  for (let site = 0; site < locationCount; site++)
     for (let heading = 0; heading < 16; heading++) {
       game.key('Home')
       for (let i = 0; i < site; i++) game.key('Tab')

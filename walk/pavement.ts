@@ -81,6 +81,9 @@ export async function weatherSurfaces(scene: T.Scene, field: RainField) {
   const variation = texture(grain, tile.mul(0.154)).x.sub(0.5).mul(2.7).add(pores.x.mul(0.387))
   const level = basin.add(variation).clamp(0, 1)
   const flood = smoothstep(0.185, 1.23, falling.mul(0.79).add(level.mul(0.67))).mul(falling)
+  // Sloping chamfers and vertical joints get damp but drain before the
+  // tread. A mirror film on a subpixel bevel gives unstable pin lights.
+  const standing = smoothstep(0.77, 0.965, normalWorldGeometry.y)
   const strength = flood
     .mul(-0.45)
     .add(0.757)
@@ -102,7 +105,8 @@ export async function weatherSurfaces(scene: T.Scene, field: RainField) {
       const grainR = texture(m.roughnessMap).g
       const dry = grainR.mul(0.965).max(0.493)
       const soaked = grainR.mul(0.246).add(0.038)
-      m.roughnessNode = mix(dry, soaked, flood)
+      const joint = grainR.mul(0.21).add(0.675)
+      m.roughnessNode = mix(joint, mix(dry, soaked, flood), standing)
       if (m.map) m.colorNode = texture(m.map).rgb.mul(uniform(m.color)).mul(flood.mul(-0.428).add(1))
       m.normalNode = field.waves.normal(false).add(tilt.mul(strength)).normalize()
     }

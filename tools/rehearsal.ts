@@ -26,6 +26,7 @@ export const recordings: Record<string, Recording> = {
   controls: {
     seconds: 16,
     keys: [
+      [0, 'Home'],
       [0, 'KeyW', 4],
       [1.5, 'ShiftLeft', 1.5],
       [4.2, 'ArrowLeft', 1.55],
@@ -38,6 +39,24 @@ export const recordings: Record<string, Recording> = {
       [13, 'KeyG'],
       [14, 'KeyG'],
       [15, 'Home'],
+    ],
+  },
+  mile: {
+    seconds: 24,
+    keys: [
+      [0, 'Digit4'],
+      [0.79, 'KeyW', 1.91],
+      [3.46, 'Digit7'],
+      [6.36, 'Digit8'],
+      [7.52, 'Digit3'],
+      [11.51, 'Digit5'],
+      [13.68, 'Digit6'],
+      [16.25, 'Space'],
+      [16.73, 'KeyB'],
+      [18.1, 'KeyB'],
+      [19.28, 'Space'],
+      [19.61, 'Digit4'],
+      [21.22, 'Digit9'],
     ],
   },
 }

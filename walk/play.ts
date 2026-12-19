@@ -9,13 +9,19 @@ import { deltaAngle, promenade } from './promenade.ts'
 const { sin, cos, atan2, min, max, hypot, abs, exp } = Math
 const { smoothstep, clamp, lerp } = MathUtils
 const initial = promenade(0)
-const stops = [
+const level = { pitch: -0.099, distance: 3.278, side: 0.413 }
+type Stop = { x: number; y: number; yaw: number; angle: number; pitch?: number; distance?: number; side?: number }
+const stops: Stop[] = [
   initial,
   { x: -32.64, y: 302.67, yaw: 1.41, angle: 1.383 },
   { x: -21.17, y: 308.19, yaw: 0.057, angle: 0.063 },
   { x: -30.52, y: 323.37, yaw: 0.23, angle: 0.325 },
   { x: 51.88, y: 333.01, yaw: 3.09, angle: 3.13 },
+  { x: -42.4, y: 315.97, yaw: 3.427, angle: 0.431, pitch: 0.218, distance: 4.51 },
+  { x: -39.82, y: 315.92, yaw: 0.036, angle: 2.816, pitch: 0.083, distance: 4.21 },
+  { x: 44.91, y: 311.2, yaw: -0.213, angle: 2.77, pitch: 0.108, distance: 4.268 },
 ]
+export const locationCount = stops.length
 type Obstructed = (x: number, y: number, clearance: number) => boolean
 type Canvas = EventTarget & Partial<Pick<HTMLCanvasElement, 'requestPointerLock'>>
 export function play(street: District, camera: PerspectiveCamera, obstructed: Obstructed = () => false) {
@@ -41,9 +47,10 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
   let lastSpeed = 0
   let recentre = 0
   let cut = true
+  let atLandmark = true
   let cursor: [number, number] | undefined
 
-  function reset(index = 0) {
+  function reset(index = 0, levelStart = false) {
     stage = index
     const mark = stops[stage]!
     Object.assign(body, {
@@ -56,8 +63,15 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
       turn: 0,
       acceleration: 0,
     })
-    Object.assign(lens, { angle: mark.angle, pitch: initial.pitch, distance: initial.distance, side: initial.side })
-    targetRange = initial.distance
+    Object.assign(lens, {
+      angle: mark.angle,
+      pitch: mark.pitch ?? level.pitch,
+      distance: mark.distance ?? level.distance,
+      side: mark.side ?? level.side,
+    })
+    if (levelStart) Object.assign(lens, level, { angle: 0.071 })
+    atLandmark = lens.pitch > 0
+    targetRange = lens.distance
     eyeLevel = street.elevation(body.x, body.y)
     speed = lastSpeed = recentre = 0
     body.continuous = false
@@ -66,6 +80,7 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
   }
   function takeControl() {
     if (tour < 0) return
+    atLandmark = false
     tour = -1
     sky.stop()
     speed = body.speed
@@ -84,18 +99,23 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
       }
       return
     }
-    if (code === 'Home' || code === 'KeyR' || code === 'Tab') {
+    if (code === 'Home' || code === 'KeyR' || code === 'Tab' || /^Digit[789]$/.test(code)) {
       takeControl()
-      reset(code === 'Tab' ? (stage + 1) % stops.length : 0)
+      const next =
+        code === 'Tab' ? (stage + 1) % stops.length : code.startsWith('Digit') ? Number(code.slice(-1)) - 2 : 0
+      reset(next, code === 'Home')
       return
     }
     if (code === 'KeyF') {
       takeControl()
-      targetRange = targetRange > 2.8 ? 1.68 : targetRange > 1.2 ? 0.84 : 3.278
+      atLandmark = false
+      targetRange =
+        targetRange > 3.8 ? level.distance : targetRange > 2.8 ? 1.68 : targetRange > 1.2 ? 0.84 : level.distance
       return
     }
     if (code === 'KeyC') {
       takeControl()
+      atLandmark = false
       recentre = 0.75
       return
     }
@@ -105,16 +125,19 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
       return
     }
     if (/^(Key[WASDQE]|Arrow)/.test(code)) takeControl()
+    if (/^(Key[QE]|Arrow)/.test(code)) atLandmark = false
   }
   function look(dx: number, dy: number) {
     if (dx === 0 && dy === 0) return
     takeControl()
     recentre = 0
+    atLandmark = false
     lens.angle -= dx * 0.00237
     lens.pitch = clamp(lens.pitch - dy * 0.00227, -0.972, 0.457)
   }
   function zoom(amount: number) {
     takeControl()
+    atLandmark = false
     targetRange = clamp(targetRange + amount, 0.625, 5.77)
   }
   function release(code: string) {
@@ -170,12 +193,19 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
     lens.side = lerp(lens.side, 0.445, 1 - exp(-dt * 5.16))
     if (recentre > 0) {
       lens.angle += deltaAngle(lens.angle, body.yaw) * (1 - exp(-dt * 8.27))
-      lens.pitch = lerp(lens.pitch, initial.pitch, 1 - exp(-dt * 7.6))
+      lens.pitch = lerp(lens.pitch, level.pitch, 1 - exp(-dt * 7.6))
       recentre -= dt
     }
     const f = down('KeyW') - down('KeyS'),
       r = down('KeyD') - down('KeyA')
     const forward = (f || r) !== 0
+    // On foot, ease the low establishing shot up to shoulder height.
+    // A manual look or zoom always takes priority.
+    if (atLandmark && (forward || targetRange === level.distance)) {
+      targetRange = level.distance
+      lens.pitch = lerp(lens.pitch, level.pitch, 1 - exp(-dt * 2.03))
+      if (Math.abs(lens.pitch - level.pitch) < 0.001) atLandmark = false
+    }
     const desired = forward ? lens.angle + atan2(-r, f) : body.yaw
     const angle = deltaAngle(body.yaw, desired)
     body.yaw += clamp(angle * (1 - exp(-dt * 13.9)), -dt * 6.58, dt * 6.58)

@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { parseGrid, read, type HeightGrid } from './assets.ts'
 import type { Moment } from './relight.ts'
+import { dippedPair, plates } from './headlamps.ts'
 
 // Z-up metres. Local +X is the cab's direction of travel and +Y is left.
 type Material = T.MeshStandardMaterial
@@ -104,15 +105,14 @@ export function makeCab(city: T.Group, profile: ReturnType<typeof roadProfile>) 
   })
   glass.userData.threeRTThinReflection = true
   const dash = mix(0x202225, 0.6)
-  const front = mix(0xf1e6cc, 0.15),
-    rear = mix(0xae0e0c, 0.18),
+  const rear = mix(0xae0e0c, 0.18),
     amber = mix(0xff9c12, 0.23)
-  front.emissive.set(0xffebc9)
   rear.emissive.set(0xff1812)
   amber.emissive.set(0xffac25)
   const root = new T.Group()
   city.add(root)
-  const { box, add, rod, finish } = parts()
+  const shell = parts()
+  const { box, rod, finish } = shell
   // The bonnet, running boards, upper belt, inset cabin and boot.
   box(rubber, [4.38, 1.38, 0.22], [0, 0, 0.28], 0.08)
   box(enamel, [4.49, 1.69, 0.56], [0, 0, 0.712], 0.2)
@@ -142,7 +142,8 @@ export function makeCab(city: T.Group, profile: ReturnType<typeof roadProfile>) 
           box(rubber, [0.005, 0.024, 0.024], [0.542, 0.025 * (4 * k + j - 7), 1.908 + 0.024 * (2 - row)])
     }),
   )
-  const headlights: T.SpotLight[] = []
+  const dipped = dippedPair(root, shell, trim, rubber, false)
+  const headlights = dipped.lights
   const wheels: T.Group[] = []
   for (const s of [-1, 1]) {
     const y = s * 0.813
@@ -168,23 +169,11 @@ export function makeCab(city: T.Group, profile: ReturnType<typeof roadProfile>) 
     // Front wings, lights and small indicators.
     box(enamel, [1.342, 0.427, 0.563], [1.54, s * 0.71, 0.683], 0.205)
     box(enamel, [1.164, 0.402, 0.537], [-1.51, s * 0.718, 0.693], 0.187)
-    for (const [x, r, m] of [
-      [2.181, 0.15, trim],
-      [2.213, 0.132, rubber],
-      [2.232, 0.114, front],
-    ] as const)
-      add(m, new T.CylinderGeometry(r, r, 0.045, 24), [x, s * 0.697, 0.735], [0, 0, Math.PI / 2])
     box(amber, [0.053, 0.142, 0.057], [2.191, s * 0.685, 0.537], 0.023)
     box(rear, [0.122, 0.159, 0.33], [-2.181, s * 0.684, 0.835], 0.055)
     box(amber, [0.107, 0.159, 0.082], [-2.19, s * 0.684, 1.013], 0.04)
-    const spot = new T.SpotLight(0xffedd0, 0, 24, 0.307, 0.71, 2)
-    spot.position.set(2.366, s * 0.697, 0.737)
-    spot.target.position.set(15.46, s * 1.002, -0.62)
-    spot.castShadow = true
-    spot.shadow.autoUpdate = false
-    spot.userData.radius = 0.074
-    root.add(spot, spot.target)
-    headlights.push(spot)
+    rod(rubber, [1.133, s * 0.069, 1.09], [1.123, s * 0.664, 1.129], 0.009)
+    rod(enamel, [1.114, s * 0.43, 1.061], [1.121, s * 0.104, 1.097], 0.012)
     for (const x of [-wheelbase / 2, wheelbase / 2]) {
       const w = parts()
       for (const [r, depth, offset, m] of [
@@ -205,8 +194,8 @@ export function makeCab(city: T.Group, profile: ReturnType<typeof roadProfile>) 
   for (let i = -8; i <= 8; i++) box(trim, [0.034, 0.014, 0.533], [2.263, 0.039 * i, 0.696])
   for (const s of [-1, 1]) {
     box(trim, [0.17, 1.786, 0.129], [2.226 * s, 0, 0.358], 0.059)
-    box(s > 0 ? trim : amber, [0.026, 0.448, 0.112], [2.31 * s, 0, 0.364])
   }
+  plates(shell, rubber, 2.313, 0.364, 'SL17KBD')
   const body = finish()
   body.add(...wheels)
   root.add(body)
@@ -222,8 +211,7 @@ export function makeCab(city: T.Group, profile: ReturnType<typeof roadProfile>) 
       root.rotation.set(position.roll, position.pitch, position.yaw, 'ZYX')
       for (const wheel of wheels) wheel.rotation.y = position.spin
       const beam = active && moment.headlights
-      for (const lamp of headlights) lamp.intensity = beam ? 820 : 0
-      front.emissiveIntensity = beam ? 17 : 0
+      dipped.power(beam)
       rear.emissiveIntensity = drive?.braking ? 9 : beam ? 4 : 0
       amber.emissiveIntensity = active ? 2.8 : 0
     },

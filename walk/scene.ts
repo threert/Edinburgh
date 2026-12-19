@@ -173,6 +173,7 @@ export async function buildScene(
   if (lamps.some((l) => !l.glass.length)) throw Error('Missing luminous glass in the survey')
   const fabric = rooms.finish()
   await extend?.(city, signs, map, fabric)
+  const paving = await surface(surfaces, field, 'paving', 0.4, 0.02, 0)
   const sky = installSky(scene, lamps, signs, atmosphere)
   const cab = await cityCab(city)
   const stone = [...surfaces].flatMap(([key, mat]) => {
@@ -202,5 +203,5 @@ export async function buildScene(
       if (pool) mat.metalness = 0
     }
   }
-  return { update, city, cab, headlights: cab.headlights, lamps: lamps.map((l) => l.light), ambient }
+  return { update, city, cab, headlights: cab.headlights, lamps: lamps.map((l) => l.light), ambient, paving }
 }

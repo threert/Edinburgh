@@ -126,9 +126,21 @@ export function support(root: T.Group, mesh: T.SkinnedMesh, legs: Pair, floor: H
   const measured = (b: T.Object3D) => vec().setFromMatrixPosition(b.matrixWorld).applyMatrix4(inv)
   const orientation = (b: T.Object3D) =>
     new T.Quaternion().setFromRotationMatrix(new T.Matrix4().extractRotation(b.matrixWorld)).premultiply(inverse)
-  let last = -1
+  let last = -1,
+    previousX = 0,
+    previousY = 0
   return function fit(s: Movement, phase: number, w: number, fast: number) {
-    const reset = !s.continuous || last < 0 || last > s.seconds || s.seconds - last > 0.271
+    // A warp can arrive at a paused time. A planted foot must never pull
+    // a leg towards the previous street after a discontinuity.
+    const moved = hypot(previousX - s.x, previousY - s.y)
+    const reset =
+      !s.continuous ||
+      last < 0 ||
+      last > s.seconds ||
+      s.seconds - last > 0.271 ||
+      moved > 0.324 + s.speed * max(0, s.seconds - last)
+    previousX = s.x
+    previousY = s.y
     last = s.seconds
     const prints = spots(s, reset)
     const idle = 1 - smooth(s.speed, 0.092, 0.813)

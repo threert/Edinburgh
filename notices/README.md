@@ -16,6 +16,8 @@ This viewer extracts the streets around St Giles’ Cathedral, groups triangles 
 
 Edinburgh Walk adapts the surveyed street plate and window recesses, adds furnished displays and extends the street silhouette. The additional footprint and elevation table [surroundings.json](../walk/scene/surroundings.json) is available under ODbL 1.0 with the source credits above. [footprints.py](../art/city/footprints.py) describes the extraction, simplification and height estimates. Shop interiors and roof details are illustrative.
 
+The High Street extension uses the same sources for its road centreline, elevations and building outlines. The stonework, shop fronts, signs, street furniture and working clock are artistic reconstructions. The shop names are fictional. [The sign generator](../art/city/lettering.py) uses [Cinzel](fonts/Carved-OFL.txt) and EB Garamond in [roman](fonts/Roman-OFL.txt) and [italic](fonts/Italic-OFL.txt).
+
 ## People and movement
 
 [Character credits and source inventory](character/README.md) covers the Grab3D characters, materials and motion clips used for the walking experience.

@@ -2,6 +2,10 @@ import * as T from 'three/webgpu'
 import footprints from './scene/surroundings.json' with { type: 'json' }
 import type { Practical } from './arcade.ts'
 import { sashUV } from './drapery.ts'
+import { Elevation, furnishings, installFrontages } from './millwork.ts'
+import { tenement, courtReturn } from './tenements.ts'
+import { landmarks } from './landmarks.ts'
+import { streetFurniture } from './street-furniture.ts'
 
 // Survey positions in metres. Source and licence in notices/README.md.
 // Batches are world geometry shared by the raster, shadow and ray passes.
@@ -58,6 +62,10 @@ export async function skyline(
     mouldings = new Batch(),
     dark = new Batch()
   const lit = lightPalette.map(() => new Batch())
+  const street = furnishings()
+  landmarks(street)
+  courtReturn(street)
+  streetFurniture(city, street)
   for (const { edge, eaves, floor, ridge, osm } of footprints) {
     let state = 0
     for (const c of osm) state = (state * 31 + c.charCodeAt(0)) | 0
@@ -122,15 +130,20 @@ export async function skyline(
           textile,
         )
       }
-      panel(ashlar, colour, 0, width, floor - 5, eaves, 0, 3.12)
       roofs.polygon(
         slate,
         [at(0, eaves, 0), at(width, eaves, 0), peak(j), peak(i)],
         width / 3.81,
         (ridge - eaves) / 3.81,
       )
+      if (tenement(street, osm, new Elevation(a.x, a.y, dx, dy), width, eaves, ridge)) continue
+      panel(ashlar, colour, 0, width, floor - 5, eaves, 0, 3.12)
+      if (osm === '42400728') continue
       if (width < 1.6) continue
-      if (range < 88) {
+      // Retain the cornice and apartment rhythm along the descending
+      // street. Cull details on the distant, enclosed courtyard walls.
+      const onStreet = a.x < -154 && Math.abs((a.y + b.y) / 2 - 321) < 17.5 && (dy > 0.22 || dx * (a.y - 321) > 0)
+      if (range < 88 || onStreet) {
         panel(mouldings, coping, -0.1, width + 0.1, eaves - 0.225, eaves + 0.17, 0.128)
         panel(mouldings, soot, 0, width, eaves - 0.31, eaves - 0.22, 0.08)
         panel(mouldings, coping, 0, width, floor + storey - 0.16, floor + storey + 0.009, 0.097)
@@ -148,7 +161,7 @@ export async function skyline(
           mouldings.polygon(soot, upper, 1, 1)
         }
       }
-      if (range > 150) continue
+      if (range > 150 && !onStreet) continue
       const count = Math.max(1, Math.floor(width / spacing + 0.39))
       for (let col = 0; col < count; col++) {
         const centre = ((col + 0.5) * width) / count
@@ -174,6 +187,7 @@ export async function skyline(
       }
     }
   }
+  await installFrontages(city, signs, map, fabric, street)
   const finish = { side: T.DoubleSide, vertexColors: true }
   ashlar.mount(
     city,

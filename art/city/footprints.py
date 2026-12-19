@@ -86,7 +86,10 @@ def export():
    cursor+=11*n
  tree=cKDTree(np.unique(np.concatenate(roofline),axis=0))
  centre=box(-44,294,60,348)
- area=centre.buffer(235)
+ # Follow the street beyond the radial cut so the next crossroads and
+ # roofs below North Bridge still occlude one another down the slope.
+ continuation=box(-424,297,-158,345)
+ area=centre.buffer(235).union(continuation)
  rows=[]
  for key,g,props,(base,wall,top) in all_buildings(area):
   if top==0 or g.intersects(centre) or g.area<32:continue
@@ -94,8 +97,9 @@ def export():
   d,_=tree.query(points,distance_upper_bound=1.735)
   if np.isfinite(d).mean()>.21:continue
   dist=g.distance(centre)
-  if dist>169 and g.area<138:continue
-  if dist>85 and g.area<65:continue
+  if not g.intersects(continuation):
+   if dist>169 and g.area<138:continue
+   if dist>85 and g.area<65:continue
   # Keep the survey outline at street level and simplify the distant silhouette.
   projected=orient(g.simplify(.187 if dist<67 else .527,preserve_topology=True))
   edge=np.array(projected.exterior.coords)[:-1].round(2)

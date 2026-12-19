@@ -101,6 +101,14 @@ if (scene === 'controls') {
   assert.ok(states[7].rain > 0.5 && states[8].lamp && !states[10].lamp, 'Shower, night and lights')
   assert.ok(!states[13].gi && states[14].gi, 'Indirect light toggle')
 }
+if (scene === 'mile') {
+  assert.ok(poses.every((p) => p.tour === -1))
+  assert.ok(poses[1].body.speed > 0 && poses[4].view.pitch > 0.1 && poses[9].view.yaw > 2.5)
+  assert.ok(states[10].rain > 0.85 && states[16].street > 0.9 && states[17].street === 0 && states[19].street > 0.9)
+  assert.deepEqual(poses[17], poses[19])
+  assert.deepEqual({ ...states[17], street: states[19].street, frame: states[19].frame }, states[19])
+  assert.ok(poses[22].body.x > 40)
+}
 if (scene === 'shelter') {
   assert.ok(states[5].rain > 0.8 && states[15].lamp && !states[17].lamp && states[19].lamp)
   assert.ok(states[19].gi && !states[21].gi && states[23].gi)

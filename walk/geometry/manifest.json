@@ -7,6 +7,10 @@
     "bytes": 2341740,
     "sha256": "d23f5bb6396dc22ddfc33196c03fea430b4163cecc7f8b3b4167fae01a25dc02"
   },
+  "fronts.jpg": {
+    "bytes": 568456,
+    "sha256": "47a54c78ab1df28756e7451d51fda7e90290718f6280915104fdff12ed318d20"
+  },
   "man-in-t-shirt.bin": {
     "bytes": 2112324,
     "sha256": "0182cb8d5f553c592f7ee7183884aa8363bfbde9d4ea02189b7f437b6eb0a675"
@@ -20,8 +24,8 @@
     "sha256": "4a1ab2390188d78025529055fc3c34c12ed2b14a095cbf3772ed233b116c26a9"
   },
   "surroundings.json": {
-    "bytes": 41225,
-    "sha256": "cd6f14fb812d4bdf32d28c7b94f7f835d3842293fd5b4a31a93477b7422ee748"
+    "bytes": 47255,
+    "sha256": "5bfd57b95cf764631943870632402b5edbc8ace5d56bf4a82f090dd065dd2491"
   },
   "teacher.bin": {
     "bytes": 2583676,

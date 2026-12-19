@@ -51,6 +51,16 @@ test('the playable import keeps all PBR inputs, hierarchy and a stable paused po
   }
 })
 
+test('a warp at paused time releases both world-space foot plants immediately', async () => {
+  const { tick } = await stage()
+  tick(still())
+  const target = { ...still(), x: 32.41, y: 13.6, yaw: 2.84 }
+  const instance = tick(target)
+  const fresh = tick({ ...target, continuous: false })
+  for (const [i, b] of instance.joints.entries()) assert.ok(b.distanceTo(fresh.joints[i]!) < 0.00001)
+  for (const z of instance.floor) assert.ok(Math.abs(z) < 0.014)
+})
+
 test('contact, ankle pin and the loop seam on a sloped floor', async () => {
   const { tick } = await stage()
   const body = { ...still(), speed: walkingSpeed }

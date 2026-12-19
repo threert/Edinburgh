@@ -7,6 +7,9 @@ import { seasons, site } from './daylight.ts'
 import { weatherSurfaces } from './pavement.ts'
 import { district } from './district.ts'
 import { skyline } from './skyline.ts'
+import { clockwork } from './landmarks.ts'
+import { lanterns } from './street-furniture.ts'
+import { setts } from './setts.ts'
 import { shopfronts } from './shops.ts'
 import { refitPlate } from './plaque.ts'
 import { actors, movingWalkers } from './walkers.ts'
@@ -24,6 +27,12 @@ export async function neighbourhood(scene: T.Scene) {
     skyline,
     shopfronts(street),
   )
+  const continuation = new T.Mesh(setts(street), lighting.paving)
+  continuation.name = 'Downhill setts'
+  continuation.castShadow = continuation.receiveShadow = true
+  lighting.city.add(continuation)
+  const dial = clockwork(lighting.city)
+  const lantern = lanterns(lighting.city)
   const crowd = await movingWalkers(lighting.city, street)
   refitPlate(lighting.city)
   const cars = await traffic(street, lighting.city, lighting.cab.body)
@@ -32,6 +41,8 @@ export async function neighbourhood(scene: T.Scene) {
   lighting.city.add(visitor.root)
   function advance(moment: Moment, body: Movement, seconds = moment.seconds) {
     lighting.update(moment, cars.update(moment, body))
+    dial(moment.hour)
+    lantern(moment.street)
     road(moment)
     field.waves.update(moment.seconds, moment.rain)
     crowd.update(seconds, moment.rain, body)

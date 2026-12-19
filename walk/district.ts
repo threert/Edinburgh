@@ -1,5 +1,6 @@
 import { MathUtils } from 'three/webgpu'
 import { parseGrid, read, type HeightGrid } from './assets.ts'
+import { furnished } from './forecourt.ts'
 
 type Anchor = { origin: readonly [number, number, number]; holding?: number }
 export type District = ReturnType<typeof survey>
@@ -50,7 +51,9 @@ export function survey(
   function clear(x: number, y: number) {
     const i = Math.round((x - block.ox) * block.scale),
       j = Math.round((y - block.oy) * block.scale)
-    return i >= 0 && j >= 0 && i < block.width && j < block.height && barriers[i + block.width * j]! > 0
+    return (
+      i >= 0 && j >= 0 && i < block.width && j < block.height && barriers[i + block.width * j]! > 0 && !furnished(x, y)
+    )
   }
   function inside(x: number, y: number, r: number) {
     return clear(x, y) && clear(x - r, y) && clear(x + r, y) && clear(x, y - r) && clear(x, y + r)

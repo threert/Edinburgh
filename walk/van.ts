@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import { parts, type VehiclePose } from './cab.ts'
 import { seatedDriver, type Citizen } from './citizen.ts'
+import { dippedPair, plates } from './headlamps.ts'
 
 export async function driver(role: Citizen) {
   const root = new T.Group()
@@ -33,10 +34,8 @@ export async function deliveryVan() {
     side: T.DoubleSide,
   })
   glass.userData.threeRTThinReflection = true
-  const front = finish(0xe1e6db, 0.203),
-    back = finish(0xb5160c, 0.194),
+  const back = finish(0xb5160c, 0.194),
     amber = finish(0xf79c1b, 0.214)
-  front.emissive.set(0xffe7cf)
   back.emissive.set(0xf92717)
   const box = parts()
   const root = new T.Group()
@@ -51,8 +50,9 @@ export async function deliveryVan() {
   box.box(rubber, [0.042, 1.215, 0.553], [2.334, 0, 0.742], 0.017)
   for (let j = 0; j < 6; j++) box.box(dash, [0.038, 1.164, 0.025], [2.361, 0, 0.557 + j * 0.077])
   box.box(gold, [0.05, 0.23, 0.076], [2.392, 0, 0.783], 0.021)
-  const wheels: T.Group[] = [],
-    beams: T.SpotLight[] = []
+  const wheels: T.Group[] = []
+  const dipped = dippedPair(root, box, trim, rubber, true)
+  plates(box, rubber, 2.399, 0.413, 'SF24RGT')
   for (const s of [-1, 1]) {
     box.rod(body, [1.83, s * 0.821, 1.046], [1.218, s * 0.813, 1.969], 0.065)
     box.rod(rubber, [1.697, s * 0.752, 1.181], [1.682, s * 0.035, 1.205], 0.012)
@@ -81,10 +81,8 @@ export async function deliveryVan() {
     box.box(glass, [0.043, 0.654, 0.546], [-2.355, s * 0.394, 1.557], 0.019)
     box.box(back, [0.093, 0.127, 0.413], [-2.314, s * 0.838, 0.852], 0.046)
     box.box(amber, [0.104, 0.131, 0.129], [-2.32, s * 0.838, 1.046], 0.026)
-    box.box(front, [0.091, 0.25, 0.2], [2.306, s * 0.758, 0.836], 0.049)
     box.box(amber, [0.079, 0.113, 0.094], [2.291, s * 0.817, 0.651], 0.029)
     box.box(rubber, [0.162, 1.87, 0.169], [2.313 * s, 0, 0.407], 0.043)
-    box.box(s > 0 ? trim : amber, [0.024, 0.451, 0.117], [2.403 * s, 0, 0.413], 0.008)
     for (const x of [-1.505, 1.505]) {
       const wheel = parts()
       for (const [r, width, m] of [
@@ -101,14 +99,6 @@ export async function deliveryVan() {
       wheels.push(hub)
       root.add(hub)
     }
-    const spot = new T.SpotLight(0xffebd7, 0, 22, 0.306, 0.697, 2)
-    spot.position.set(2.4, s * 0.761, 0.839)
-    spot.target.position.set(15.25, s * 0.98, -0.54)
-    spot.castShadow = true
-    spot.shadow.autoUpdate = false
-    spot.userData.radius = 0.089
-    beams.push(spot)
-    root.add(spot, spot.target)
   }
   const operator = await driver('teacher')
   operator.position.set(0.847, -0.409, 0.036)
@@ -119,8 +109,7 @@ export async function deliveryVan() {
       root.position.set(pose.x, pose.y, pose.z)
       root.rotation.set(pose.roll, pose.pitch, pose.yaw, 'ZYX')
       for (const wheel of wheels) wheel.rotation.y = pose.spin
-      for (const spot of beams) spot.intensity = lights ? 630 : 0
-      front.emissiveIntensity = lights ? 13 : 0
+      dipped.power(lights)
       back.emissiveIntensity = pose.braking ? 8 : lights ? 3 : 0
     },
   }

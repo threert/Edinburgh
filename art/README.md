@@ -26,9 +26,24 @@ Pedestrians retain their original PBR maps. Vertex reduction uses the meshoptimi
 The inputs are the documents and elevation data in the [pinned survey](https://github.com/w1379/Edinburgh-Through-the-Lens/tree/1bc516634d71f6487d7174be3d831fadf5babc07/survey). Place `town.osm`, `nt27se_50cm_dsm_phase5.npy`, `nt27se_50cm_dtm_phase5.npy` and `uk_os_OSTN15_NTv2_OSGBtoETRS.tif` in `../source/edin/survey`, or point `WALK_SURVEY` at the directory. Use the full files when downloading Git LFS assets.
 
 ```sh
-python3 -m pip install numpy shapely pyproj
+python3 -m pip install numpy shapely pyproj scipy
 python3 art/city/footprints.py
 node art/character/pack.mjs
 ```
 
 The [survey and derived data credits](../notices/README.md) apply to the output. The original detailed street meshes stay in place. The additional outlines provide occlusion, roof lines and reflection geometry beyond them.
+
+## Shop signs
+
+The build includes the finished sign atlas. To regenerate it, use Pillow 13 and provide the three variable fonts from the Google Fonts repository. The generator checks the SHA-256 digest of each font before rendering. See the [font notices](../notices/fonts/) for the SIL Open Font License.
+
+```sh
+mkdir -p /tmp/walk-fonts
+for font in Cinzel EBGaramond EBGaramond-Italic
+do
+    family=$(printf %s "${font%-Italic}" | tr '[:upper:]' '[:lower:]')
+    curl -fL "https://raw.githubusercontent.com/google/fonts/main/ofl/$family/$font%5Bwght%5D.ttf" -o "/tmp/walk-fonts/$font.ttf"
+done
+python3 art/city/lettering.py /tmp/walk-fonts
+node art/character/pack.mjs
+```

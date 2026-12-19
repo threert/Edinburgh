@@ -54,6 +54,22 @@ export const looks: Look[] = [
     seconds: 49.1,
     wet: 0.89,
   },
+  {
+    name: 'mile',
+    position: [-37.44, 317.15, 0.036],
+    orbit: [2.757, 4.124, 0.877, 1.192],
+    hour: 18.82,
+    seconds: 8.126,
+    wet: 0.804,
+  },
+  {
+    name: 'crown',
+    position: [-42.4, 315.97, 3.427],
+    orbit: [0.431, 4.403, 0.284, 1.244],
+    hour: 16.44,
+    seconds: 4.877,
+    wet: 0.837,
+  },
 ]
 
 // Compare transport on the intersection of the two native shading models.

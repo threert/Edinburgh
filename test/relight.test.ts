@@ -21,7 +21,17 @@ test('the buildings across the street use the same fabric and vary the sash with
     assert.ok(group instanceof T.Mesh)
     const uv = group.geometry.getAttribute('uv')
     const tiles = new Set<number>()
-    for (let i = 0; i < uv.count; i += 6) tiles.add(Math.floor(4 * uv.getX(i)) + 4 * Math.floor(4 * uv.getY(i)))
+    const index = group.geometry.index
+    for (let i = 0; i < (index?.count ?? uv.count); i += 6) {
+      const tile = (j: number) => {
+        const k = index?.getX(j) ?? j
+        return Math.floor(4 * uv.getX(k)) + 4 * Math.floor(4 * uv.getY(k))
+      }
+      const key = tile(i)
+      assert.ok(key >= 0 && key < 16)
+      for (let j = i + 1; j < i + 6; j++) assert.equal(tile(j), key, 'window straddles multiple curtains')
+      tiles.add(key)
+    }
     assert.equal(tiles.size, 16)
   }
 })
