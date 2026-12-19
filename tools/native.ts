@@ -64,7 +64,7 @@ if (command === 'build') {
 } else if (command === 'start') {
   const exe = join(output, process.platform === 'win32' ? 'threert-hybrid.exe' : 'threert-hybrid')
   if (!existsSync(exe))
-    throw new Error('Build the native viewer first with npm run ' + (walk ? 'walk:build' : 'build') + '.')
+    throw new Error('Build the native viewer first with npm run ' + (walk ? 'build' : 'classic:build') + '.')
   const env: NodeJS.ProcessEnv = { ...process.env, THREERT_HWRT: process.env.THREERT_HWRT ?? '1' }
   if (walk) {
     env.THREERT_WINDOW_TITLE ??= 'Edinburgh Walk  |  After the Rain'

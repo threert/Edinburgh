@@ -87,12 +87,21 @@ export function motor(street: Pick<District, 'elevation'>, vehicle: Driver, star
       s = Math.sin(theta)
     return Math.abs(c * u + s * v) < halfLength + r && Math.abs(c * v - s * u) < 0.991 + r
   }
+  // Estimate when the front bumper will reach a sample on the camera arm.
+  // Follow the lane through bends. Physical collisions still use the current
+  // oriented box, including while a vehicle waits for a pedestrian.
+  function approach(px: number, py: number, r: number) {
+    const ahead = sign * (px - x)
+    if (speed < 0.01 || ahead < -halfLength - r || ahead > halfLength + r + speed * 1.2) return Infinity
+    if (Math.abs(py - lane(px)) > 0.991 + r + 0.04) return Infinity
+    return Math.max(0, ahead - halfLength - r) / speed
+  }
   function reset(at: number) {
     x = at
     speed = cruise
     spin = 0
   }
-  return { advance, obstructed, reset }
+  return { advance, obstructed, approach, reset }
 }
 
 export async function traffic(street: District, city: T.Group, cab: T.Group) {
@@ -117,5 +126,11 @@ export async function traffic(street: District, city: T.Group, cab: T.Group) {
     coach.update(van.advance(elapsed, player), s.headlights)
     return car.advance(elapsed, player)
   }
-  return { update, obstructed: (x: number, y: number, r: number) => car.obstructed(x, y, r) || van.obstructed(x, y, r) }
+  function approach(x: number, y: number, r: number) {
+    return Math.min(car.approach(x, y, r), van.approach(x, y, r))
+  }
+  function obstructed(x: number, y: number, r: number) {
+    return car.obstructed(x, y, r) || van.obstructed(x, y, r)
+  }
+  return { update, approach, obstructed }
 }

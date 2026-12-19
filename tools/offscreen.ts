@@ -26,7 +26,7 @@ export function capture<Args extends unknown[]>(
   const app = join(root, directory)
   const host = join(app, process.platform === 'win32' ? 'threert-hybrid.exe' : 'threert-hybrid')
   if (!existsSync(host))
-    throw new Error('Run npm run ' + (directory === 'dist-walk' ? 'walk:build' : 'build') + ' before native checks.')
+    throw new Error('Run npm run ' + (directory === 'dist-walk' ? 'build' : 'classic:build') + ' before native checks.')
   mkdirSync(results, { recursive: true })
   const timeout = sequence ? 1800 : 240
   const shot = join(results, name + '.png')
@@ -48,7 +48,7 @@ export function capture<Args extends unknown[]>(
       host,
       [
         '--live',
-        ...(sequence ? ['--runtime', join(app, 'runtime.js')] : []),
+        ...(sequence || directory === 'dist-walk' ? ['--runtime', join(app, 'runtime.js')] : []),
         '--frames',
         String(frames),
         '--size',

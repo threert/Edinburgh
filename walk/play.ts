@@ -4,6 +4,7 @@ import { walkingSpeed, runningSpeed, type Movement } from './locomotion.ts'
 import { strideLength } from './gait.ts'
 import type { District } from './district.ts'
 import { forecast, duration } from './forecast.ts'
+import { touchWalk } from './touch.ts'
 import { deltaAngle, promenade } from './promenade.ts'
 
 const { sin, cos, atan2, min, max, hypot, abs, exp } = Math
@@ -25,7 +26,12 @@ const stops: Stop[] = [
 export const locationCount = stops.length
 type Obstructed = (x: number, y: number, clearance: number) => boolean
 type Canvas = EventTarget & Partial<Pick<HTMLCanvasElement, 'requestPointerLock'>>
-export function play(street: District, camera: PerspectiveCamera, obstructed: Obstructed = () => false) {
+export function play(
+  street: District,
+  camera: PerspectiveCamera,
+  obstructed: Obstructed = () => false,
+  approach?: (x: number, y: number, clearance: number) => number,
+) {
   const sky = forecast()
   const keys = new Set<string>()
   const body: Movement = {
@@ -146,6 +152,10 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
     keys.delete(code)
     sky.release(code)
   }
+  const touch = touchWalk(look, (code) => {
+    key(code)
+    release(code)
+  })
   function bind(canvas: Canvas) {
     window.addEventListener('keydown', (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
@@ -155,6 +165,10 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
     window.addEventListener('keyup', (e) => release(e.code))
     canvas.addEventListener('contextmenu', (e) => e.preventDefault())
     window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') {
+        touch.press(e.pointerId, e.clientX, e.clientY, performance.now(), innerWidth)
+        return
+      }
       if (e.button !== 0 && e.button !== 2) return
       takeControl()
       cursor = [e.clientX, e.clientY]
@@ -165,6 +179,10 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
       }
     })
     window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') {
+        if (touch.drag(e.pointerId, e.clientX, e.clientY, min(innerWidth, innerHeight))) takeControl()
+        return
+      }
       if (!cursor || document.pointerLockElement) return
       look(e.clientX - cursor[0], e.clientY - cursor[1])
       cursor = [e.clientX, e.clientY]
@@ -173,14 +191,18 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
       if (document.pointerLockElement) look(e.movementX || 0, e.movementY || 0)
     })
     window.addEventListener('wheel', (e) => zoom(clamp(e.deltaY * 0.0026, -0.72, 0.72)))
-    window.addEventListener('pointerup', () => {
-      cursor = undefined
-    })
+    function lift(e: PointerEvent) {
+      if (e.pointerType === 'touch') touch.lift(e.pointerId, performance.now(), innerHeight, e.type === 'pointercancel')
+      else cursor = undefined
+    }
+    window.addEventListener('pointerup', lift)
+    window.addEventListener('pointercancel', lift)
     document.addEventListener('pointerlockchange', () => {
       cursor = undefined
     })
     window.addEventListener('blur', () => {
       keys.clear()
+      touch.clear()
       sky.blur()
       cursor = undefined
     })
@@ -198,8 +220,8 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
       lens.pitch = lerp(lens.pitch, level.pitch, 1 - exp(-dt * 7.6))
       recentre -= dt
     }
-    const f = down('KeyW') - down('KeyS'),
-      r = down('KeyD') - down('KeyA')
+    const f = down('KeyW') - down('KeyS') + touch.stick.forward,
+      r = down('KeyD') - down('KeyA') + touch.stick.right
     const forward = (f || r) !== 0
     // On foot, ease the low establishing shot up to shoulder height.
     // A manual look or zoom always takes priority.
@@ -211,7 +233,7 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
     const desired = forward ? lens.angle + atan2(-r, f) : body.yaw
     const angle = deltaAngle(body.yaw, desired)
     body.yaw += clamp(angle * (1 - exp(-dt * 13.9)), -dt * 6.58, dt * 6.58)
-    const fast = down('ShiftLeft') || down('ShiftRight')
+    const fast = down('ShiftLeft') || down('ShiftRight') || touch.stick.run
     const target = forward ? (fast ? runningSpeed : walkingSpeed) * clamp(1.39 - 0.6 * abs(angle), 0.09, 1) : 0
     speed = lerp(speed, target, 1 - exp(-dt * (forward ? 8.1 : 13.7)))
     if (speed < 0.015) speed = 0
@@ -250,6 +272,7 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
     // pushes the eye behind the wall when the player turns in a corner.
     const steps = Math.ceil(distance / 0.047)
     let available = distance
+    let predicted = distance
     for (let i = 1; i <= steps; i++) {
       const d = (distance * i) / steps
       const cx = x + footX * d,
@@ -258,8 +281,19 @@ export function play(street: District, camera: PerspectiveCamera, obstructed: Ob
         available = (distance * (i - 1)) / steps
         break
       }
+      if (approach && !sky.paused) {
+        const time = approach(cx, cy, 0.167)
+        if (time < 1.06) {
+          const clear = (distance * (i - 1)) / steps
+          predicted = min(predicted, lerp(clear, distance, smoothstep(time, 0.13, 1.06)))
+        }
+      }
     }
-    boom = instant ? available : min(available, lerp(boom, available, 1 - exp(-dt * 5.82)))
+    // Anticipate a crossing so a passing car cannot snap a wide shot to a
+    // headshot. Rate-limit recovery while keeping the hard wall limit intact.
+    const goal = min(available, predicted)
+    const rate = goal < boom ? 21 : 5.82
+    boom = instant ? goal : min(available, boom + dt * 4.4, lerp(boom, goal, 1 - exp(-dt * rate)))
     // A short arm would put the camera inside the helmet. Lift the
     // viewpoint over the crown and ease back to normal portrait framing.
     const wide = smoothstep(boom, 0.62, 3.22)

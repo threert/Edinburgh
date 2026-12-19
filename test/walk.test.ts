@@ -27,6 +27,35 @@ import { play, locationCount } from '../walk/play.ts'
 import { courier, motor, roadCentre, taxi } from '../walk/traffic.ts'
 import { court, level, runs } from '../walk/close-grade.ts'
 
+test('the camera anticipates a passing vehicle without stepping into it or popping back out', () => {
+  for (const hz of [12, 30, 60]) {
+    const car = motor(street, taxi, -22.12)
+    const game = play(street, new PerspectiveCamera(), car.obstructed, car.approach)
+    game.key('Digit7')
+    const start = game.lens.distance
+    let previous = start, closest = start
+    for (let frame = 0; frame < hz * 5; frame++) {
+      const { view, body } = game.advance(1 / hz)
+      car.advance(1 / hz, body)
+      assert.equal(car.obstructed(view.x, view.y, 0.085), false)
+      assert.ok(Math.abs(view.range - previous) * hz < 5.1, 'camera jerk at ' + hz + ' Hz')
+      previous = view.range
+      closest = Math.min(closest, view.range)
+    }
+    assert.ok(closest > 1 && closest < start - 1)
+    assert.ok(Math.abs(previous - start) < 0.01)
+  }
+})
+
+test('a stationary traffic clock does not push a distant camera forward', () => {
+  const car = motor(street, taxi, -38)
+  const game = play(street, new PerspectiveCamera(), car.obstructed, car.approach)
+  game.key('Digit7')
+  game.key('Space')
+  const { view } = game.advance(1 / 30)
+  assert.equal(view.range, game.lens.distance)
+})
+
 test('walk and run down the close, stop at the gate and climb back to the square', () => {
   for (const fast of [false, true]) {
     const game = play(street, new PerspectiveCamera(49, 16 / 9, 0.085, 790))

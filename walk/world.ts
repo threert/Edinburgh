@@ -51,5 +51,5 @@ export async function neighbourhood(scene: T.Scene) {
   function blocked(x: number, y: number, r: number) {
     return cars.obstructed(x, y, r) || (r > 0.2 && crowd.obstructed(x, y, r))
   }
-  return { street, field, lighting, advance, blocked }
+  return { street, field, lighting, advance, blocked, approach: cars.approach }
 }
